@@ -1,0 +1,47 @@
+<section class="bookings-page" aria-labelledby="booking-edit-title">
+  <header class="page-heading">
+    <h1 id="booking-edit-title">{{pageTitle}}</h1>
+    <p class="page-intro">Booking {{bookingReference}}. You will review the new dates, room, and total before anything is saved.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="booking-edit" title="New dates and room" action=formAction csrfToken=csrfToken}}
+    {{> form-field
+      id="arrivalDate"
+      name="arrivalDate"
+      label="Arrival date"
+      type="date"
+      value=form.arrivalDate
+      required=true
+      help="Use the date picker. Arrival must be on or after the business date."
+      error=(fieldError fieldErrors "arrivalDate")
+    }}
+    {{> form-field
+      id="departureDate"
+      name="departureDate"
+      label="Departure date"
+      type="date"
+      value=form.departureDate
+      required=true
+      help="Use the date picker. Departure must be after arrival."
+      error=(fieldError fieldErrors "departureDate")
+    }}
+
+    <div class="form-field">
+      <label class="field-label" for="roomId">Room <span class="required-text">(required)</span></label>
+      <p class="field-help" id="roomId-help">Choose an active room.</p>
+      {{#if (fieldError fieldErrors "roomId")}}<p class="field-error" id="roomId-error">{{fieldError fieldErrors "roomId"}}</p>{{/if}}
+      <select id="roomId" name="roomId" required aria-required="true" aria-describedby="roomId-help{{#if (fieldError fieldErrors "roomId")}} roomId-error{{/if}}"{{#if (fieldError fieldErrors "roomId")}} aria-invalid="true"{{/if}}>
+        {{#each rooms}}
+          <option value="{{id}}"{{#if (eq id ../form.roomId)}} selected{{/if}}>Room {{roomNumber}}{{#if roomType}} - {{roomType}}{{/if}} - capacity {{capacity}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" name="intent" value="review" class="button button-primary">Review changes</button>
+      <a class="button button-secondary" href="{{backHref}}">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

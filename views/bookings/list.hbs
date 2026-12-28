@@ -1,0 +1,100 @@
+<section class="bookings-page" aria-labelledby="bookings-list-title">
+  <header class="page-heading">
+    <h1 id="bookings-list-title">{{pageTitle}}</h1>
+    <p class="page-intro">Review advance bookings and walk-ins, and open a booking to see its stay and rate details.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <div class="page-actions">
+    <a class="button button-primary" href="/bookings/new">New advance booking</a>
+    <a class="button button-secondary" href="/bookings/walk-in">Walk-in booking</a>
+    <a class="button button-secondary" href="/bookings/availability">Check availability</a>
+  </div>
+
+  <form class="form-region booking-filters" method="get" action="/bookings" role="search" aria-labelledby="booking-filters-title">
+    <h2 class="form-region-title" id="booking-filters-title">Filter bookings</h2>
+    <div class="form-field">
+      <label class="field-label" for="filter-arrivalDate">Arrival date</label>
+      <p class="field-help" id="filter-arrivalDate-help">Use the date picker. Dates are shown as DD/MMM/YYYY.</p>
+      <input id="filter-arrivalDate" name="arrivalDate" type="date" value="{{filters.arrivalDate}}" aria-describedby="filter-arrivalDate-help">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="filter-status">Status</label>
+      <select id="filter-status" name="status">
+        <option value=""{{#unless filters.status}} selected{{/unless}}>All statuses</option>
+        {{#each statusOptions}}
+          <option value="{{value}}"{{#if (eq value ../filters.status)}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="filter-reference">Booking reference</label>
+      <input id="filter-reference" name="reference" type="search" value="{{filters.reference}}" maxlength="24" autocomplete="off">
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-secondary">Apply filters</button>
+      <a class="button button-secondary" href="/bookings">Clear filters</a>
+    </div>
+  </form>
+
+  {{#if bookings}}
+    <div class="staff-records booking-records">
+      <table class="staff-table booking-table">
+        <caption class="visually-hidden">Bookings</caption>
+        <thead>
+          <tr>
+            <th scope="col">Reference</th>
+            <th scope="col">Guest</th>
+            <th scope="col">Room</th>
+            <th scope="col">Stay dates</th>
+            <th scope="col">Status</th>
+            <th scope="col">Total</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each bookings}}
+            <tr class="staff-record booking-record">
+              <td class="staff-record-field" data-label="Reference">
+                <span class="staff-record-value">{{bookingReference}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Guest">
+                <span class="staff-record-value">{{#if guest}}{{guest.fullName}}{{else}}Not available{{/if}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Room">
+                <span class="staff-record-value">{{#if room}}{{room.roomNumber}}{{else}}Not available{{/if}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Stay dates">
+                <span class="staff-record-value">{{formatDate arrivalDate}} to {{formatDate departureDate}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Status">
+                <span class="staff-record-value">{{#each ../statusOptions}}{{#if (eq value ../status)}}{{label}}{{/if}}{{/each}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Total">
+                <span class="staff-record-value">{{formatInr accommodationTotal}}</span>
+              </td>
+              <td class="staff-record-field staff-record-actions" data-label="Action">
+                <a class="button button-secondary" href="/bookings/{{id}}" aria-label="View booking {{bookingReference}}">View</a>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    {{#if filters.arrivalDate}}
+      <p class="staff-empty">No bookings match these filters.</p>
+    {{else}}
+      {{#if filters.status}}
+        <p class="staff-empty">No bookings match these filters.</p>
+      {{else}}
+        {{#if filters.reference}}
+          <p class="staff-empty">No bookings match these filters.</p>
+        {{else}}
+          <p class="staff-empty">No bookings yet. Create an advance booking or check in a walk-in.</p>
+        {{/if}}
+      {{/if}}
+    {{/if}}
+  {{/if}}
+</section>

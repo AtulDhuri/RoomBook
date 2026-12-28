@@ -1,0 +1,82 @@
+<section class="bookings-page" aria-labelledby="booking-walk-in-title">
+  <header class="page-heading">
+    <h1 id="booking-walk-in-title">{{pageTitle}}</h1>
+    <p class="page-intro">Create a booking and check the guest in now. Arrival is today's business date and is not entered in this form.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="booking-walk-in" title="Walk-in booking details" action=formAction csrfToken=csrfToken}}
+    <div class="form-field">
+      <label class="field-label" for="guestId">Guest <span class="required-text">(required)</span></label>
+      <p class="field-help" id="guestId-help">Choose an active guest.</p>
+      {{#if (fieldError fieldErrors "guestId")}}<p class="field-error" id="guestId-error">{{fieldError fieldErrors "guestId"}}</p>{{/if}}
+      <select id="guestId" name="guestId" required aria-required="true" aria-describedby="guestId-help{{#if (fieldError fieldErrors "guestId")}} guestId-error{{/if}}"{{#if (fieldError fieldErrors "guestId")}} aria-invalid="true"{{/if}}>
+        <option value="">Select a guest</option>
+        {{#each guests}}
+          <option value="{{id}}"{{#if (eq id ../form.guestId)}} selected{{/if}}>{{fullName}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="roomId">Room <span class="required-text">(required)</span></label>
+      <p class="field-help" id="roomId-help">Choose an active room. Rates shown are the current base nightly rates in INR.</p>
+      {{#if (fieldError fieldErrors "roomId")}}<p class="field-error" id="roomId-error">{{fieldError fieldErrors "roomId"}}</p>{{/if}}
+      <select id="roomId" name="roomId" required aria-required="true" aria-describedby="roomId-help{{#if (fieldError fieldErrors "roomId")}} roomId-error{{/if}}"{{#if (fieldError fieldErrors "roomId")}} aria-invalid="true"{{/if}}>
+        <option value="">Select a room</option>
+        {{#each rooms}}
+          <option value="{{id}}"{{#if (eq id ../form.roomId)}} selected{{/if}}>Room {{roomNumber}}{{#if roomType}} - {{roomType}}{{/if}} - capacity {{capacity}} - {{formatInr baseNightlyRate}} per night</option>
+        {{/each}}
+      </select>
+    </div>
+
+    {{> form-field
+      id="departureDate"
+      name="departureDate"
+      label="Departure date"
+      type="date"
+      value=form.departureDate
+      required=true
+      help="Use the date picker. Dates are shown as DD/MMM/YYYY. Departure must be after today's business date."
+      error=(fieldError fieldErrors "departureDate")
+    }}
+    {{> form-field
+      id="adultCount"
+      name="adultCount"
+      label="Adults"
+      type="number"
+      value=form.adultCount
+      required=true
+      help="Enter a whole number from 1 to 20."
+      error=(fieldError fieldErrors "adultCount")
+    }}
+    {{> form-field
+      id="childCount"
+      name="childCount"
+      label="Children"
+      type="number"
+      value=form.childCount
+      required=true
+      help="Enter a whole number from 0 to 19."
+      error=(fieldError fieldErrors "childCount")
+    }}
+
+    <div class="form-field">
+      <label class="field-label" for="cancellationPolicyId">Cancellation policy <span class="required-text">(required)</span></label>
+      <p class="field-help" id="cancellationPolicyId-help">Only active policies are offered. The selected policy is copied onto the booking.</p>
+      {{#if (fieldError fieldErrors "cancellationPolicyId")}}<p class="field-error" id="cancellationPolicyId-error">{{fieldError fieldErrors "cancellationPolicyId"}}</p>{{/if}}
+      <select id="cancellationPolicyId" name="cancellationPolicyId" required aria-required="true" aria-describedby="cancellationPolicyId-help{{#if (fieldError fieldErrors "cancellationPolicyId")}} cancellationPolicyId-error{{/if}}"{{#if (fieldError fieldErrors "cancellationPolicyId")}} aria-invalid="true"{{/if}}>
+        {{#each cancellationPolicies}}
+          <option value="{{id}}"{{#if (eq id ../form.cancellationPolicyId)}} selected{{/if}}>{{name}} - {{cutoffDays}} {{#if (eq cutoffDays 1)}}day{{else}}days{{/if}} before arrival - {{#if (eq lateChargeType "none")}}no late charge{{else}}{{#if (eq lateChargeType "fixed")}}{{formatInr lateChargeValue}} late charge{{else}}{{lateChargeValue}}% late charge{{/if}}{{/if}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    <input type="hidden" name="action" value="create">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="create" class="button button-primary">{{submitLabel}}</button>
+      <a class="button button-secondary" href="/bookings">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

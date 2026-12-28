@@ -1,0 +1,65 @@
+<section class="staff-page" aria-labelledby="staff-new-title">
+  <header class="page-heading">
+    <h1 id="staff-new-title">{{pageTitle}}</h1>
+    <p class="page-intro">Enter the person's work details. New staff can sign in after you save.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="staff-new" title="Staff details" action="/staff" csrfToken=csrfToken}}
+    {{> form-field
+      id="loginIdentifier"
+      name="loginIdentifier"
+      label="Staff login"
+      value=form.loginIdentifier
+      autocomplete="username"
+      required=true
+      error=(fieldError fieldErrors "loginIdentifier" loginIdentifierError)
+    }}
+    {{> form-field
+      id="displayName"
+      name="displayName"
+      label="Display name"
+      value=form.displayName
+      autocomplete="name"
+      required=true
+      error=(fieldError fieldErrors "displayName" displayNameError)
+    }}
+
+    <div class="form-field">
+      <label class="field-label" for="role">Role</label>
+      {{#if (fieldError fieldErrors "role" roleError)}}<p class="field-error" id="role-error">{{fieldError fieldErrors "role" roleError}}</p>{{/if}}
+      <select id="role" name="role" required aria-required="true"{{#if (fieldError fieldErrors "role" roleError)}} aria-invalid="true" aria-describedby="role-error"{{/if}}>
+        <option value="Staff"{{#unless (eq form.role "Admin")}} selected{{/unless}}>Staff</option>
+        <option value="Admin"{{#if (eq form.role "Admin")}} selected{{/if}}>Admin</option>
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="status">Status</label>
+      <p class="field-help" id="status-help">New staff members start with active status.</p>
+      {{#if (fieldError fieldErrors "status" statusError)}}<p class="field-error" id="status-error">{{fieldError fieldErrors "status" statusError}}</p>{{/if}}
+      <select id="status" name="status" aria-describedby="status-help{{#if (fieldError fieldErrors "status" statusError)}} status-error{{/if}}"{{#if (fieldError fieldErrors "status" statusError)}} aria-invalid="true"{{/if}}>
+        <option value="active" selected>Active</option>
+      </select>
+    </div>
+
+    {{> form-field
+      id="initialPassword"
+      name="initialPassword"
+      label="Initial password"
+      type="password"
+      autocomplete="new-password"
+      required=true
+      omitValue=true
+      help="Use 6 to 128 characters."
+      error=(fieldError fieldErrors "initialPassword" initialPasswordError)
+    }}
+
+    <input type="hidden" name="action" value="create">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="create" class="button button-primary">Add staff member</button>
+      <a class="button button-secondary" href="/staff">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

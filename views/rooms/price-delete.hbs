@@ -1,0 +1,25 @@
+<section class="confirmation-page" aria-labelledby="price-delete-title" data-confirmation-page>
+  <header class="page-heading">
+    <h1 id="price-delete-title">{{pageTitle}}</h1>
+  </header>
+
+  {{> field-error-summary}}
+
+  <div class="confirmation-summary">
+    <p class="confirmation-person"><strong>Room:</strong> {{room.roomNumber}}</p>
+    <p><strong>Override dates:</strong> {{formatDate override.startDate}} to {{formatDate override.endDate}}</p>
+    <p><strong>Nightly rate:</strong> {{formatInr override.nightlyRate}}</p>
+    <p>The end date is exclusive, so this override applies to nights before {{formatDate override.endDate}}. Removing it does not change existing booking rate snapshots.</p>
+  </div>
+
+  <div class="confirmation-actions">
+    <form class="form-region" method="post" action="/rooms/{{room.id}}/prices/{{override.id}}/delete" aria-label="Remove price override for Room {{room.roomNumber}}">
+      {{> csrf-field token=csrfToken}}
+      <input type="hidden" name="action" value="delete">
+      <div class="form-actions">
+        <button type="submit" name="intent" value="delete" class="button button-primary">Remove price override</button>
+      </div>
+    </form>
+    <a class="button button-secondary confirmation-cancel" data-confirmation-cancel href="/rooms/{{room.id}}/edit" aria-keyshortcuts="Escape">Cancel</a>
+  </div>
+</section>

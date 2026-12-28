@@ -1,0 +1,66 @@
+<section class="rooms-page" aria-labelledby="rooms-list-title">
+  <header class="page-heading">
+    <h1 id="rooms-list-title">{{pageTitle}}</h1>
+    <p class="page-intro">Manage room numbers, types, capacity, and nightly rates.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <div class="page-actions">
+    <a class="button button-primary" href="/rooms/new">Add room</a>
+  </div>
+
+  {{#if rooms}}
+    <div class="staff-records room-records">
+      <table class="staff-table room-table">
+        <caption class="visually-hidden">Rooms</caption>
+        <thead>
+          <tr>
+            <th scope="col">Room number</th>
+            <th scope="col">Type</th>
+            <th scope="col">Capacity</th>
+            <th scope="col">Base nightly rate</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each rooms}}
+            <tr class="staff-record room-record">
+              <td class="staff-record-field" data-label="Room number">
+                <span class="staff-record-value">{{roomNumber}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Type">
+                <span class="staff-record-value">{{#if roomType}}{{roomType}}{{else}}Not set{{/if}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Capacity">
+                <span class="staff-record-value">{{capacity}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Base nightly rate">
+                <span class="staff-record-value">{{formatInr baseNightlyRate}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Status">
+                <span class="staff-record-value">{{#if isActive}}Active{{else}}Deactivated{{/if}}</span>
+              </td>
+              <td class="staff-record-field staff-record-actions" data-label="Actions">
+                <a class="button button-secondary staff-edit-link" href="/rooms/{{id}}/edit" aria-label="Edit room {{roomNumber}}">Edit</a>
+                {{#if isActive}}
+                  <a class="button button-secondary" href="/rooms/{{id}}/deactivate" aria-label="Deactivate room {{roomNumber}}">Deactivate</a>
+                {{else}}
+                  <form class="inline-form" method="post" action="/rooms/{{id}}/status" aria-label="Reactivate room {{roomNumber}}">
+                    {{> csrf-field token=../csrfToken}}
+                    <input type="hidden" name="action" value="activate">
+                    <input type="hidden" name="status" value="active">
+                    <button type="submit" name="intent" value="activate" class="button button-secondary">Reactivate</button>
+                  </form>
+                {{/if}}
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <p class="staff-empty">No rooms yet. Add a room to get started.</p>
+  {{/if}}
+</section>

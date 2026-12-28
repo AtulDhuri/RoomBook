@@ -1,0 +1,52 @@
+<section class="staff-page" aria-labelledby="staff-list-title">
+  <header class="page-heading">
+    <h1 id="staff-list-title">{{pageTitle}}</h1>
+    <p class="page-intro">Manage staff accounts, roles, and access.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <div class="page-actions">
+    <a class="button button-primary" href="/staff/new">Add staff member</a>
+  </div>
+
+  {{#if accounts}}
+    <div class="staff-records">
+      <table class="staff-table">
+        <caption class="visually-hidden">Staff accounts</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Staff login</th>
+            <th scope="col">Role</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each accounts}}
+            <tr class="staff-record">
+              <td class="staff-record-field" data-label="Name">
+                <span class="staff-record-value">{{displayName}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Staff login">
+                <span class="staff-record-value">{{#if loginDisplay}}{{loginDisplay}}{{else}}{{loginIdentifier}}{{/if}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Role">
+                <span class="staff-record-value">{{role}}</span>
+              </td>
+              <td class="staff-record-field" data-label="Status">
+                <span class="staff-record-value">{{#if isActive}}Active{{else}}Deactivated{{/if}}</span>
+              </td>
+              <td class="staff-record-field staff-record-actions" data-label="Actions">
+                <a class="button button-secondary staff-edit-link" href="/staff/{{id}}/edit" aria-label="Edit {{displayName}}">Edit</a>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <p class="staff-empty">No staff members yet. Add a staff member to get started.</p>
+  {{/if}}
+</section>

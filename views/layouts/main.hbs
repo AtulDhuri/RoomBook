@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{#if pageTitle}}{{pageTitle}} - {{/if}}{{productName}}</title>
+  {{#if assets.bootstrapCss}}
+  <link rel="stylesheet" href="{{assets.bootstrapCss}}">
+  {{/if}}
+  {{#if assets.applicationCss}}
+  <link rel="stylesheet" href="{{assets.applicationCss}}">
+  {{/if}}
+  {{#if assets.bootstrapJs}}
+  <script src="{{assets.bootstrapJs}}" defer></script>
+  {{/if}}
+  {{#if assets.applicationJs}}
+  <script src="{{assets.applicationJs}}" defer></script>
+  {{/if}}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="page-shell header-inner">
+      <p class="product-name">{{productName}}</p>
+      {{#unless isErrorPage}}
+        {{#if displayName}}
+          {{> user-summary displayName=displayName role=role}}
+        {{/if}}
+        {{#if displayName}}
+          {{> logout-form csrfToken=csrfToken action=logoutAction}}
+        {{/if}}
+      {{/unless}}
+    </div>
+    {{#unless isErrorPage}}
+      {{#if navigation}}
+        {{> navigation items=navigation label="Main" menuLabel="Menu"}}
+      {{/if}}
+    {{/unless}}
+  </header>
+
+  <main id="main-content" class="page-shell main-content" tabindex="-1">
+    {{#unless isErrorPage}}
+      {{#if errorSummary}}
+        {{> error-summary summary=errorSummary}}
+      {{/if}}
+      {{#if feedback}}
+        {{> feedback feedback=feedback}}
+      {{/if}}
+      {{#if pageHeading}}
+        <header class="page-heading">
+          <h1>{{pageHeading}}</h1>
+          {{#if pageIntro}}<p class="page-intro">{{pageIntro}}</p>{{/if}}
+        </header>
+      {{/if}}
+    {{/unless}}
+    {{{body}}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-shell">
+      <p>{{productName}}</p>
+    </div>
+  </footer>
+</body>
+</html>

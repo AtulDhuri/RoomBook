@@ -1,0 +1,12 @@
+<nav class="site-navigation" aria-label="{{#if label}}{{label}}{{else}}Main{{/if}}">
+  <details class="nav-disclosure page-shell" data-navigation open>
+    <summary class="nav-summary">{{#if menuLabel}}{{menuLabel}}{{else}}Menu{{/if}}</summary>
+    <ul class="nav-list">
+      {{#each items}}
+        <li class="nav-item">
+          <a class="nav-link{{#if active}} is-active{{/if}}" href="{{href}}"{{#if active}} aria-current="page"{{/if}}>{{label}}</a>
+        </li>
+      {{/each}}
+    </ul>
+  </details>
+</nav>

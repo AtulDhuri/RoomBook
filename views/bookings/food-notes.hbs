@@ -1,0 +1,82 @@
+<section class="bookings-page food-notes" aria-labelledby="food-notes-title">
+  <header class="page-heading">
+    <h1 id="food-notes-title">{{pageTitle}}</h1>
+    <p class="page-intro">Booking {{booking.bookingReference}}{{#if booking.guest}} for {{booking.guest.fullName}}{{/if}}. Stay {{formatDate booking.arrivalDate}} to {{formatDate booking.departureDate}}. These are plain notes for the kitchen and front desk about this guest's meals.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <section class="staff-form-section" aria-labelledby="food-notes-list-title">
+    <h2 id="food-notes-list-title">Notes for this booking</h2>
+
+    {{#if notes}}
+      <ul class="preference-list">
+        {{#each notes}}
+          <li class="preference-record">
+            <div class="preference-summary">
+              <h3 class="preference-category">{{#if serviceDate}}For {{formatDate serviceDate}}{{else}}No service date{{/if}}</h3>
+              <p class="preference-details">{{noteText}}</p>
+              <p class="field-help">Added {{formatDateTime createdAt}} IST. Last saved {{formatDateTime updatedAt}} IST.</p>
+            </div>
+
+            {{#if ../canEdit}}
+              <form class="form-region preference-edit-form" method="post" action="{{editAction}}" aria-label="Edit food note {{#if serviceDate}}for {{formatDate serviceDate}}{{else}}with no service date{{/if}}">
+                {{> csrf-field token=../csrfToken}}
+                <div class="form-field">
+                  <label class="field-label" for="food-note-text-{{id}}">Note <span class="required-text">(required)</span></label>
+                  <textarea id="food-note-text-{{id}}" name="noteText" rows="3" maxlength="1000" required aria-required="true">{{noteText}}</textarea>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="food-note-date-{{id}}">Service date (optional)</label>
+                  <input id="food-note-date-{{id}}" name="serviceDate" type="date" value="{{serviceDate}}" min="{{../stayFirstDate}}" max="{{../stayLastDate}}">
+                </div>
+                <input type="hidden" name="action" value="save">
+                <div class="form-actions">
+                  <button type="submit" name="intent" value="save" class="button button-secondary">Save note<span class="visually-hidden"> {{#if serviceDate}}for {{formatDate serviceDate}}{{else}}with no service date{{/if}}</span></button>
+                </div>
+              </form>
+
+              <form class="inline-form" method="post" action="{{deleteAction}}" aria-label="Remove food note {{#if serviceDate}}for {{formatDate serviceDate}}{{else}}with no service date{{/if}}">
+                {{> csrf-field token=../csrfToken}}
+                <input type="hidden" name="action" value="delete">
+                <p class="field-help">Removing a note deletes it from this booking. This cannot be undone.</p>
+                <button type="submit" name="intent" value="delete" class="button button-secondary">Remove note<span class="visually-hidden"> {{#if serviceDate}}for {{formatDate serviceDate}}{{else}}with no service date{{/if}}</span></button>
+              </form>
+            {{/if}}
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="staff-empty">No food notes recorded yet.</p>
+    {{/if}}
+  </section>
+
+  {{#if canEdit}}
+    {{#> form-region id="food-note-add" title="Add a food note" action=createAction csrfToken=csrfToken}}
+      <div class="form-field">
+        <label class="field-label" for="noteText">Note <span class="required-text">(required)</span></label>
+        <p class="field-help" id="noteText-help">Enter 1 to 1,000 characters.</p>
+        {{#if (fieldError fieldErrors "noteText")}}<p class="field-error" id="noteText-error">{{fieldError fieldErrors "noteText"}}</p>{{/if}}
+        <textarea id="noteText" name="noteText" rows="4" maxlength="1000" required aria-required="true" aria-describedby="noteText-help{{#if (fieldError fieldErrors "noteText")}} noteText-error{{/if}}"{{#if (fieldError fieldErrors "noteText")}} aria-invalid="true"{{/if}}></textarea>
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="serviceDate">Service date (optional)</label>
+        <p class="field-help" id="serviceDate-help">Pick a date from {{formatDate stayFirstDate}} to {{formatDate stayLastDate}}, or leave it empty.</p>
+        {{#if (fieldError fieldErrors "serviceDate")}}<p class="field-error" id="serviceDate-error">{{fieldError fieldErrors "serviceDate"}}</p>{{/if}}
+        <input id="serviceDate" name="serviceDate" type="date" value="{{form.serviceDate}}" min="{{stayFirstDate}}" max="{{stayLastDate}}" aria-describedby="serviceDate-help{{#if (fieldError fieldErrors "serviceDate")}} serviceDate-error{{/if}}"{{#if (fieldError fieldErrors "serviceDate")}} aria-invalid="true"{{/if}}>
+      </div>
+
+      <input type="hidden" name="action" value="create">
+      <div class="form-actions">
+        <button type="submit" name="intent" value="create" class="button button-primary">Add note</button>
+        <a class="button button-secondary" href="{{backHref}}">Back to booking</a>
+      </div>
+    {{/form-region}}
+  {{else}}
+    <p class="page-intro">This booking is {{#if (eq booking.status "checked_out")}}checked out{{else}}{{#if (eq booking.status "cancelled")}}cancelled{{else}}marked no-show{{/if}}{{/if}}, so its food notes are read-only.</p>
+    <div class="form-actions">
+      <a class="button button-primary" href="{{backHref}}">Back to booking</a>
+    </div>
+  {{/if}}
+</section>

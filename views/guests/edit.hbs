@@ -1,0 +1,61 @@
+<section class="guests-page" aria-labelledby="guest-edit-title">
+  <header class="page-heading">
+    <h1 id="guest-edit-title">{{pageTitle}}</h1>
+    <p class="page-intro">Change only the guest details that need updating.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="guest-edit" title="Guest details" action=formAction csrfToken=csrfToken}}
+    {{> form-field
+      id="fullName"
+      name="fullName"
+      label="Full name"
+      value=form.fullName
+      autocomplete="name"
+      required=true
+      error=(fieldError fieldErrors "fullName")
+    }}
+    {{> form-field
+      id="phone"
+      name="phone"
+      label="Phone"
+      type="tel"
+      value=form.phone
+      autocomplete="tel"
+      help="Optional. Use at most 30 characters. Leave blank to clear it."
+      error=(fieldError fieldErrors "phone")
+    }}
+    {{> form-field
+      id="email"
+      name="email"
+      label="Email"
+      type="email"
+      value=form.email
+      autocomplete="email"
+      help="Optional. Use one valid email address. Leave blank to clear it."
+      error=(fieldError fieldErrors "email")
+    }}
+    <div class="form-field">
+      <label class="field-label" for="address">Address</label>
+      <p class="field-help" id="address-help">Optional. Use at most 500 characters. Leave blank to clear it.</p>
+      {{#if (fieldError fieldErrors "address")}}<p class="field-error" id="address-error">{{fieldError fieldErrors "address"}}</p>{{/if}}
+      <textarea id="address" name="address" rows="4" maxlength="500" autocomplete="street-address" aria-describedby="address-help{{#if (fieldError fieldErrors "address")}} address-error{{/if}}"{{#if (fieldError fieldErrors "address")}} aria-invalid="true"{{/if}}>{{form.address}}</textarea>
+    </div>
+    {{> form-field
+      id="identityReference"
+      name="identityReference"
+      label="Identity reference"
+      value=form.identityReference
+      autocomplete="off"
+      help="Optional. Use at most 120 characters. Leave blank to clear it."
+      error=(fieldError fieldErrors "identityReference")
+    }}
+
+    <input type="hidden" name="action" value="save">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="save" class="button button-primary">{{submitLabel}}</button>
+      <a class="button button-secondary" href="/guests/{{guest.id}}">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

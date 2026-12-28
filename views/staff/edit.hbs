@@ -1,0 +1,114 @@
+<section class="staff-page" aria-labelledby="staff-edit-title">
+  <header class="page-heading">
+    <h1 id="staff-edit-title">{{pageTitle}}</h1>
+    <p class="page-intro">Change only the details that need updating.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <dl class="account-summary">
+    <div class="account-summary-item">
+      <dt>Staff login</dt>
+      <dd>{{#if account.loginDisplay}}{{account.loginDisplay}}{{else}}{{account.loginIdentifier}}{{/if}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Current role</dt>
+      <dd>{{account.role}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Current status</dt>
+      <dd>{{#if account.isActive}}Active{{else}}Deactivated{{/if}}</dd>
+    </div>
+  </dl>
+
+  <form class="form-region" method="post" action="/staff/{{account.id}}" aria-labelledby="staff-edit-form-title">
+    <h2 class="form-region-title" id="staff-edit-form-title">Staff details</h2>
+    {{> csrf-field token=csrfToken}}
+    {{> form-field
+      id="displayName"
+      name="displayName"
+      label="Display name"
+      value=form.displayName
+      autocomplete="name"
+      required=true
+      error=(fieldError fieldErrors "displayName" displayNameError)
+    }}
+
+    <div class="form-field">
+      <label class="field-label" for="role">Role</label>
+      {{#if (fieldError fieldErrors "role" roleError)}}<p class="field-error" id="role-error">{{fieldError fieldErrors "role" roleError}}</p>{{/if}}
+      <select id="role" name="role" required aria-required="true"{{#if (fieldError fieldErrors "role" roleError)}} aria-invalid="true" aria-describedby="role-error"{{/if}}>
+        <option value="Staff"{{#if (eq form.role "Staff")}} selected{{/if}}>Staff</option>
+        <option value="Admin"{{#if (eq form.role "Admin")}} selected{{/if}}>Admin</option>
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="status">Status</label>
+      {{#if (fieldError fieldErrors "status" statusError)}}<p class="field-error" id="status-error">{{fieldError fieldErrors "status" statusError}}</p>{{/if}}
+      <select id="status" name="status" required aria-required="true"{{#if (fieldError fieldErrors "status" statusError)}} aria-invalid="true" aria-describedby="status-error"{{/if}}>
+        <option value="active"{{#if (eq form.status "active")}} selected{{/if}}>Active</option>
+        <option value="deactivated"{{#if (eq form.status "deactivated")}} selected{{/if}}>Deactivated</option>
+      </select>
+    </div>
+
+    <input type="hidden" name="action" value="save">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="save" class="button button-primary">Save changes</button>
+      <a class="button button-secondary" href="/staff">Cancel</a>
+    </div>
+  </form>
+
+  <section class="staff-form-section" aria-labelledby="staff-access-title">
+    <h2 id="staff-access-title">Account access</h2>
+    <p>Change sign-in access for {{account.displayName}}.</p>
+    <div class="form-actions">
+      {{#if account.isActive}}
+        <form class="inline-form" method="post" action="/staff/{{account.id}}" aria-label="Deactivate {{account.displayName}}">
+          {{> csrf-field token=csrfToken}}
+          <input type="hidden" name="action" value="deactivate">
+          <input type="hidden" name="status" value="deactivated">
+          <button type="submit" name="intent" value="deactivate" class="button button-secondary">Deactivate account</button>
+        </form>
+      {{else}}
+        <form class="inline-form" method="post" action="/staff/{{account.id}}" aria-label="Activate {{account.displayName}}">
+          {{> csrf-field token=csrfToken}}
+          <input type="hidden" name="action" value="activate">
+          <input type="hidden" name="status" value="active">
+          <button type="submit" name="intent" value="activate" class="button button-secondary">Activate account</button>
+        </form>
+      {{/if}}
+      {{#if (eq account.role "Admin")}}
+        <form class="inline-form" method="post" action="/staff/{{account.id}}" aria-label="Remove administrator access for {{account.displayName}}">
+          {{> csrf-field token=csrfToken}}
+          <input type="hidden" name="action" value="demote">
+          <input type="hidden" name="role" value="Staff">
+          <button type="submit" name="intent" value="demote" class="button button-secondary">Remove administrator access</button>
+        </form>
+      {{/if}}
+    </div>
+  </section>
+
+  <section class="staff-form-section" aria-labelledby="staff-password-title">
+    <h2 id="staff-password-title">Set a new initial password</h2>
+    <p>The person must choose a new password at the next sign in.</p>
+    <form class="form-region" method="post" action="/staff/{{account.id}}/password" aria-labelledby="staff-password-title">
+      {{> csrf-field token=csrfToken}}
+      <input type="hidden" name="action" value="reset-password">
+      {{> form-field
+        id="newPassword"
+        name="newPassword"
+        label="New initial password"
+        type="password"
+        autocomplete="new-password"
+        required=true
+        omitValue=true
+        help="Use 6 to 128 characters."
+        error=(fieldError fieldErrors "newPassword" passwordError)
+      }}
+      <div class="form-actions">
+        <button type="submit" name="intent" value="reset-password" class="button button-secondary">Reset password</button>
+      </div>
+    </form>
+  </section>
+</section>

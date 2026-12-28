@@ -1,0 +1,19 @@
+<section class="auth-page" aria-labelledby="logout-page-title">
+  <header class="page-heading">
+    <h1 id="logout-page-title">{{pageTitle}}</h1>
+    <p class="page-intro">Select Sign out when you have finished. You can sign in again at any time.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <form class="form-region" method="post" action="/logout" aria-labelledby="logout-form-title">
+    <h2 id="logout-form-title" class="visually-hidden">Sign out</h2>
+    {{> csrf-field token=csrfToken}}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Sign out</button>
+      {{#if cancelHref}}
+        <a class="button button-secondary" href="{{cancelHref}}">{{#if cancelLabel}}{{cancelLabel}}{{else}}Cancel{{/if}}</a>
+      {{/if}}
+    </div>
+  </form>
+</section>

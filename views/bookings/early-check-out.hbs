@@ -1,0 +1,34 @@
+<section class="confirmation-page" aria-labelledby="booking-early-check-out-title" data-confirmation-page>
+  <header class="page-heading">
+    <h1 id="booking-early-check-out-title">{{pageTitle}}</h1>
+    <p class="page-intro">Booking {{review.bookingReference}}, Room {{review.roomNumber}}. Nothing is saved until you confirm.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <div class="confirmation-summary">
+    <p><strong>Room:</strong> Room {{review.roomNumber}}</p>
+    <p><strong>Arrival:</strong> {{formatDate review.arrivalDate}} (unchanged)</p>
+    <p><strong>Departure:</strong> {{formatDate review.previousDepartureDate}} to {{formatDate review.newDepartureDate}} (changed to the business date)</p>
+    <p><strong>Previous accommodation total:</strong> {{formatInr review.previousTotal}}</p>
+    <p><strong>New accommodation total:</strong> {{formatInr review.newTotal}}{{#if review.totalChanged}} (changed){{else}} (unchanged){{/if}}</p>
+    <p><strong>Payment total:</strong> {{formatInr review.paymentTotal}}</p>
+    <p><strong>Outstanding balance after check-out:</strong> {{formatInr review.outstandingBalance}}</p>
+    <p><strong>Overpayment amount after check-out:</strong> {{formatInr review.overpaymentAmount}}</p>
+    <p>Existing payments are not changed. Any overpayment is settled outside this application.</p>
+  </div>
+
+  <h2>Nightly rate snapshots</h2>
+  {{> night-rates-table id="early-check-out-retained" title="Nights kept" nights=review.retainedNights emptyText="No nights are kept."}}
+  {{> night-rates-table id="early-check-out-removed" title="Nights removed" nights=review.removedNights emptyText="No nights are removed."}}
+
+  <div class="confirmation-actions">
+    <form class="form-region" method="post" action="{{formAction}}" aria-label="Confirm early check-out for booking {{review.bookingReference}}">
+      {{> csrf-field token=csrfToken}}
+      <div class="form-actions">
+        <button type="submit" name="intent" value="confirm" class="button button-primary">Confirm early check-out</button>
+      </div>
+    </form>
+    <a class="button button-secondary confirmation-cancel" data-confirmation-cancel href="{{backHref}}" aria-keyshortcuts="Escape">Cancel</a>
+  </div>
+</section>

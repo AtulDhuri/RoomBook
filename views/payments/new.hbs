@@ -1,0 +1,61 @@
+<section class="bookings-page" aria-labelledby="payment-new-title">
+  <header class="page-heading">
+    <h1 id="payment-new-title">{{pageTitle}}</h1>
+    <p class="page-intro">Booking {{booking.bookingReference}}. Record a payment received outside this application, such as cash handed over, a bank transfer already in the account, or a card payment already taken on a separate terminal. Nothing is charged, collected, or verified here, and no card details are asked for.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <section class="confirmation-summary" aria-labelledby="payment-balance-title">
+    <h2 id="payment-balance-title">Current balance</h2>
+    <p><strong>Booking reference:</strong> {{booking.bookingReference}}</p>
+    <p><strong>Guest:</strong> {{#if booking.guest}}{{booking.guest.fullName}}{{else}}Not available{{/if}}</p>
+    <p><strong>Accommodation total:</strong> {{formatInr booking.accommodationTotal}}</p>
+    {{#if (eq booking.status "cancelled")}}<p><strong>Charge that applies:</strong> {{formatInr balance.effectiveCharge}} (cancellation charge)</p>{{/if}}
+    {{#if (eq booking.status "no_show")}}<p><strong>Charge that applies:</strong> {{formatInr balance.effectiveCharge}} (no-show charge)</p>{{/if}}
+    <p><strong>Payment total:</strong> {{formatInr balance.paymentTotal}}</p>
+    <p><strong>Outstanding balance:</strong> {{formatInr balance.outstandingBalance}}</p>
+    <p>{{formatInr balance.outstandingBalance}} is still to be received. A payment cannot be more than this amount.</p>
+  </section>
+
+  {{#> form-region id="payment-new" title="Payment received" action=formAction csrfToken=csrfToken}}
+    {{> form-field
+      id="amount"
+      name="amount"
+      label="Amount received (INR)"
+      type="text"
+      value=form.amount
+      required=true
+      help="Enter an amount greater than 0.00 and no more than the outstanding balance, with at most two decimal places."
+      error=(fieldError fieldErrors "amount")
+    }}
+
+    <div class="form-field">
+      <label class="field-label" for="method">Payment method <span class="required-text">(required)</span></label>
+      <p class="field-help" id="method-help">Choose how the money was received.</p>
+      {{#if (fieldError fieldErrors "method")}}<p class="field-error" id="method-error">{{fieldError fieldErrors "method"}}</p>{{/if}}
+      <select id="method" name="method" required aria-required="true" aria-describedby="method-help{{#if (fieldError fieldErrors "method")}} method-error{{/if}}"{{#if (fieldError fieldErrors "method")}} aria-invalid="true"{{/if}}>
+        <option value="">Select a method</option>
+        {{#each methodOptions}}
+          <option value="{{value}}"{{#if (eq value ../form.method)}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    {{> form-field
+      id="externalReference"
+      name="externalReference"
+      label="Receipt or transfer reference (optional)"
+      type="text"
+      value=form.externalReference
+      help="A receipt number or bank transfer reference, up to 120 characters. This is not a payment gateway identifier. Do not enter card numbers, expiry dates, or security codes."
+      error=(fieldError fieldErrors "externalReference")
+    }}
+
+    <input type="hidden" name="action" value="record">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="record" class="button button-primary">{{submitLabel}}</button>
+      <a class="button button-secondary" href="/bookings/{{booking.id}}">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

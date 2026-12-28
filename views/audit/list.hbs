@@ -1,0 +1,106 @@
+<section class="audit-page" aria-labelledby="audit-list-title">
+  <header class="page-heading">
+    <h1 id="audit-list-title">{{pageTitle}}</h1>
+    <p class="page-intro">{{pageIntro}}</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <form class="form-region audit-filters" method="get" action="/activity-log" aria-labelledby="audit-filter-title">
+    <h2 id="audit-filter-title" class="form-region-title">Filter activity</h2>
+    <div class="audit-filter-grid">
+      {{> form-field
+        id="from"
+        name="from"
+        label="From"
+        type="date"
+        value=filters.from
+        error=(fieldError fieldErrors "from")
+      }}
+      {{> form-field
+        id="to"
+        name="to"
+        label="To"
+        type="date"
+        value=filters.to
+        error=(fieldError fieldErrors "to")
+      }}
+      {{> form-field
+        id="actor"
+        name="actor"
+        label="Actor"
+        value=filters.actor
+        autocomplete="off"
+        error=(fieldError fieldErrors "actor")
+      }}
+      <div class="form-field">
+        <label class="field-label" for="action">Action</label>
+        {{#if (fieldError fieldErrors "action")}}<p class="field-error" id="action-error">{{fieldError fieldErrors "action"}}</p>{{/if}}
+        <select id="action" name="action"{{#if (fieldError fieldErrors "action")}} aria-invalid="true" aria-describedby="action-error"{{/if}}>
+          <option value="">All actions</option>
+          {{#each actionOptions}}
+            <option value="{{value}}"{{#if (eq ../filters.action value)}} selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="outcome">Outcome</label>
+        {{#if (fieldError fieldErrors "outcome")}}<p class="field-error" id="outcome-error">{{fieldError fieldErrors "outcome"}}</p>{{/if}}
+        <select id="outcome" name="outcome"{{#if (fieldError fieldErrors "outcome")}} aria-invalid="true" aria-describedby="outcome-error"{{/if}}>
+          <option value="">All outcomes</option>
+          {{#each outcomeOptions}}
+            <option value="{{value}}"{{#if (eq ../filters.outcome value)}} selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">{{primaryActionLabel}}</button>
+      <a class="button button-secondary" href="/activity-log">{{clearFiltersLabel}}</a>
+    </div>
+  </form>
+
+  <p class="audit-results-status" role="status">{{resultSummary}}</p>
+
+  {{#if events}}
+    <div class="audit-records">
+      <table class="audit-table">
+        <caption class="visually-hidden">Activity log entries</caption>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Actor</th>
+            <th scope="col">Action</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">Source IP</th>
+            <th scope="col">Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each events}}
+            <tr class="audit-record">
+              <td data-label="When">
+                <time datetime="{{occurredAtIso}}">{{occurredAtDisplay}}</time>
+              </td>
+              <td data-label="Actor">{{actorDisplay}}</td>
+              <td data-label="Action">{{actionLabel}}</td>
+              <td data-label="Outcome">{{outcomeLabel}}</td>
+              <td data-label="Source IP">{{sourceIp}}</td>
+              <td data-label="Details">
+                {{#if metadataLines}}
+                  <ul class="audit-metadata">
+                    {{#each metadataLines}}
+                      <li>{{this}}</li>
+                    {{/each}}
+                  </ul>
+                {{else}}
+                  None
+                {{/if}}
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  {{/if}}
+</section>

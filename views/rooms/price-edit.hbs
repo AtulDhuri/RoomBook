@@ -1,0 +1,63 @@
+<section class="rooms-page" aria-labelledby="price-edit-title">
+  <header class="page-heading">
+    <h1 id="price-edit-title">{{pageTitle}}</h1>
+    <p class="page-intro">Change the price override for Room {{room.roomNumber}}.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <dl class="account-summary">
+    <div class="account-summary-item">
+      <dt>Room number</dt>
+      <dd>{{room.roomNumber}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Current base nightly rate</dt>
+      <dd>{{formatInr room.baseNightlyRate}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Current override dates</dt>
+      <dd>{{formatDate override.startDate}} to {{formatDate override.endDate}}</dd>
+    </div>
+  </dl>
+
+  <form class="form-region" method="post" action="/rooms/{{room.id}}/prices/{{override.id}}" aria-labelledby="price-edit-form-title">
+    <h2 class="form-region-title" id="price-edit-form-title">Price override details</h2>
+    {{> csrf-field token=csrfToken}}
+    {{> form-field
+      id="startDate"
+      name="startDate"
+      type="date"
+      label="Start date"
+      value=form.startDate
+      required=true
+      help="Dates use DD/MMM/YYYY. The start date is included."
+      error=(fieldError fieldErrors "startDate")
+    }}
+    {{> form-field
+      id="endDate"
+      name="endDate"
+      type="date"
+      label="End date"
+      value=form.endDate
+      required=true
+      help="Dates use DD/MMM/YYYY. End date is exclusive: the override applies to nights before this date."
+      error=(fieldError fieldErrors "endDate")
+    }}
+    {{> form-field
+      id="nightlyRate"
+      name="nightlyRate"
+      label="Nightly rate (INR)"
+      value=form.nightlyRate
+      required=true
+      help="Enter the exact nightly rate, for example 1500.00."
+      error=(fieldError fieldErrors "nightlyRate")
+    }}
+
+    <input type="hidden" name="action" value="update">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="update" class="button button-primary">Save changes</button>
+      <a class="button button-secondary" href="/rooms/{{room.id}}/edit">Cancel</a>
+    </div>
+  </form>
+</section>

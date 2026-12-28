@@ -1,0 +1,26 @@
+<section class="bookings-page" aria-labelledby="booking-extend-title">
+  <header class="page-heading">
+    <h1 id="booking-extend-title">{{pageTitle}}</h1>
+    <p class="page-intro">Booking {{bookingReference}}. Current departure is {{formatDate currentDepartureDate}}. You will review the added nights and new total before anything is saved.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="booking-extend" title="New departure date" action=formAction csrfToken=csrfToken}}
+    {{> form-field
+      id="departureDate"
+      name="departureDate"
+      label="New departure date"
+      type="date"
+      value=form.departureDate
+      required=true
+      help="Use the date picker. The new departure must be after the current departure."
+      error=(fieldError fieldErrors "departureDate")
+    }}
+
+    <div class="form-actions">
+      <button type="submit" name="intent" value="review" class="button button-primary">Review extension</button>
+      <a class="button button-secondary" href="{{backHref}}">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

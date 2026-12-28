@@ -1,0 +1,92 @@
+<section class="bookings-page" aria-labelledby="availability-title">
+  <header class="page-heading">
+    <h1 id="availability-title">{{pageTitle}}</h1>
+    <p class="page-intro">Find active rooms with enough capacity and no overlapping booking. Checking availability does not reserve a room.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <form class="form-region availability-search" method="get" action="/bookings/availability" aria-labelledby="availability-search-title">
+    <h2 class="form-region-title" id="availability-search-title">Check availability</h2>
+    {{> form-field
+      id="arrivalDate"
+      name="arrivalDate"
+      label="Arrival date"
+      type="date"
+      value=form.arrivalDate
+      required=true
+      help="Use the date picker. Dates are shown as DD/MMM/YYYY."
+      error=(fieldError fieldErrors "arrivalDate")
+    }}
+    {{> form-field
+      id="departureDate"
+      name="departureDate"
+      label="Departure date"
+      type="date"
+      value=form.departureDate
+      required=true
+      help="Use the date picker. Dates are shown as DD/MMM/YYYY. Departure must be after arrival."
+      error=(fieldError fieldErrors "departureDate")
+    }}
+    {{> form-field
+      id="occupants"
+      name="occupants"
+      label="Occupants"
+      type="number"
+      value=form.occupants
+      required=true
+      help="Enter a whole number from 1 to 20."
+      error=(fieldError fieldErrors "occupants")
+    }}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Check availability</button>
+      <a class="button button-secondary" href="/bookings">Back to bookings</a>
+    </div>
+  </form>
+
+  {{#if searched}}
+    <section class="availability-results" aria-labelledby="availability-results-title">
+      <h2 id="availability-results-title">Available rooms</h2>
+      {{#if availableRooms}}
+        <div class="staff-records availability-records">
+          <table class="staff-table availability-table">
+            <caption class="visually-hidden">Rooms available for the requested stay and occupancy</caption>
+            <thead>
+              <tr>
+                <th scope="col">Room number</th>
+                <th scope="col">Type</th>
+                <th scope="col">Capacity</th>
+                <th scope="col">Base nightly rate</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{#each availableRooms}}
+                <tr class="staff-record availability-record">
+                  <td class="staff-record-field" data-label="Room number">
+                    <span class="staff-record-value">{{roomNumber}}</span>
+                  </td>
+                  <td class="staff-record-field" data-label="Type">
+                    <span class="staff-record-value">{{#if roomType}}{{roomType}}{{else}}Not set{{/if}}</span>
+                  </td>
+                  <td class="staff-record-field" data-label="Capacity">
+                    <span class="staff-record-value">{{capacity}}</span>
+                  </td>
+                  <td class="staff-record-field" data-label="Base nightly rate">
+                    <span class="staff-record-value">{{formatInr baseNightlyRate}}</span>
+                  </td>
+                  <td class="staff-record-field staff-record-actions" data-label="Action">
+                    <a class="button button-secondary" href="/bookings/new" aria-label="Start advance booking for room {{roomNumber}}">Start advance booking</a>
+                  </td>
+                </tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+        <p>Availability is read-only. No room is reserved until an advance booking or walk-in is created.</p>
+      {{else}}
+        <p class="staff-empty">No rooms are available for these dates and occupancy.</p>
+      {{/if}}
+    </section>
+  {{/if}}
+</section>

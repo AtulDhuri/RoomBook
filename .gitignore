@@ -1,0 +1,82 @@
+# Dependencies
+node_modules/
+
+# Compiled application and build output
+dist/
+*.tsbuildinfo
+
+# Environment files: commit only the non-secret template.
+# .env.* matches local variants; the negation keeps .env.example trackable.
+.env
+.env.*
+!.env.example
+
+# Credentials, key material, and protected option files
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.keystore
+.my.cnf
+.my.ini
+.mylogin.cnf
+credentials.json
+credentials.*.json
+service-account*.json
+
+# Exported session-secret and password-hash material
+*.secret
+*.secrets
+*session-secret*
+*password-hash*
+*.hashes
+*.htpasswd
+
+# Database dumps and backups
+*.sql
+*.sql.gz
+*.sql.bz2
+*.dump
+*.dump.gz
+*.bak
+backups/
+
+# Test coverage output
+coverage/
+.nyc_output/
+*.lcov
+
+# Playwright reports, traces, and test output
+playwright-report/
+blob-report/
+test-results/
+playwright/.cache/
+
+# Logs and local operating-system files
+*.log
+logs/
+*.pid
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary and scratch files
+.tmp-*
+*.tmp
+tmp/
+temp/
+
+# Caches and packaged archives
+.cache/
+.eslintcache
+.npm/
+*.tgz
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

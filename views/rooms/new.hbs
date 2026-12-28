@@ -1,0 +1,51 @@
+<section class="rooms-page" aria-labelledby="room-new-title">
+  <header class="page-heading">
+    <h1 id="room-new-title">{{pageTitle}}</h1>
+    <p class="page-intro">Enter the room details. The base nightly rate is in INR.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="room-new" title="Room details" action="/rooms" csrfToken=csrfToken}}
+    {{> form-field
+      id="roomNumber"
+      name="roomNumber"
+      label="Room number"
+      value=form.roomNumber
+      required=true
+      error=(fieldError fieldErrors "roomNumber")
+    }}
+    {{> form-field
+      id="roomType"
+      name="roomType"
+      label="Room type"
+      value=form.roomType
+      help="Optional. Use at most 60 characters, for example Deluxe or Standard."
+      error=(fieldError fieldErrors "roomType")
+    }}
+    {{> form-field
+      id="capacity"
+      name="capacity"
+      label="Capacity"
+      value=form.capacity
+      required=true
+      help="Enter a whole number from 1 to 20."
+      error=(fieldError fieldErrors "capacity")
+    }}
+    {{> form-field
+      id="baseNightlyRate"
+      name="baseNightlyRate"
+      label="Base nightly rate (INR)"
+      value=form.baseNightlyRate
+      required=true
+      help="Enter the exact nightly rate, for example 1250.00."
+      error=(fieldError fieldErrors "baseNightlyRate")
+    }}
+
+    <input type="hidden" name="action" value="create">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="create" class="button button-primary">Add room</button>
+      <a class="button button-secondary" href="/rooms">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

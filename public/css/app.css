@@ -1,0 +1,912 @@
+/*
+ * Local responsive foundation for the server-rendered application.
+ *
+ * Mobile-first: the base rules fit a 320 CSS-pixel viewport without
+ * page-level horizontal scrolling. Wider viewports constrain line length,
+ * keep navigation visible, and preserve 44-by-44-CSS-pixel targets.
+ */
+
+:root {
+  --color-text: #1b1f23;
+  --color-background: #ffffff;
+  --color-muted: #4b5563;
+  --color-border: #6b7280;
+  --color-link: #0b4f9c;
+  --color-focus: #0b5fff;
+  --color-primary: #0b3d91;
+  --color-primary-hover: #082f6f;
+  --color-primary-text: #ffffff;
+  --color-error: #8a1c1c;
+  --color-success: #14532d;
+  --color-surface: #f8fafc;
+  --content-max: 72rem;
+  --measure: 65ch;
+  --target-min: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: var(--color-link);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.15em;
+}
+
+/* Keep a clearly visible indicator for keyboard and pointer focus. */
+:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p,
+li {
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+h1 {
+  margin-block: 0 1rem;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+h2 {
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+}
+
+.page-shell {
+  width: calc(100% - 2rem);
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+.main-content {
+  min-width: 0;
+  padding-block: 1.5rem 3rem;
+}
+
+.page-heading {
+  max-width: var(--measure);
+  margin-block-end: 1.5rem;
+}
+
+.page-heading h1 {
+  margin-block-end: 0.5rem;
+}
+
+.page-intro {
+  margin-block: 0;
+  color: var(--color-muted);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Skip link is the first focusable element and appears only on focus. */
+.skip-link {
+  position: absolute;
+  inset-block-start: -10rem;
+  inset-inline-start: 1rem;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  max-width: calc(100% - 2rem);
+  padding: 0.625rem 1rem;
+  border: 2px solid var(--color-text);
+  border-radius: 0.25rem;
+  color: var(--color-text);
+  background: var(--color-background);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+/* Header, identity, and logout. */
+.site-header {
+  border-block-end: 1px solid #d1d5db;
+  background: var(--color-surface);
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-block: 0.75rem;
+}
+
+.header-inner > * {
+  min-width: 0;
+}
+
+.product-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.user-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+  min-width: 0;
+}
+
+.user-name,
+.user-role {
+  margin: 0;
+}
+
+.user-role {
+  color: var(--color-muted);
+}
+
+.logout-form {
+  margin: 0;
+}
+
+/* Navigation: an accessible disclosure at narrow widths. */
+.site-navigation {
+  border-block-end: 1px solid #d1d5db;
+  background: var(--color-background);
+}
+
+.nav-disclosure {
+  padding-block: 0.25rem;
+}
+
+.nav-summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-block: 0.5rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.nav-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.75rem;
+  list-style: none;
+}
+
+/* The explicit display rules above would otherwise override the native
+   closed-details behavior at both viewport sizes. */
+.nav-disclosure:not([open]) .nav-list {
+  display: none;
+}
+
+.nav-item {
+  min-width: 0;
+  margin: 0;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.nav-link:hover {
+  background: #eef2f7;
+  text-decoration: underline;
+}
+
+.nav-link.is-active {
+  background: #e5edf8;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Forms and labeled controls. */
+.form-region {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 42rem;
+  min-width: 0;
+}
+
+.form-region-title {
+  margin: 0;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.required-text {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.field-help,
+.field-error {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+.field-error {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.form-field input:not([type="checkbox"]):not([type="radio"]),
+.form-field select,
+.form-field textarea,
+.form-region input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.form-region select,
+.form-region textarea {
+  width: 100%;
+  min-block-size: var(--target-min);
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+.form-field textarea,
+.form-region textarea {
+  min-block-size: 6rem;
+  resize: vertical;
+}
+
+.form-field input[type="checkbox"],
+.form-field input[type="radio"],
+.form-region input[type="checkbox"],
+.form-region input[type="radio"] {
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
+  margin: 0;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: var(--target-min);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+/* Buttons and action links share a minimum 44-by-44 target. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 0.25rem;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.button-primary {
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+  background: var(--color-primary);
+}
+
+.button-primary:hover,
+.button-primary:focus {
+  border-color: var(--color-primary-hover);
+  color: var(--color-primary-text);
+  background: var(--color-primary-hover);
+}
+
+.button-secondary {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-background);
+}
+
+.button-secondary:hover,
+.button-secondary:focus {
+  color: var(--color-primary-hover);
+  background: #eef2f7;
+}
+
+/* Text feedback and validation summaries. */
+.feedback {
+  max-width: var(--measure);
+  margin-block-end: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid;
+  border-inline-start-width: 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--color-background);
+}
+
+.feedback-heading {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+.feedback-message {
+  margin: 0;
+}
+
+.feedback-success {
+  border-color: var(--color-success);
+}
+
+.feedback-success .feedback-heading {
+  color: var(--color-success);
+}
+
+.feedback-error {
+  border-color: var(--color-error);
+}
+
+.feedback-error .feedback-heading {
+  color: var(--color-error);
+}
+
+.error-summary {
+  max-width: var(--measure);
+  margin-block-end: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-error);
+  border-inline-start-width: 0.375rem;
+  border-radius: 0.25rem;
+  background: #fff7f7;
+}
+
+.error-summary-title {
+  margin: 0 0 0.5rem;
+  color: var(--color-error);
+  font-size: 1.125rem;
+}
+
+.error-summary-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.error-summary-item {
+  margin-block: 0.25rem;
+}
+
+/* Generic error pages contain one primary action and no business content. */
+.error-page {
+  max-width: 42rem;
+}
+
+.error-message {
+  max-width: var(--measure);
+}
+
+.error-actions {
+  margin-block: 1.5rem 0;
+}
+
+/* Authenticated landing actions stay within a readable measure. */
+.landing-actions {
+  max-width: var(--measure);
+}
+
+.landing-actions h2 {
+  margin-block: 0 1rem;
+}
+
+/* Footer. */
+.site-footer {
+  padding-block: 1rem;
+  border-block-start: 1px solid #d1d5db;
+  color: var(--color-muted);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* Wide tables may scroll inside their own region, never the page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll table {
+  max-width: 100%;
+  border-collapse: collapse;
+}
+
+/* At 1280 CSS pixels, keep navigation open and content readable. */
+@media (min-width: 48rem) {
+  .page-shell {
+    width: calc(100% - 4rem);
+  }
+
+  .main-content {
+    padding-block: 2rem 4rem;
+  }
+
+  .nav-summary {
+    padding-block: 0;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-block-end: 0.75rem;
+  }
+}
+
+/* Staff-account administration records and task sections. */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-end: 1.5rem;
+}
+
+.staff-records {
+  width: 100%;
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.staff-table th,
+.staff-table td {
+  padding: 0.75rem;
+  border-block-end: 1px solid #d1d5db;
+  text-align: start;
+  vertical-align: top;
+}
+
+.staff-table th {
+  font-weight: 700;
+}
+
+.staff-record-value {
+  overflow-wrap: anywhere;
+}
+
+.staff-record-actions {
+  white-space: normal;
+}
+
+/* Several actions in one cell wrap and keep a gap between targets. */
+.staff-table td.staff-record-actions > .button,
+.staff-table td.staff-record-actions > .inline-form {
+  margin: 0 0.5rem 0.5rem 0;
+}
+
+.staff-empty {
+  max-width: var(--measure);
+}
+
+.staff-form-section {
+  max-width: 42rem;
+  margin-block-start: 2rem;
+}
+
+.staff-form-section h2 {
+  margin-block: 0 0.5rem;
+}
+
+.staff-form-section p {
+  margin-block: 0 1rem;
+}
+
+.inline-form {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  vertical-align: top;
+}
+
+.account-summary {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 42rem;
+  margin: 0 0 1.5rem;
+}
+
+.account-summary-item {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.account-summary dt {
+  font-weight: 600;
+}
+
+.account-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-page {
+  max-width: 42rem;
+}
+
+.confirmation-summary {
+  margin-block-end: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+}
+
+.confirmation-summary p {
+  margin: 0 0 0.5rem;
+}
+
+.confirmation-summary p:last-child {
+  margin-block-end: 0;
+}
+
+.confirmation-person {
+  font-size: 1.125rem;
+}
+
+.confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.confirmation-actions > .form-region {
+  flex: 1 1 20rem;
+  width: auto;
+}
+
+.confirmation-actions > .confirmation-cancel {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* Narrow screens use labeled record blocks instead of a wide table. */
+@media (max-width: 47.99rem) {
+  .staff-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .staff-table,
+  .staff-table tbody,
+  .staff-table tr,
+  .staff-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .staff-record {
+    margin-block-end: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    background: var(--color-background);
+  }
+
+  .staff-table td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+    border: 0;
+  }
+
+  .staff-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+
+  .staff-record-actions {
+    white-space: normal;
+  }
+
+  /* The action cell holds several controls: label on its own line, then
+     the controls wrap beneath it. */
+  .staff-table td.staff-record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .staff-table td.staff-record-actions::before {
+    flex: 0 0 100%;
+  }
+
+  .staff-table td.staff-record-actions > .button,
+  .staff-table td.staff-record-actions > .inline-form {
+    margin: 0;
+  }
+
+  .staff-edit-link {
+    justify-self: start;
+  }
+}
+
+@media (min-width: 48rem) {
+  .account-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Administrator activity log filters and results. */
+.audit-filters {
+  margin-block-end: 1.5rem;
+}
+
+.audit-filter-grid {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.audit-results-status {
+  max-width: var(--measure);
+  margin-block: 0 1rem;
+  font-weight: 600;
+}
+
+.audit-records {
+  width: 100%;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.audit-table th,
+.audit-table td {
+  padding: 0.75rem;
+  border-block-end: 1px solid #d1d5db;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.audit-table th {
+  font-weight: 700;
+}
+
+.audit-metadata {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.audit-metadata li {
+  overflow-wrap: anywhere;
+}
+
+/* Narrow screens use labeled record blocks instead of a wide table. */
+@media (max-width: 47.99rem) {
+  .audit-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .audit-table,
+  .audit-table tbody,
+  .audit-table tr,
+  .audit-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .audit-record {
+    margin-block-end: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    background: var(--color-background);
+  }
+
+  .audit-table td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+    border: 0;
+  }
+
+  .audit-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 48rem) {
+  .audit-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Guest records and reusable preference forms. */
+.guest-search {
+  margin-block-end: 1.5rem;
+}
+
+.guest-name-link {
+  font-weight: 600;
+}
+
+.guest-contact {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.guest-contact-line {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.preference-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.preference-record {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+}
+
+.preference-category {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.preference-details {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.preference-edit-form,
+.preference-add-form {
+  max-width: 42rem;
+}
+
+/* Booking search, availability results, and nightly snapshots. */
+.availability-search,
+.booking-filters {
+  margin-block-end: 1.5rem;
+}
+
+.availability-results,
+.booking-nightly-rates,
+.booking-payments {
+  margin-block-start: 2rem;
+}
+
+.night-rates-block {
+  max-width: 42rem;
+}
+
+.booking-nightly-rates h2,
+.booking-nightly-rates h3,
+.booking-payments h2 {
+  margin-block: 0 0.5rem;
+}
+
+/* Invalid controls get a heavier border in addition to the error text. */
+[aria-invalid="true"] {
+  border-color: var(--color-error) !important;
+  border-width: 2px !important;
+}

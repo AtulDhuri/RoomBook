@@ -1,0 +1,69 @@
+<section class="guests-page" aria-labelledby="guests-list-title">
+  <header class="page-heading">
+    <h1 id="guests-list-title">{{pageTitle}}</h1>
+    <p class="page-intro">Search guest records and manage contact details and preferences.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <form class="form-region guest-search" method="get" action="/guests" role="search" aria-labelledby="guest-search-title">
+    <h2 class="form-region-title" id="guest-search-title">Search guests</h2>
+    <div class="form-field">
+      <label class="field-label" for="guest-search-q">Name, phone, email, or identity reference</label>
+      <input id="guest-search-q" name="q" type="search" value="{{search}}" maxlength="254" autocomplete="off">
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-secondary">Search</button>
+      {{#if search}}<a class="button button-secondary" href="/guests">Clear search</a>{{/if}}
+    </div>
+  </form>
+
+  <div class="page-actions">
+    <a class="button button-primary" href="/guests/new">Add guest</a>
+  </div>
+
+  {{#if guests}}
+    <div class="staff-records guest-records">
+      <table class="staff-table guest-table">
+        <caption class="visually-hidden">Guests</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each guests}}
+            <tr class="staff-record guest-record">
+              <td class="staff-record-field" data-label="Name">
+                <a class="staff-record-value guest-name-link" href="/guests/{{id}}">{{fullName}}</a>
+              </td>
+              <td class="staff-record-field" data-label="Contact">
+                <span class="staff-record-value guest-contact">
+                  {{#if phone}}<span class="guest-contact-line">{{phone}}</span>{{/if}}
+                  {{#if email}}<span class="guest-contact-line">{{email}}</span>{{/if}}
+                  {{#unless phone}}{{#unless email}}<span class="guest-contact-line">Not provided</span>{{/unless}}{{/unless}}
+                </span>
+              </td>
+              <td class="staff-record-field" data-label="Status">
+                <span class="staff-record-value">{{#if isActive}}Active{{else}}Deactivated{{/if}}</span>
+              </td>
+              <td class="staff-record-field staff-record-actions" data-label="Actions">
+                <a class="button button-secondary staff-edit-link" href="/guests/{{id}}" aria-label="View {{fullName}}">View</a>
+                <a class="button button-secondary staff-edit-link" href="/guests/{{id}}/edit" aria-label="Edit {{fullName}}">Edit</a>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    {{#if search}}
+      <p class="staff-empty">No guests match your search.</p>
+    {{else}}
+      <p class="staff-empty">No guests yet. Add a guest to get started.</p>
+    {{/if}}
+  {{/if}}
+</section>

@@ -1,0 +1,28 @@
+<section class="error-page" aria-labelledby="error-title">
+  <h1 id="error-title">We could not save this</h1>
+  <p class="error-message">Review the details and try again.</p>
+  {{#if fieldErrors}}
+    <div class="error-summary" role="alert" tabindex="-1" data-error-summary>
+      <h2 class="error-summary-title">There is a problem</h2>
+      <ul class="error-summary-list">
+        {{#each fieldErrors}}
+          <li class="error-summary-item">{{#if field}}{{field}}: {{/if}}{{message}}</li>
+        {{/each}}
+      </ul>
+    </div>
+  {{/if}}
+  {{#if safeValues}}
+    <section class="preserved-values" aria-labelledby="preserved-values-title">
+      <h2 id="preserved-values-title">Details you entered</h2>
+      <dl>
+        {{#each safeValues}}
+          <dt>{{label}}</dt>
+          <dd>{{value}}</dd>
+        {{/each}}
+      </dl>
+    </section>
+  {{/if}}
+  <p class="error-actions">
+    <a class="button button-primary" href="/">Go home</a>
+  </p>
+</section>

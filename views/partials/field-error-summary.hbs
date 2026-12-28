@@ -1,0 +1,7 @@
+{{#unless errorSummary}}
+  {{#with (fieldErrorSummary fieldErrors) as |summary|}}
+    {{#if summary.items}}
+      {{> error-summary summary=summary}}
+    {{/if}}
+  {{/with}}
+{{/unless}}

@@ -1,0 +1,5 @@
+<div class="feedback feedback-{{feedback.kind}}" data-feedback
+  {{#if (eq feedback.kind "error")}}role="alert" aria-live="assertive"{{else}}role="status" aria-live="polite"{{/if}}>
+  <p class="feedback-heading">{{#if (eq feedback.kind "error")}}Error{{else}}Success{{/if}}</p>
+  <p class="feedback-message">{{feedback.text}}</p>
+</div>

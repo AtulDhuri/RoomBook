@@ -1,0 +1,9 @@
+<section class="landing-actions" aria-labelledby="landing-actions-title">
+  <h2 id="landing-actions-title">Choose what to do</h2>
+  <div class="form-actions">
+    <a class="button button-primary" href="{{primaryAction.href}}">{{primaryAction.label}}</a>
+    {{#each secondaryActions}}
+      <a class="button button-secondary" href="{{href}}">{{label}}</a>
+    {{/each}}
+  </div>
+</section>

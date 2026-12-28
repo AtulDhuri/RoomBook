@@ -1,0 +1,130 @@
+<section class="rooms-page" aria-labelledby="room-edit-title">
+  <header class="page-heading">
+    <h1 id="room-edit-title">{{pageTitle}}</h1>
+    <p class="page-intro">Change only the details that need updating.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <dl class="account-summary">
+    <div class="account-summary-item">
+      <dt>Room number</dt>
+      <dd>{{room.roomNumber}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Current base nightly rate</dt>
+      <dd>{{formatInr room.baseNightlyRate}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Current status</dt>
+      <dd>{{#if room.isActive}}Active{{else}}Deactivated{{/if}}</dd>
+    </div>
+  </dl>
+
+  <form class="form-region" method="post" action="/rooms/{{room.id}}" aria-labelledby="room-edit-form-title">
+    <h2 class="form-region-title" id="room-edit-form-title">Room details</h2>
+    {{> csrf-field token=csrfToken}}
+    {{> form-field
+      id="roomNumber"
+      name="roomNumber"
+      label="Room number"
+      value=form.roomNumber
+      required=true
+      error=(fieldError fieldErrors "roomNumber")
+    }}
+    {{> form-field
+      id="roomType"
+      name="roomType"
+      label="Room type"
+      value=form.roomType
+      help="Optional. Use at most 60 characters. Leave blank to clear it."
+      error=(fieldError fieldErrors "roomType")
+    }}
+    {{> form-field
+      id="capacity"
+      name="capacity"
+      label="Capacity"
+      value=form.capacity
+      required=true
+      help="Enter a whole number from 1 to 20."
+      error=(fieldError fieldErrors "capacity")
+    }}
+    {{> form-field
+      id="baseNightlyRate"
+      name="baseNightlyRate"
+      label="Base nightly rate (INR)"
+      value=form.baseNightlyRate
+      required=true
+      help="Enter the exact nightly rate, for example 1250.00."
+      error=(fieldError fieldErrors "baseNightlyRate")
+    }}
+
+    <input type="hidden" name="action" value="save">
+    <div class="form-actions">
+      <button type="submit" name="intent" value="save" class="button button-primary">Save changes</button>
+      <a class="button button-secondary" href="/rooms">Cancel</a>
+    </div>
+  </form>
+
+  <section class="staff-form-section" aria-labelledby="room-prices-title">
+    <h2 id="room-prices-title">Price overrides</h2>
+    <p>Overrides replace the base nightly rate for their date range. Dates use DD/MMM/YYYY. End date is exclusive: the override applies to nights before that date.</p>
+    <div class="page-actions">
+      <a class="button button-secondary" href="/rooms/{{room.id}}/prices/new">Add price override</a>
+    </div>
+
+    {{#if priceOverrides}}
+      <div class="staff-records price-override-records">
+        <table class="staff-table price-override-table">
+          <caption class="visually-hidden">Price overrides for Room {{room.roomNumber}}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Start date</th>
+              <th scope="col">End date</th>
+              <th scope="col">Nightly rate</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each priceOverrides}}
+              <tr class="staff-record price-override-record">
+                <td class="staff-record-field" data-label="Start date">
+                  <span class="staff-record-value">{{formatDate startDate}}</span>
+                </td>
+                <td class="staff-record-field" data-label="End date">
+                  <span class="staff-record-value">{{formatDate endDate}}</span>
+                </td>
+                <td class="staff-record-field" data-label="Nightly rate">
+                  <span class="staff-record-value">{{formatInr nightlyRate}}</span>
+                </td>
+                <td class="staff-record-field staff-record-actions" data-label="Actions">
+                  <a class="button button-secondary staff-edit-link" href="/rooms/{{../room.id}}/prices/{{id}}/edit" aria-label="Edit price override {{formatDate startDate}} to {{formatDate endDate}}">Edit</a>
+                  <a class="button button-secondary" href="/rooms/{{../room.id}}/prices/{{id}}/delete" aria-label="Remove price override {{formatDate startDate}} to {{formatDate endDate}}">Remove</a>
+                </td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="staff-empty">No price overrides yet. Add one for seasonal or date-specific nightly rates.</p>
+    {{/if}}
+  </section>
+
+  <section class="staff-form-section" aria-labelledby="room-status-title">
+    <h2 id="room-status-title">Room availability</h2>
+    <p>Deactivated rooms are not offered for new bookings. Reactivate a room to make it available again.</p>
+    <div class="form-actions">
+      {{#if room.isActive}}
+        <a class="button button-secondary" href="/rooms/{{room.id}}/deactivate">Deactivate room</a>
+      {{else}}
+        <form class="inline-form" method="post" action="/rooms/{{room.id}}/status" aria-label="Reactivate room {{room.roomNumber}}">
+          {{> csrf-field token=csrfToken}}
+          <input type="hidden" name="action" value="activate">
+          <input type="hidden" name="status" value="active">
+          <button type="submit" name="intent" value="activate" class="button button-secondary">Reactivate room</button>
+        </form>
+      {{/if}}
+    </div>
+  </section>
+</section>

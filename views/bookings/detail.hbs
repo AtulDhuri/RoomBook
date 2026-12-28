@@ -1,0 +1,289 @@
+<section class="bookings-page" aria-labelledby="booking-detail-title">
+  <header class="page-heading">
+    <h1 id="booking-detail-title">{{pageTitle}}</h1>
+    <p class="page-intro">Booking {{booking.bookingReference}}</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  <div class="page-actions">
+    <a class="button button-secondary" href="/bookings">Back to bookings</a>
+  </div>
+
+  <dl class="account-summary">
+    <div class="account-summary-item">
+      <dt>Booking reference</dt>
+      <dd>{{booking.bookingReference}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Status</dt>
+      <dd>
+        {{#if (eq booking.status "confirmed")}}Confirmed{{/if}}
+        {{#if (eq booking.status "checked_in")}}Checked in{{/if}}
+        {{#if (eq booking.status "checked_out")}}Checked out{{/if}}
+        {{#if (eq booking.status "cancelled")}}Cancelled{{/if}}
+        {{#if (eq booking.status "no_show")}}No show{{/if}}
+      </dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Guest</dt>
+      <dd>{{#if booking.guest}}{{booking.guest.fullName}}{{else}}Not available{{/if}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Room</dt>
+      <dd>{{#if booking.room}}Room {{booking.room.roomNumber}}{{#if booking.room.roomType}} ({{booking.room.roomType}}){{/if}}{{else}}Not available{{/if}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Arrival</dt>
+      <dd>{{formatDate booking.arrivalDate}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Departure</dt>
+      <dd>{{formatDate booking.departureDate}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Adults</dt>
+      <dd>{{booking.adultCount}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Children</dt>
+      <dd>{{booking.childCount}}</dd>
+    </div>
+  </dl>
+
+  <section class="staff-form-section booking-stay-actions" aria-labelledby="booking-stay-actions-title">
+    <h2 id="booking-stay-actions-title">Stay actions</h2>
+    {{#if (eq booking.status "confirmed")}}
+      <p>Check the guest in when they arrive for this booking.</p>
+      <form class="form-region" method="post" action="/bookings/{{booking.id}}/check-in" aria-label="Check in booking {{booking.bookingReference}}">
+        {{> csrf-field token=csrfToken}}
+        <input type="hidden" name="action" value="confirm">
+        <div class="form-actions">
+          <button type="submit" name="intent" value="confirm" class="button button-primary">Check in</button>
+        </div>
+      </form>
+      <p>If the guest will not stay, cancel the booking or mark it as a no-show. You will see the charge before you confirm.</p>
+      <div class="form-actions">
+        <a class="button button-secondary" href="/bookings/{{booking.id}}/cancel">Cancel booking</a>
+        <a class="button button-secondary" href="/bookings/{{booking.id}}/no-show">Mark as no-show</a>
+      </div>
+      <p>You can change the dates or room, or extend the stay. You will review the new total before anything is saved.</p>
+      <div class="form-actions">
+        <a class="button button-secondary" href="/bookings/{{booking.id}}/edit">Change dates or room</a>
+        <a class="button button-secondary" href="/bookings/{{booking.id}}/extend">Extend stay</a>
+      </div>
+    {{/if}}
+    {{#if (eq booking.status "checked_in")}}
+      <p>Normal check-out is for the scheduled departure date, {{formatDate booking.departureDate}}.</p>
+      <div class="form-actions">
+        <a class="button button-primary" href="/bookings/{{booking.id}}/check-out">Check out</a>
+      </div>
+      <p>To stay longer or leave before the scheduled departure, use one of these. You will review the new total before anything is saved.</p>
+      <div class="form-actions">
+        <a class="button button-secondary" href="/bookings/{{booking.id}}/extend">Extend stay</a>
+        <a class="button button-secondary" href="/bookings/{{booking.id}}/early-check-out">Early check-out</a>
+      </div>
+    {{/if}}
+    {{#if (eq booking.status "checked_out")}}
+      <p>This booking is checked out. No stay actions are available.</p>
+    {{/if}}
+    {{#if (eq booking.status "cancelled")}}
+      <p>This booking is cancelled. No stay actions are available.</p>
+      <dl class="account-summary">
+        <div class="account-summary-item">
+          <dt>Cancelled at</dt>
+          <dd>{{#if booking.cancelledAt}}{{formatDateTime booking.cancelledAt}}{{else}}Not available{{/if}}</dd>
+        </div>
+        <div class="account-summary-item">
+          <dt>Cancellation charge</dt>
+          <dd>{{#if booking.assessedCancellationCharge}}{{formatInr booking.assessedCancellationCharge}}{{else}}Not available{{/if}}</dd>
+        </div>
+      </dl>
+    {{/if}}
+    {{#if (eq booking.status "no_show")}}
+      <p>This booking is marked as no show. No stay actions are available.</p>
+      <dl class="account-summary">
+        <div class="account-summary-item">
+          <dt>Marked as no-show at</dt>
+          <dd>{{#if booking.noShowAt}}{{formatDateTime booking.noShowAt}}{{else}}Not available{{/if}}</dd>
+        </div>
+        <div class="account-summary-item">
+          <dt>No-show charge</dt>
+          <dd>{{#if booking.assessedCancellationCharge}}{{formatInr booking.assessedCancellationCharge}}{{else}}Not available{{/if}}</dd>
+        </div>
+      </dl>
+    {{/if}}
+  </section>
+
+  <section class="staff-form-section" aria-labelledby="booking-policy-title">
+    <h2 id="booking-policy-title">Cancellation policy</h2>
+    <p>This policy snapshot was copied onto the booking when it was created.</p>
+    <dl class="account-summary">
+      <div class="account-summary-item">
+        <dt>Policy</dt>
+        <dd>{{booking.cancellationPolicyName}}</dd>
+      </div>
+      <div class="account-summary-item">
+        <dt>Cancellation cutoff</dt>
+        <dd>{{booking.cancellationCutoffDays}} {{#if (eq booking.cancellationCutoffDays 1)}}day{{else}}days{{/if}} before arrival</dd>
+      </div>
+      <div class="account-summary-item">
+        <dt>Late charge</dt>
+        <dd>
+          {{#if (eq booking.cancellationChargeType "none")}}No late charge{{/if}}
+          {{#if (eq booking.cancellationChargeType "fixed")}}{{formatInr booking.cancellationChargeValue}}{{/if}}
+          {{#if (eq booking.cancellationChargeType "percent")}}{{booking.cancellationChargeValue}}% of the accommodation total{{/if}}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="booking-nightly-rates" aria-labelledby="booking-nightly-rates-title">
+    <h2 id="booking-nightly-rates-title">Nightly rate snapshots</h2>
+    {{#if booking.nightlyRates}}
+      <div class="staff-records booking-nightly-rate-records">
+        <table class="staff-table booking-nightly-rate-table">
+          <caption class="visually-hidden">Nightly rate snapshots for booking {{booking.bookingReference}}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Stay date</th>
+              <th scope="col">Nightly rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each booking.nightlyRates}}
+              <tr class="staff-record booking-nightly-rate-record">
+                <td class="staff-record-field" data-label="Stay date">
+                  <span class="staff-record-value">{{formatDate stayDate}}</span>
+                </td>
+                <td class="staff-record-field" data-label="Nightly rate">
+                  <span class="staff-record-value">{{formatInr nightlyRate}}</span>
+                </td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="staff-empty">No nightly rate snapshots are recorded for this booking.</p>
+    {{/if}}
+  </section>
+
+  <section class="staff-form-section" aria-labelledby="booking-balance-title">
+    <h2 id="booking-balance-title">Balance</h2>
+    <dl class="account-summary">
+      <div class="account-summary-item">
+        <dt>Accommodation total</dt>
+        <dd>{{formatInr booking.accommodationTotal}}</dd>
+      </div>
+      {{#if (eq booking.status "cancelled")}}
+        <div class="account-summary-item">
+          <dt>Charge that applies</dt>
+          <dd>{{formatInr balance.effectiveCharge}} (cancellation charge)</dd>
+        </div>
+      {{/if}}
+      {{#if (eq booking.status "no_show")}}
+        <div class="account-summary-item">
+          <dt>Charge that applies</dt>
+          <dd>{{formatInr balance.effectiveCharge}} (no-show charge)</dd>
+        </div>
+      {{/if}}
+      <div class="account-summary-item">
+        <dt>Payment total</dt>
+        <dd>{{formatInr balance.paymentTotal}}</dd>
+      </div>
+      <div class="account-summary-item">
+        <dt>Outstanding balance</dt>
+        <dd>{{formatInr balance.outstandingBalance}}</dd>
+      </div>
+      <div class="account-summary-item">
+        <dt>Overpayment amount</dt>
+        <dd>{{formatInr balance.overpaymentAmount}}</dd>
+      </div>
+    </dl>
+    <p>
+      {{#if hasOutstandingBalance}}
+        Outstanding balance: {{formatInr balance.outstandingBalance}} is still to be received.
+      {{else}}
+        {{#if hasOverpayment}}
+          Payment received is {{formatInr balance.overpaymentAmount}} more than the charge. Any refund is handled outside this application.
+        {{else}}
+          Nothing is outstanding. Payment received equals the charge.
+        {{/if}}
+      {{/if}}
+    </p>
+    {{#if hasOutstandingBalance}}
+      <div class="form-actions">
+        <a class="button {{#if (eq booking.status "confirmed")}}button-secondary{{else}}{{#if (eq booking.status "checked_in")}}button-secondary{{else}}button-primary{{/if}}{{/if}}" href="/bookings/{{booking.id}}/payments/new">Record payment</a>
+      </div>
+    {{/if}}
+  </section>
+
+  <section class="booking-payments" aria-labelledby="booking-payments-title">
+    <h2 id="booking-payments-title">Payment history</h2>
+    <p>Each entry is a payment received outside this application and recorded manually. Entries cannot be changed or removed.</p>
+    {{#if payments}}
+      <div class="staff-records booking-payment-records">
+        <table class="staff-table booking-payment-table">
+          <caption class="visually-hidden">Payments received for booking {{booking.bookingReference}}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Recorded at</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Method</th>
+              <th scope="col">Receipt or transfer reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each payments}}
+              <tr class="staff-record booking-payment-record">
+                <td class="staff-record-field" data-label="Recorded at">
+                  <span class="staff-record-value">{{formatDateTime paidAt}}</span>
+                </td>
+                <td class="staff-record-field" data-label="Amount">
+                  <span class="staff-record-value">{{formatInr amount}}</span>
+                </td>
+                <td class="staff-record-field" data-label="Method">
+                  <span class="staff-record-value">
+                    {{#if (eq method "cash")}}Cash{{/if}}
+                    {{#if (eq method "card_recorded")}}Card (received outside this application){{/if}}
+                    {{#if (eq method "bank_transfer")}}Bank transfer{{/if}}
+                    {{#if (eq method "other")}}Other{{/if}}
+                  </span>
+                </td>
+                <td class="staff-record-field" data-label="Receipt or transfer reference">
+                  <span class="staff-record-value">{{#if externalReference}}{{externalReference}}{{else}}None{{/if}}</span>
+                </td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="staff-empty">No payments have been recorded for this booking.</p>
+    {{/if}}
+  </section>
+
+  <section class="staff-form-section booking-food-notes" aria-labelledby="booking-food-notes-title">
+    <h2 id="booking-food-notes-title">Food notes</h2>
+    <p>Food notes are plain notes for staff. They are not charges and never change the accommodation total.</p>
+    {{#if foodNotes}}
+      <ul class="preference-list">
+        {{#each foodNotes}}
+          <li class="preference-record">
+            <h3 class="preference-category">{{#if serviceDate}}For {{formatDate serviceDate}}{{else}}No service date{{/if}}</h3>
+            <p class="preference-details">{{noteText}}</p>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="staff-empty">No food notes recorded yet.</p>
+    {{/if}}
+    <div class="form-actions">
+      <a class="button button-secondary" href="/bookings/{{booking.id}}/food-notes">Manage food notes</a>
+    </div>
+    {{#if (eq booking.status "checked_out")}}<p>This booking is checked out, so its food notes are read-only.</p>{{/if}}
+    {{#if (eq booking.status "cancelled")}}<p>This booking is cancelled, so its food notes are read-only.</p>{{/if}}
+    {{#if (eq booking.status "no_show")}}<p>This booking is marked as no show, so its food notes are read-only.</p>{{/if}}
+  </section>
+</section>

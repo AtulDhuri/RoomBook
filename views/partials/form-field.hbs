@@ -1,0 +1,15 @@
+<div class="form-field">
+  <label class="field-label" for="{{id}}">{{label}}{{#if required}} <span class="required-text">(required)</span>{{/if}}</label>
+  {{#if help}}<p class="field-help" id="{{id}}-help">{{help}}</p>{{/if}}
+  {{#if error}}<p class="field-error" id="{{id}}-error">{{error}}</p>{{/if}}
+  <input
+    id="{{id}}"
+    name="{{name}}"
+    type="{{#if type}}{{type}}{{else}}text{{/if}}"
+    {{#unless omitValue}}value="{{value}}"{{/unless}}
+    {{#if autocomplete}}autocomplete="{{autocomplete}}"{{/if}}
+    {{#if required}}required aria-required="true"{{/if}}
+    {{#if error}}aria-invalid="true"{{/if}}
+    {{#if help}}aria-describedby="{{id}}-help{{#if error}} {{id}}-error{{/if}}"{{else}}{{#if error}}aria-describedby="{{id}}-error"{{/if}}{{/if}}
+  >
+</div>

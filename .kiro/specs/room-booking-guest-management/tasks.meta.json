@@ -1,0 +1,733 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Inspect the workspace before generating any application file": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257023862
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257039590
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257208283
+      }
+    ],
+    "1.2 Create the single NestJS TypeScript application skeleton": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257025497
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257218296
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257673860
+      }
+    ],
+    "2.1 Implement typed environment validation": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257025637
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257679235
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257877912
+      }
+    ],
+    "2.2 Add environment templates and secret-safe ignore rules": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257025725
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257679359
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257878123
+      }
+    ],
+    "2.3 Wire configuration into application startup": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257025804
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257883836
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798265680493
+      }
+    ],
+    "3.1 Configure the shared MySQL data source": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257025885
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257883964
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798265681156
+      }
+    ],
+    "3.2 Define the Phase 1 persistence entities": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257025971
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798265686475
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798267467218
+      }
+    ],
+    "3.3 Create the additive Phase 1 foundation migration": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026064
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798267473162
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268290734
+      }
+    ],
+    "3.4 Wire migration commands, safe startup connection, and operations documentation": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026133
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268296568
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269224835
+      }
+    ],
+    "4. Checkpoint - Verify the application foundation": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026210
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798287922115
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798288062433
+      }
+    ],
+    "5.1 Add common middleware and browser security controls": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026288
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798265686813
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798267467329
+      }
+    ],
+    "5.2 Create Handlebars layouts, partials, and generic error views": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026367
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798265687048
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798267467441
+      }
+    ],
+    "5.3 Implement safe exception handling and the final not-found boundary": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026441
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798267473252
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268291107
+      }
+    ],
+    "6.1 Create the password service and password policy": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026548
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268296917
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225025
+      }
+    ],
+    "7.1 Create session persistence, token generation, expiry, and resolution": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026622
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268297273
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225172
+      }
+    ],
+    "7.2 Implement session middleware and cookie lifecycle": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026696
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269231959
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269717776
+      }
+    ],
+    "8.1 Create the CSRF service, guard, and form-token helper": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026802
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269232070
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269717923
+      }
+    ],
+    "9.1 Create the MySQL login rate-limit service": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026902
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268297649
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225245
+      }
+    ],
+    "10. Checkpoint - Verify the security core": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257026973
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798288069021
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798288205376
+      }
+    ],
+    "11.1 Create the audit service and metadata allowlist": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027039
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268297820
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225395
+      }
+    ],
+    "12.1 Create the authentication service": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027111
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269724371
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798272056650
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798272735433
+      }
+    ],
+    "12.2 Create authentication controllers, DTOs, and routes": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027218
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798274220774
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798276772490
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798277981942
+      }
+    ],
+    "13.1 Create permission metadata, authentication/role guards, and navigation policy": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027298
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269724482
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798272057398
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798274203033
+      }
+    ],
+    "14.1 Create the transactional staff-account service": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027370
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269724539
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798272057858
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798272736024
+      }
+    ],
+    "14.2 Create staff-account DTOs, controller, and routes": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027458
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798274221127
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798277989166
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798278373606
+      }
+    ],
+    "14.3 Create the one-time initial Administrator bootstrap command": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027539
+      },
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269724677
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798272058261
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798274203924
+      }
+    ],
+    "14.4 Implement Administrator audit filtering": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027612
+      },
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798274221657
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798278382997
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798278715709
+      }
+    ],
+    "15. Checkpoint - Verify accounts and security behavior": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027676
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798288216931
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798288614683
+      }
+    ],
+    "16.1 Complete the authenticated application layout and landing page": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027749
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798278733092
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798279363272
+      }
+    ],
+    "16.2 Build login, logout, and password-change pages": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027822
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798279371555
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798281559075
+      },
+      {
+        "executionId": "0f8101b5-8031-498a-b670-68ffab8a3dda",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798284099707
+      }
+    ],
+    "16.3 Build staff-account administration pages": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257027922
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798279371776
+      },
+      {
+        "executionId": "0f8101b5-8031-498a-b670-68ffab8a3dda",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798284099918
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798284179691
+      }
+    ],
+    "16.4 Build the Administrator audit page": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257028015
+      },
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798279371841
+      },
+      {
+        "executionId": "0f8101b5-8031-498a-b670-68ffab8a3dda",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798284100033
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798284187974
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798287897350
+      }
+    ],
+    "18. Final checkpoint - Complete Phase 1 verification": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257028082
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798288622488
+      },
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798289050445
+      }
+    ],
+    "1. Inspect and preserve the repository, then establish the application foundation": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798257673984
+      }
+    ],
+    "2. Implement validated environment configuration and safe startup": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798265680924
+      }
+    ],
+    "5. Implement the secure HTTP pipeline, base presentation, and safe errors": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798268291271
+      }
+    ],
+    "3. Establish MySQL, TypeORM, entities, and additive migrations": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269224894
+      }
+    ],
+    "6. Implement Argon2id password handling": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225094
+      }
+    ],
+    "9. Implement persistent login rate limiting": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225308
+      }
+    ],
+    "11. Implement transactional, secret-safe audit recording": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269225451
+      }
+    ],
+    "7. Implement MySQL-backed sessions and secure cookies": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269717830
+      }
+    ],
+    "8. Implement session-bound CSRF protection": [
+      {
+        "executionId": "61cfa1de-c4b7-45cc-88f6-d8b3c848351b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798269718006
+      }
+    ],
+    "13. Enforce explicit server-side role authorization": [
+      {
+        "executionId": "d8834995-7b5d-4bb1-87d7-465b061566d3",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798274203608
+      }
+    ],
+    "12. Implement login, logout, password change, and session rotation": [
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798277982170
+      }
+    ],
+    "14. Implement staff administration, initial Admin bootstrap, and audit querying": [
+      {
+        "executionId": "12bf7b73-5d63-46cd-a306-a2e7b527aabb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798278716056
+      }
+    ],
+    "16. Complete responsive Handlebars pages and browser-level verification": [
+      {
+        "executionId": "ce53cf85-cd75-4497-b2ea-d6c99fedef08",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798287897501
+      }
+    ],
+    "1.3 Add foundation and fixed-stack smoke tests": [
+      {
+        "executionId": "d876d183-9283-4240-8033-2c197feba094",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798289455582
+      }
+    ],
+    "2.4 Write property test for configuration acceptance and diagnostics": [
+      {
+        "executionId": "d876d183-9283-4240-8033-2c197feba094",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798289455837
+      }
+    ],
+    "2.5 Add configuration unit and startup tests": [
+      {
+        "executionId": "d876d183-9283-4240-8033-2c197feba094",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798289455919
+      }
+    ]
+  }
+}

@@ -1,0 +1,1042 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Re-inspect Phase 1 before creating Phase 2 application files": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147171
+      },
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291155915
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919427
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437890827
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437975647
+      }
+    ],
+    "1.2 Define the ten Phase 2 persistence entities": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147222
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919559
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437984461
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438055918
+      }
+    ],
+    "1.3 Create and register the additive Phase 2 migration": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147312
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919659
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438068154
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438235581
+      }
+    ],
+    "1.4 Extend existing audit allowlists and labels": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147348
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919728
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437984699
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438056569
+      }
+    ],
+    "2.1 Create exact-money and stay-date primitives": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147381
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919784
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438068742
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438236212
+      }
+    ],
+    "2.2 Implement the singleton property-settings module": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147414
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919842
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438245500
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438292539
+      }
+    ],
+    "3.1 Create Room DTOs, service, controller, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147445
+      },
+      {
+        "executionId": "6db015f0-e940-4d28-b107-1dfb38ec7b4a",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291535786
+      },
+      {
+        "executionId": "6db015f0-e940-4d28-b107-1dfb38ec7b4a",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798292109936
+      }
+    ],
+    "3.2 Build Room administration views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147476
+      },
+      {
+        "executionId": "6db015f0-e940-4d28-b107-1dfb38ec7b4a",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798292118140
+      },
+      {
+        "executionId": "fbd0a2f0-d568-46bb-88fc-9e6d8e9562bc",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798292537213
+      },
+      {
+        "executionId": "fbd0a2f0-d568-46bb-88fc-9e6d8e9562bc",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798293992936
+      }
+    ],
+    "4.1 Create the pricing and override domain services": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147508
+      },
+      {
+        "executionId": "26b664ca-9c42-4a24-84a2-051dca068896",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798294026895
+      },
+      {
+        "executionId": "26b664ca-9c42-4a24-84a2-051dca068896",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798294909141
+      }
+    ],
+    "4.2 Add Administrator price-override routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147589
+      },
+      {
+        "executionId": "26b664ca-9c42-4a24-84a2-051dca068896",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798294921529
+      },
+      {
+        "executionId": "26b664ca-9c42-4a24-84a2-051dca068896",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798295276055
+      }
+    ],
+    "4.3 Build price-override administration views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147624
+      },
+      {
+        "executionId": "26b664ca-9c42-4a24-84a2-051dca068896",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798295286242
+      },
+      {
+        "executionId": "26b664ca-9c42-4a24-84a2-051dca068896",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798295732864
+      }
+    ],
+    "4.9 Checkpoint - Verify foundation, rooms, and pricing": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147656
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919911
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438298405
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438331478
+      }
+    ],
+    "5.1 Create cancellation-policy DTOs, service, controller, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147691
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798382628599
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798384132823
+      }
+    ],
+    "5.2 Build cancellation-policy administration views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147724
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798384133199
+      }
+    ],
+    "6.1 Create Guest DTOs, service, controller, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147755
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798384148859
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798385414423
+      }
+    ],
+    "6.2 Implement Guest_Preference service and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147791
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798385433668
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798388387732
+      }
+    ],
+    "6.3 Build Guest and preference views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147823
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798388388013
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798389093378
+      }
+    ],
+    "7.1 Create the availability service": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147855
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798389135425
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798389545262
+      }
+    ],
+    "7.2 Create Booking references and the inventory-lock coordinator": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147886
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798389869266
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798390511592
+      }
+    ],
+    "7.3 Implement advance and walk-in Booking creation": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147925
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798390521510
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798392073857
+      }
+    ],
+    "7.4 Add availability and Booking controllers, DTOs, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147960
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798392074260
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798392854999
+      }
+    ],
+    "7.5 Build availability and Booking views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291147991
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798392855127
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798394439668
+      }
+    ],
+    "8.1 Create the stay-transition service": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148022
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798394439931
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798394766935
+      }
+    ],
+    "8.2 Add check-in and check-out controllers, DTOs, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148055
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798394767103
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395137839
+      }
+    ],
+    "8.3 Build stay-action forms and feedback": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148086
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395138015
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395406934
+      }
+    ],
+    "9.1 Create the Payment service and balance projection": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148120
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395407154
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395997853
+      }
+    ],
+    "9.2 Add Payment DTOs, controller, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148152
+      },
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395997982
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430513974
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433336332
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433491027
+      }
+    ],
+    "9.3 Build the Payment form and Booking balance panel": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148188
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430919967
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433493922
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433711958
+      }
+    ],
+    "9.8 Checkpoint - Verify bookings and stay transitions": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148256
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920047
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438335230
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438367638
+      }
+    ],
+    "10.1 Create the cancellation and no-show service": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148331
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920158
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433714639
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433925688
+      }
+    ],
+    "10.2 Add cancellation and no-show controllers, DTOs, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148363
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920214
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798433929963
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798434899247
+      }
+    ],
+    "10.3 Build cancellation and no-show views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148398
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920282
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798434902720
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798434982793
+      }
+    ],
+    "11.1 Implement confirmed-booking date and Room changes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148434
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920348
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798434986286
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798435625240
+      }
+    ],
+    "11.2 Implement extensions": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148468
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920412
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798435631927
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798435733630
+      }
+    ],
+    "11.3 Implement early check-out": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148506
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920483
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798435738607
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798435847945
+      }
+    ],
+    "11.4 Add modification DTOs, controller routes, and review/confirm handling": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148540
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920547
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798435851826
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798436032348
+      }
+    ],
+    "11.5 Build modification and early-check-out views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148575
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920607
+      },
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798436044324
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798436232767
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798436516958
+      }
+    ],
+    "12.1 Create Food_Order_Note DTOs, service, controller, and routes": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148609
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920668
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798436517453
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437066995
+      }
+    ],
+    "12.2 Build Booking food-note views": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148645
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920732
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437070195
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437205708
+      }
+    ],
+    "13.1 Add Phase 2 navigation and landing actions": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148681
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920834
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437212442
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437285568
+      }
+    ],
+    "13.2 Complete responsive and accessible Phase 2 presentation": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148714
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920903
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437289607
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437811507
+      }
+    ],
+    "14.1 Document backup-first Phase 2 rollback": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148747
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430920961
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437818351
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437884736
+      }
+    ],
+    "14.4 Checkpoint - Complete Phase 2 verification": [
+      {
+        "executionId": "8fdf4b6d-da9e-440b-b5b8-40f4423c69e5",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798291148780
+      },
+      {
+        "executionId": "01faa884-09cb-41b6-9f6b-b9ad7ad90817",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798430921029
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438371341
+      },
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438429907
+      }
+    ],
+    "3. Implement Administrator Room management": [
+      {
+        "executionId": "fbd0a2f0-d568-46bb-88fc-9e6d8e9562bc",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798293993083
+      }
+    ],
+    "5. Implement configurable cancellation policies": [
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798384133452
+      }
+    ],
+    "6. Implement Guest management and reusable preferences": [
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798389093610
+      }
+    ],
+    "7. Implement availability, advance bookings, and walk-ins": [
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798394439807
+      }
+    ],
+    "8. Implement check-in and normal check-out": [
+      {
+        "executionId": "c687885d-3824-49f1-98ef-036a47f7170b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798395407023
+      }
+    ],
+    "10. Implement cancellation, no-show, and policy assessment": [
+      {
+        "executionId": "4a98fc9d-1226-4a5c-aca3-4353ccb6fbc9",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798434982936
+      }
+    ],
+    "11. Implement date, Room, extension, and early-check-out modifications": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798436517109
+      }
+    ],
+    "12. Implement advance food-order notes without billing": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437205818
+      }
+    ],
+    "13. Complete navigation, UI, security, and audit integration": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798437811611
+      }
+    ],
+    "1. Establish the additive Phase 2 foundation": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438235697
+      }
+    ],
+    "2. Implement exact dates, money, and property settings": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438292609
+      }
+    ],
+    "4. Implement configurable Room pricing": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438331556
+      }
+    ],
+    "9. Implement manually recorded append-only partial payments and balances": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438367714
+      }
+    ],
+    "14. Complete delivery verification and rollback documentation": [
+      {
+        "executionId": "6f60a8eb-c31d-4c28-9992-2da95ff51835",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798438430075
+      }
+    ],
+    "3.4 Add Room HTTP and browser tests": [
+      {
+        "executionId": "f1f566aa-09d9-4bb4-8f9e-6ad881188c50",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798439777996
+      },
+      {
+        "executionId": "53d9cc39-5426-4e8b-83a6-3d98c8f68c7b",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798440013609
+      },
+      {
+        "executionId": "e859a6c6-d3ee-42f1-9f47-4279d28b9acc",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798440371500
+      },
+      {
+        "executionId": "1606de24-4647-4614-9069-f77e0afa7502",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798440683506
+      },
+      {
+        "executionId": "1606de24-4647-4614-9069-f77e0afa7502",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798440821788
+      },
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798440900714
+      },
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798443672088
+      }
+    ],
+    "5.4 Add cancellation-policy HTTP and persistence tests": [
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798443672859
+      },
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798444381681
+      }
+    ],
+    "7.13 Add Booking HTTP integration tests": [
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798444382100
+      },
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798446282077
+      }
+    ],
+    "10.7 Add cancellation and no-show integration tests": [
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798446282473
+      },
+      {
+        "executionId": "9027e1f7-10b1-4b8d-9a4d-7e30d1eb0feb",
+        "chatSessionId": "sess_a832d349-2290-4392-9dc2-8f8b93060613",
+        "timestamp": 1798448182075
+      }
+    ]
+  }
+}
