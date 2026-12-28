@@ -14,6 +14,7 @@ import {
 import { SessionRecord } from "./auth/session-record.entity";
 import { SessionService } from "./auth/session.service";
 import { registerSessionMiddleware } from "./auth/session.middleware";
+import { createHiddenLoginMiddleware, readLoginPaths } from "./auth/hidden-login";
 import { AppModule } from "./app.module";
 import { configureCommonHttp } from "./common/http/common-http.setup";
 import { configureHandlebarsViews } from "./common/views/handlebars-view";
@@ -108,6 +109,17 @@ async function bootstrap(): Promise<void> {
     sessionService,
     validated.config,
   );
+  const production = validated.config.nodeEnv === "production";
+  const loginPaths = readLoginPaths(process.env, production);
+  if (loginPaths !== null) {
+    app.use(
+      createHiddenLoginMiddleware(
+        loginPaths,
+        validated.sessionTokenLookupKey,
+        production || validated.config.session.cookieSecure,
+      ),
+    );
+  }
   registerAdminPathAuthorizationMiddleware(httpAdapter);
   registerLegacyAdminRedirectMiddleware(httpAdapter);
 

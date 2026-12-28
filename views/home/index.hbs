@@ -1,5 +1,10 @@
+<div class="welcome">
+  {{#if dashboard}}<h1>Welcome, {{displayName}}</h1>{{else}}<h2>Welcome, {{displayName}}</h2>{{/if}}
+  <p>Here is what needs your attention today.</p>
+</div>
+
 <section class="landing-actions" aria-labelledby="landing-actions-title">
-  <h2 id="landing-actions-title">Choose what to do</h2>
+  <h2 id="landing-actions-title">Quick actions</h2>
   <div class="form-actions">
     <a class="button button-primary" href="{{primaryAction.href}}">{{primaryAction.label}}</a>
     {{#each secondaryActions}}
@@ -7,3 +12,7 @@
     {{/each}}
   </div>
 </section>
+
+{{#if dashboard}}
+  {{> dashboard}}
+{{/if}}

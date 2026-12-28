@@ -6,6 +6,7 @@ import {
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager } from "typeorm";
 
+import { PropertySettingsService } from "../property/property-settings.service";
 import { Room } from "../rooms/room.entity";
 import { isCanonicalDate } from "../rooms/room-validation";
 import {
@@ -159,6 +160,7 @@ export class AvailabilityService {
   constructor(
     @InjectDataSource()
     private readonly dataSource: DataSource,
+    private readonly settings: PropertySettingsService,
   ) {}
 
   async findAvailableRooms(
@@ -168,6 +170,7 @@ export class AvailabilityService {
   ): Promise<AvailableRoom[]> {
     validateStayInterval(arrivalDate, departureDate);
     requireOccupants(occupants);
+    const businessDate = await this.settings.getBusinessDate();
 
     const rooms = await this.dataSource
       .createQueryBuilder(Room, "room")
@@ -178,12 +181,13 @@ export class AvailabilityService {
           "booking.roomId = room.id",
           "booking.status IN (:...inventoryStatuses)",
           "booking.arrivalDate < :departureDate",
-          "booking.departureDate > :arrivalDate",
+          "(booking.departureDate > :arrivalDate OR (booking.status = 'checked_in' AND :arrivalDate <= :businessDate))",
         ].join(" AND "),
         {
           inventoryStatuses: [...INVENTORY_OCCUPYING_BOOKING_STATUSES],
           arrivalDate,
           departureDate,
+          businessDate,
         },
       )
       .where("room.isActive = :isActive", { isActive: true })
@@ -219,6 +223,7 @@ export class AvailabilityService {
   ): Promise<Booking[]> {
     const id = requireUuid(roomId, "roomId");
     validateStayInterval(arrivalDate, departureDate);
+    const businessDate = await this.settings.getBusinessDate();
 
     const query = (options.manager ?? this.dataSource.manager)
       .createQueryBuilder(Booking, "booking")
@@ -227,7 +232,10 @@ export class AvailabilityService {
         inventoryStatuses: [...INVENTORY_OCCUPYING_BOOKING_STATUSES],
       })
       .andWhere("booking.arrivalDate < :departureDate", { departureDate })
-      .andWhere("booking.departureDate > :arrivalDate", { arrivalDate })
+      .andWhere(
+        "(booking.departureDate > :arrivalDate OR (booking.status = 'checked_in' AND :arrivalDate <= :businessDate))",
+        { arrivalDate, businessDate },
+      )
       .orderBy("booking.arrivalDate", "ASC")
       .addOrderBy("booking.id", "ASC");
 
@@ -265,6 +273,8 @@ export class AvailabilityService {
         ? undefined
         : requireUuid(options.excludeBookingId, "excludeBookingId");
 
+    const businessDate = await this.settings.getBusinessDate();
+
     const findConflicts = async (
       manager: EntityManager,
     ): Promise<Booking[]> => {
@@ -284,7 +294,10 @@ export class AvailabilityService {
           inventoryStatuses: [...INVENTORY_OCCUPYING_BOOKING_STATUSES],
         })
         .andWhere("booking.arrivalDate < :departureDate", { departureDate })
-        .andWhere("booking.departureDate > :arrivalDate", { arrivalDate })
+        .andWhere(
+          "(booking.departureDate > :arrivalDate OR (booking.status = 'checked_in' AND :arrivalDate <= :businessDate))",
+          { arrivalDate, businessDate },
+        )
         .orderBy("booking.arrivalDate", "ASC")
         .addOrderBy("booking.id", "ASC")
         .setLock("pessimistic_write");

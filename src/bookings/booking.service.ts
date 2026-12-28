@@ -11,6 +11,7 @@ import { EntityManager } from "typeorm";
 
 import { AuditAction, AuditService } from "../audit/audit.service";
 import { AuditOutcome } from "../audit/audit-event.entity";
+import { parseTaxRule, stayTax, TaxRule } from "../billing/tax";
 import { canonicalizeSourceIp } from "../auth/login-rate-limit.service";
 import { CancellationPolicy } from "../cancellation-policies/cancellation-policy.entity";
 import { Guest } from "../guests/guest.entity";
@@ -24,6 +25,7 @@ import {
   parseExactRoomRate,
 } from "../rooms/room-validation";
 import { AvailabilityService } from "./availability.service";
+import { allocateGuests } from "./guest-allocation";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
 import { Booking, BookingStatus } from "./booking.entity";
 import { BookingReferenceService } from "./booking-reference.service";
@@ -61,6 +63,16 @@ export interface CreateWalkInBookingCommand {
   readonly childCount: number;
   readonly cancellationPolicyId: string;
 }
+
+/** The same stay for one or more rooms. Guest counts are for the whole party. */
+export type CreateRoomBookingsCommand = Omit<
+  CreateAdvanceBookingCommand,
+  "roomId" | "arrivalDate"
+> & {
+  readonly roomIds: readonly string[];
+  /** Ignored for a walk-in, which arrives on the business date. */
+  readonly arrivalDate?: string;
+};
 
 export interface BookingFieldIssue {
   readonly field: string;
@@ -598,6 +610,101 @@ export class BookingService {
     );
   }
 
+  /**
+   * Creates one Booking per selected room in a single transaction: either all
+   * are saved or none. All Room rows are locked before any check, so two
+   * requests for the same room cannot both succeed.
+   */
+  async createRoomBookings(
+    command: CreateRoomBookingsCommand,
+    actorContext: BookingActorContext,
+    walkIn: boolean,
+  ): Promise<Booking[]> {
+    const actor = resolveActor(actorContext);
+    const sourceIp = resolveSourceIp(actorContext);
+    const now = this.serverClock.now();
+    const [businessDate, currencyCode] = await Promise.all([
+      this.propertySettings.getBusinessDate(),
+      this.propertySettings.getCurrencyCode(),
+    ]);
+    const { roomIds, ...shared } = command;
+    if (!Array.isArray(roomIds) || roomIds.length === 0) {
+      throw new BookingValidationError([
+        { field: "roomId", rule: "Choose at least one room." },
+      ]);
+    }
+    const perRoom = [...new Set(roomIds)].map((roomId) => {
+      const single = { ...shared, roomId, arrivalDate: shared.arrivalDate ?? "" };
+      return walkIn
+        ? validateWalkInCommand(single, businessDate)
+        : validateAdvanceCommand(single, businessDate);
+    });
+
+    return this.inventoryLocks.runWithInventoryLocks(
+      perRoom.map((stay) => stay.roomId),
+      null,
+      async (manager) => {
+        const rooms: Room[] = [];
+        for (const stay of perRoom) {
+          const room = await manager.findOne(Room, {
+            where: { id: stay.roomId },
+          });
+          if (room === null) {
+            throw new BookingRoomNotFoundError();
+          }
+          rooms.push(room);
+        }
+
+        // A single room keeps the party as entered and is checked as before.
+        const shares =
+          perRoom.length === 1
+            ? [perRoom[0]]
+            : allocateGuests(
+                rooms.map((room) => room.capacity),
+                perRoom[0].adultCount,
+                perRoom[0].childCount,
+              );
+        if (shares === null) {
+          throw new BookingValidationError([
+            {
+              field: "childCount",
+              rule: "These rooms cannot take that many people. Choose another room, and give each room an adult.",
+            },
+          ]);
+        }
+
+        const bookings: Booking[] = [];
+        for (const [index, stay] of perRoom.entries()) {
+          try {
+            bookings.push(
+              await this.writeBooking(
+                manager,
+                {
+                  ...stay,
+                  adultCount: shares[index].adultCount,
+                  childCount: shares[index].childCount,
+                },
+                actor,
+                sourceIp,
+                currencyCode,
+                now,
+                walkIn,
+              ),
+            );
+          } catch (error) {
+            if (error instanceof BookingInventoryConflictError) {
+              throw new ConflictException(
+                `Room ${rooms[index].roomNumber} is no longer free for these dates. Nothing was saved.`,
+              );
+            }
+            throw error;
+          }
+        }
+        return bookings;
+      },
+    );
+  }
+
   private async createBooking(
     validated: ValidatedBookingCommand,
     actor: ResolvedActor,
@@ -609,7 +716,29 @@ export class BookingService {
     return this.inventoryLocks.runWithInventoryLocks(
       [validated.roomId],
       null,
-      async (manager) => {
+      (manager) =>
+        this.writeBooking(
+          manager,
+          validated,
+          actor,
+          sourceIp,
+          currencyCode,
+          now,
+          walkIn,
+        ),
+    );
+  }
+
+  /** Checks and writes one Booking. The caller holds the Room lock. */
+  private async writeBooking(
+    manager: EntityManager,
+    validated: ValidatedBookingCommand,
+    actor: ResolvedActor,
+    sourceIp: string,
+    currencyCode: string,
+    now: Date,
+    walkIn: boolean,
+  ): Promise<Booking> {
         const guest = await manager.findOne(Guest, {
           where: { id: validated.guestId },
           lock: { mode: "pessimistic_write" },
@@ -640,7 +769,7 @@ export class BookingService {
           throw new BookingValidationError([
             {
               field: "childCount",
-              rule: "combined adult and child count must not exceed room capacity",
+              rule: "This room cannot take that many people. Choose a bigger room or more rooms.",
             },
           ]);
         }
@@ -668,12 +797,16 @@ export class BookingService {
           throw new BookingInventoryConflictError();
         }
 
+        const settings = await this.propertySettings.getSettings();
+        const tax = parseTaxRule(settings.taxRule);
+        const taxRule = tax === null || tax.mode === "none" ? null : tax;
         const priced = await this.priceStay(
           manager,
           room,
           validated.arrivalDate,
           validated.departureDate,
           validated.nightCount,
+          taxRule,
         );
         const nightlyRates = priced.nights;
         const policyCharge = exactStoredRate(
@@ -693,6 +826,7 @@ export class BookingService {
         booking.status = status;
         booking.currencyCode = currencyCode;
         booking.accommodationTotal = priced.accommodationTotal;
+        booking.taxRule = taxRule === null ? null : JSON.stringify(taxRule);
         booking.cancellationPolicyId = policy.id;
         booking.cancellationPolicyName = policy.name;
         booking.cancellationCutoffDays = policy.cutoffDays;
@@ -772,8 +906,6 @@ export class BookingService {
         }
 
         return booking;
-      },
-    );
   }
 
   /**
@@ -791,6 +923,7 @@ export class BookingService {
     arrivalDate: string,
     departureDate: string,
     nightCount: number,
+    taxRule: TaxRule | null = null,
   ): Promise<PricedStay> {
     const nights = enumerateNights(arrivalDate, nightCount);
     const overrides = await this.findApplicableOverrides(
@@ -818,10 +951,11 @@ export class BookingService {
         nightlyRate: rate.normalized,
       };
     });
-    const totalMinorUnits = pricedNights.reduce(
-      (total, rate) => total + rate.minorUnits,
-      0,
-    );
+    // Night rates are stored as priced; the total includes any tax.
+    const totalMinorUnits = stayTax(
+      pricedNights.map((night) => night.minorUnits),
+      taxRule,
+    ).total;
 
     return {
       nights: pricedNights,

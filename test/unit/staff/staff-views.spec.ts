@@ -36,7 +36,7 @@ const layout = {
   role: StaffRole.Admin,
   navigation: [
     { label: "Home", href: "/", active: false },
-    { label: "Staff", href: "/admin/staff", active: true },
+    { label: "Staff", href: "/staff", active: true },
   ],
   csrfToken: "csrf-token",
 };
@@ -86,7 +86,7 @@ describe("staff-account administration pages", () => {
 
     expect(html).toContain("Staff member added.");
     expect(html).toContain(">Add staff member</a>");
-    expect(html).toContain('href="/admin/staff/new"');
+    expect(html).toContain('href="/staff/new"');
     expect(html).toContain("staff-table");
     expect(html).toContain("Sam &lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;");
     expect(html).not.toContain("<script>alert('x')</script>");
@@ -108,7 +108,7 @@ describe("staff-account administration pages", () => {
       ],
     });
 
-    expect(html).toContain('method="post" action="/admin/staff"');
+    expect(html).toContain('method="post" action="/staff"');
     expect(html).toContain('name="_csrf" value="csrf-token"');
     expect(html).toContain('name="action" value="create"');
     expect(html).toContain('name="intent" value="create"');
@@ -138,7 +138,7 @@ describe("staff-account administration pages", () => {
     });
 
     expect(html).toContain(
-      `method="post" action="/admin/staff/${ACCOUNT_ID}"`,
+      `method="post" action="/staff/${ACCOUNT_ID}"`,
     );
     expect(html).toContain('name="action" value="save"');
     expect(html).toContain('name="intent" value="save"');
@@ -146,7 +146,7 @@ describe("staff-account administration pages", () => {
     expect(html).toContain('name="intent" value="deactivate"');
     expect(html).toContain('name="intent" value="demote"');
     expect(html).toContain(
-      `action="/admin/staff/${ACCOUNT_ID}/password"`,
+      `action="/staff/${ACCOUNT_ID}/password"`,
     );
     expect(html).toContain('name="intent" value="reset-password"');
     expect(html).toContain('<option value="Admin" selected>');
@@ -202,7 +202,7 @@ describe("staff-account administration pages", () => {
     });
 
     expect(html).toContain(
-      `action="/admin/staff/${ACCOUNT_ID}/password"`,
+      `action="/staff/${ACCOUNT_ID}/password"`,
     );
     expect(html).toContain('name="action" value="confirm-password-reset"');
     expect(html).toContain('name="intent" value="confirm-password-reset"');

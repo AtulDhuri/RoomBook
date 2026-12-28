@@ -8,10 +8,12 @@ import {
   Render,
   Req,
   Res,
+  UseInterceptors,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 import { CsrfProtected } from "../auth/csrf.guard";
+import { parseTaxRule, stayTax } from "../billing/tax";
 import { CsrfService } from "../auth/csrf.service";
 import { navigationForSession } from "../auth/navigation-policy";
 import { Roles } from "../auth/permissions";
@@ -32,6 +34,7 @@ import {
   parseCreateAdvanceBookingDto,
   parseCreateWalkInBookingDto,
 } from "./booking.dto";
+import { InlineGuestInterceptor } from "./inline-guest.interceptor";
 import {
   BookingFormOptions,
   BookingQueryService,
@@ -39,6 +42,8 @@ import {
   BookingListFilters,
 } from "./booking-query.service";
 import { BookingActorContext, BookingService } from "./booking.service";
+import { RoomOptions, RoomOptionsService } from "./room-options.service";
+import { formatMinorUnits, parseExactMoney } from "../common/money/exact-money";
 import {
   parseCheckInAction,
   parseCheckOutAction,
@@ -173,6 +178,8 @@ export interface WalkInBookingPageModel extends BookingLayoutModel {
 }
 
 export interface BookingDetailPageModel extends BookingLayoutModel {
+  /** Tax included in the total, if the booking has any. */
+  readonly tax: { readonly name: string; readonly amount: string } | null;
   readonly pageTitle: string;
   readonly booking: BookingWithDetails;
   readonly balance: PaymentBalanceProjection;
@@ -299,9 +306,25 @@ function defaultPolicyId(
  * BookingService, StayService, and CancellationService (cancellation and
  * no-show previews and confirmed commits).
  */
+/** The tax inside a booking's total, or null when there is none. */
+function includedTax(booking: BookingWithDetails) {
+  const rule = parseTaxRule(booking.taxRule);
+  if (rule === null) {
+    return null;
+  }
+  const { tax } = stayTax(
+    (booking.nightlyRates ?? []).map(
+      (night) => parseExactMoney(night.nightlyRate)?.minorUnits ?? 0,
+    ),
+    rule,
+  );
+  return { name: rule.name, amount: formatMinorUnits(tax) };
+}
+
 @Controller(BOOKING_ROUTE)
 export class BookingsController {
   constructor(
+    private readonly roomOptions: RoomOptionsService,
     private readonly bookings: BookingService,
     private readonly csrf: CsrfService,
     private readonly queries: BookingQueryService,
@@ -381,6 +404,34 @@ export class BookingsController {
     };
   }
 
+  /** Free rooms and prices for the booking forms' room cards. */
+  @Get("/rooms")
+  @Roles(StaffRole.Admin, StaffRole.Staff)
+  stayRooms(
+    @Query("arrivalDate") arrivalDate?: unknown,
+    @Query("departureDate") departureDate?: unknown,
+  ): Promise<RoomOptions> {
+    return this.roomOptions.forStay(arrivalDate, departureDate);
+  }
+
+  @Get("/created")
+  @Roles(StaffRole.Admin, StaffRole.Staff)
+  @Render("bookings/created")
+  async created(@Query("ids") ids: unknown, @Req() request: Request) {
+    const bookingIds = String(ids ?? "").split(",").slice(0, 10).map(parseBookingId);
+    const bookings = await Promise.all(bookingIds.map((id) => this.getBooking(id)));
+    const total = bookings.reduce(
+      (sum, booking) => sum + (parseExactMoney(booking.accommodationTotal)?.minorUnits ?? 0),
+      0,
+    );
+    return {
+      ...this.layoutModel(request, `${BOOKING_BASE_PATH}/created`),
+      pageTitle: "Rooms booked",
+      bookings,
+      total: formatMinorUnits(total),
+    };
+  }
+
   @Get("/new")
   @Roles(StaffRole.Admin, StaffRole.Staff)
   @Render(BOOKING_VIEWS.new)
@@ -412,6 +463,7 @@ export class BookingsController {
   }
 
   @Post()
+  @UseInterceptors(InlineGuestInterceptor)
   @Roles(StaffRole.Admin, StaffRole.Staff)
   @CsrfProtected()
   async create(
@@ -420,10 +472,10 @@ export class BookingsController {
     @Res() response: Response,
   ): Promise<void> {
     const dto = parseCreateAdvanceBookingDto(body);
-    const booking = await this.bookings.createAdvanceBooking(
+    const bookings = await this.bookings.createRoomBookings(
       {
         guestId: dto.guestId,
-        roomId: dto.roomId,
+        roomIds: dto.roomIds,
         arrivalDate: dto.arrivalDate,
         departureDate: dto.departureDate,
         adultCount: dto.adultCount,
@@ -431,9 +483,9 @@ export class BookingsController {
         cancellationPolicyId: dto.cancellationPolicyId,
       },
       this.actorContext(request),
+      false,
     );
-
-    this.redirectToBooking(response, booking.id);
+    this.redirectToCreated(response, bookings);
   }
 
   @Get("/walk-in")
@@ -466,6 +518,7 @@ export class BookingsController {
   }
 
   @Post("/walk-in")
+  @UseInterceptors(InlineGuestInterceptor)
   @Roles(StaffRole.Admin, StaffRole.Staff)
   @CsrfProtected()
   async createWalkIn(
@@ -474,19 +527,19 @@ export class BookingsController {
     @Res() response: Response,
   ): Promise<void> {
     const dto = parseCreateWalkInBookingDto(body);
-    const booking = await this.bookings.createWalkInBooking(
+    const bookings = await this.bookings.createRoomBookings(
       {
         guestId: dto.guestId,
-        roomId: dto.roomId,
+        roomIds: dto.roomIds,
         departureDate: dto.departureDate,
         adultCount: dto.adultCount,
         childCount: dto.childCount,
         cancellationPolicyId: dto.cancellationPolicyId,
       },
       this.actorContext(request),
+      true,
     );
-
-    this.redirectToBooking(response, booking.id);
+    this.redirectToCreated(response, bookings);
   }
 
   @Get("/:id")
@@ -506,6 +559,7 @@ export class BookingsController {
       ...this.layoutModel(request, `${BOOKING_BASE_PATH}/${booking.id}`),
       pageTitle: "Booking details",
       booking,
+      tax: includedTax(booking),
       balance,
       payments: paymentHistory,
       foodNotes,
@@ -883,6 +937,19 @@ export class BookingsController {
     ]);
 
     return { guests, rooms, cancellationPolicies };
+  }
+
+  /** One room opens its booking; several open a list of them. */
+  private redirectToCreated(
+    response: Response,
+    bookings: readonly { readonly id: string }[],
+  ): void {
+    if (bookings.length === 1) {
+      this.redirectToBooking(response, bookings[0].id);
+      return;
+    }
+    const ids = bookings.map((booking) => booking.id).join(",");
+    response.redirect(303, `${BOOKING_BASE_PATH}/created?ids=${ids}`);
   }
 
   private actorContext(request: Request): BookingActorContext {

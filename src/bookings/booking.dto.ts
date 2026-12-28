@@ -47,7 +47,7 @@ export interface BookingListQueryDto {
 
 export interface CreateAdvanceBookingDto {
   readonly guestId: string;
-  readonly roomId: string;
+  readonly roomIds: readonly string[];
   readonly arrivalDate: string;
   readonly departureDate: string;
   readonly adultCount: number;
@@ -57,7 +57,7 @@ export interface CreateAdvanceBookingDto {
 
 export interface CreateWalkInBookingDto {
   readonly guestId: string;
-  readonly roomId: string;
+  readonly roomIds: readonly string[];
   readonly departureDate: string;
   readonly adultCount: number;
   readonly childCount: number;
@@ -249,6 +249,44 @@ function parseUuid(
   }
 
   return value.toLowerCase();
+}
+
+const MAX_ROOMS_PER_REQUEST = 10;
+
+/** One `roomId` field, or one per selected room card. */
+function parseRoomIds(
+  source: Record<string, unknown>,
+  issues: BookingRequestIssue[],
+): string[] {
+  const raw = hasOwn(source, "roomId") ? source.roomId : undefined;
+  const values = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
+  if (values.length === 0) {
+    issues.push({ field: "roomId", rule: "Choose at least one room." });
+    return [];
+  }
+  if (values.length > MAX_ROOMS_PER_REQUEST) {
+    issues.push({ field: "roomId", rule: "Choose no more than 10 rooms." });
+    return [];
+  }
+  if (!values.every((value) => isRoomUuid(value))) {
+    issues.push({ field: "roomId", rule: UUID_RULE });
+    return [];
+  }
+  return [...new Set((values as string[]).map((value) => value.toLowerCase()))];
+}
+
+/** Every room is its own booking and needs at least one adult. */
+function validateAdultsPerRoom(
+  roomIds: readonly string[],
+  adultCount: number | null,
+  issues: BookingRequestIssue[],
+): void {
+  if (adultCount !== null && roomIds.length > adultCount) {
+    issues.push({
+      field: "adultCount",
+      rule: "Each room needs at least one adult. Add adults or choose fewer rooms.",
+    });
+  }
 }
 
 function parseDate(
@@ -476,7 +514,7 @@ export function parseCreateAdvanceBookingDto(
   readAction(source, ADVANCE_ACTIONS, issues);
 
   const guestId = parseUuid(source, "guestId", issues);
-  const roomId = parseUuid(source, "roomId", issues);
+  const roomIds = parseRoomIds(source, issues);
   const cancellationPolicyId = parseUuid(
     source,
     "cancellationPolicyId",
@@ -508,11 +546,12 @@ export function parseCreateAdvanceBookingDto(
 
   validateStayDates(arrivalDate, departureDate, issues);
   validateOccupantTotal(adultCount, childCount, issues);
+  validateAdultsPerRoom(roomIds, adultCount, issues);
   throwIfInvalid(issues);
 
   return Object.freeze({
     guestId: guestId as string,
-    roomId: roomId as string,
+    roomIds,
     arrivalDate: arrivalDate as string,
     departureDate: departureDate as string,
     adultCount: adultCount as number,
@@ -531,7 +570,7 @@ export function parseCreateWalkInBookingDto(
   readAction(source, WALK_IN_ACTIONS, issues);
 
   const guestId = parseUuid(source, "guestId", issues);
-  const roomId = parseUuid(source, "roomId", issues);
+  const roomIds = parseRoomIds(source, issues);
   const cancellationPolicyId = parseUuid(
     source,
     "cancellationPolicyId",
@@ -561,11 +600,12 @@ export function parseCreateWalkInBookingDto(
   );
 
   validateOccupantTotal(adultCount, childCount, issues);
+  validateAdultsPerRoom(roomIds, adultCount, issues);
   throwIfInvalid(issues);
 
   return Object.freeze({
     guestId: guestId as string,
-    roomId: roomId as string,
+    roomIds,
     departureDate: departureDate as string,
     adultCount: adultCount as number,
     childCount: childCount as number,

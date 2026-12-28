@@ -6,6 +6,7 @@ import { AuditService } from "../audit/audit.service";
 import { CsrfService } from "../auth/csrf.service";
 import { CancellationPolicy } from "../cancellation-policies/cancellation-policy.entity";
 import { Guest } from "../guests/guest.entity";
+import { GuestService } from "../guests/guest.service";
 import { PropertySettings } from "../property/property-settings.entity";
 import { PropertySettingsService } from "../property/property-settings.service";
 import { SERVER_CLOCK, SYSTEM_SERVER_CLOCK } from "../property/server-clock";
@@ -25,6 +26,7 @@ import { BookingService } from "./booking.service";
 import { Booking } from "./booking.entity";
 import { InventoryLockService } from "./inventory-lock.service";
 import { BookingsController } from "./bookings.controller";
+import { RoomOptionsService } from "./room-options.service";
 import { StayService } from "./stay.service";
 
 /**
@@ -52,7 +54,9 @@ import { StayService } from "./stay.service";
   controllers: [BookingsController],
   providers: [
     BookingService,
+    RoomOptionsService,
     BookingQueryService,
+    GuestService,
     BookingReferenceService,
     InventoryLockService,
     AvailabilityService,

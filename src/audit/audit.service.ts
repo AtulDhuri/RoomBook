@@ -92,6 +92,7 @@ export enum AuditAction {
   BookingFoodNoteUpdated = "booking_food_note_updated",
   BookingFoodNoteRemoved = "booking_food_note_removed",
   PaymentRecorded = "payment_recorded",
+  PropertySettingsUpdated = "property_settings_updated",
 }
 
 /** Canonical action values. Duplicated enum aliases are not separate actions. */
@@ -137,6 +138,7 @@ export const AUDIT_ACTIONS = [
   AuditAction.BookingFoodNoteUpdated,
   AuditAction.BookingFoodNoteRemoved,
   AuditAction.PaymentRecorded,
+  AuditAction.PropertySettingsUpdated,
 ] as const;
 
 export type AuditActionValue = `${AuditAction}`;
@@ -212,6 +214,7 @@ export const AUDIT_CHANGED_FIELDS = [
   "payment",
   "noteText",
   "serviceDate",
+  "hotelDetails",
 ] as const;
 
 export type AuditChangedField = (typeof AUDIT_CHANGED_FIELDS)[number];

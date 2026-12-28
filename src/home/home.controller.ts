@@ -5,6 +5,7 @@ import {
   Query,
   Render,
   Req,
+  UseInterceptors,
 } from "@nestjs/common";
 import type { Request } from "express";
 
@@ -18,6 +19,7 @@ import {
   FeedbackViewModel,
   NavigationItem,
 } from "../common/views/view-models";
+import { DashboardInterceptor } from "../dashboard/dashboard.interceptors";
 import { StaffRole } from "../staff/staff-account.entity";
 
 /** The authenticated landing route. */
@@ -132,6 +134,7 @@ export class HomeController {
   @Get()
   @Roles(StaffRole.Admin, StaffRole.Staff)
   @Render(HOME_VIEW)
+  @UseInterceptors(DashboardInterceptor)
   landing(
     @Req() request: Request,
     @Query("notice") notice?: unknown,

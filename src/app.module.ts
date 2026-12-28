@@ -4,6 +4,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { AuditModule } from "./audit/audit.module";
 import { AuthenticationGuard } from "./auth/authentication.guard";
 import { AuthModule } from "./auth/auth.module";
+import { BillingModule } from "./billing/billing.module";
 import { RolesGuard } from "./auth/roles.guard";
 import { BookingsModule } from "./bookings/bookings.module";
 import { FoodNotesModule } from "./bookings/food-notes.module";
@@ -67,6 +68,7 @@ export class AppModule {
         PaymentsModule,
         FoodNotesModule,
         HomeModule,
+        BillingModule,
       ],
     };
   }

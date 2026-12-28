@@ -8,11 +8,32 @@ import { Phase1Foundation1798267582675 } from "../../../src/database/migrations/
 import { Phase2RoomManagement1798267582676 } from "../../../src/database/migrations/Phase2RoomManagement1798267582676";
 import { Room } from "../../../src/rooms/room.entity";
 
+import { Phase2RoomPricing1798267582677 } from "../../../src/database/migrations/Phase2RoomPricing1798267582677";
+import { Phase2CancellationPolicies1798267582678 } from "../../../src/database/migrations/Phase2CancellationPolicies1798267582678";
+import { Phase2Guests1798267582679 } from "../../../src/database/migrations/Phase2Guests1798267582679";
+import { Phase2GuestPreferences1798267582680 } from "../../../src/database/migrations/Phase2GuestPreferences1798267582680";
+import { Phase2AvailabilityFoundation1798267582681 } from "../../../src/database/migrations/Phase2AvailabilityFoundation1798267582681";
+import { Phase2Payments1798267582682 } from "../../../src/database/migrations/Phase2Payments1798267582682";
+import { Phase2FoodOrderNotes1798267582683 } from "../../../src/database/migrations/Phase2FoodOrderNotes1798267582683";
+
+import { HotelDetails1798267582684 } from "../../../src/database/migrations/HotelDetails1798267582684";
+
+import { RoomTax1798267582685 } from "../../../src/database/migrations/RoomTax1798267582685";
+
 describe("Phase 2 Room Management migration", () => {
-  it("registers after the Phase 1 migration and adds only Room", () => {
+  it("registers Room after the Phase 1 migration, in order", () => {
     expect(registeredMigrations).toEqual([
       Phase1Foundation1798267582675,
       Phase2RoomManagement1798267582676,
+      Phase2RoomPricing1798267582677,
+      Phase2CancellationPolicies1798267582678,
+      Phase2Guests1798267582679,
+      Phase2GuestPreferences1798267582680,
+      Phase2AvailabilityFoundation1798267582681,
+      Phase2Payments1798267582682,
+      Phase2FoodOrderNotes1798267582683,
+      HotelDetails1798267582684,
+      RoomTax1798267582685,
     ]);
     expect(registeredEntities).toContain(Room);
   });

@@ -36,6 +36,8 @@ import { Phase2GuestPreferences1798267582680 } from "./migrations/Phase2GuestPre
 import { Phase2AvailabilityFoundation1798267582681 } from "./migrations/Phase2AvailabilityFoundation1798267582681";
 import { Phase2Payments1798267582682 } from "./migrations/Phase2Payments1798267582682";
 import { Phase2FoodOrderNotes1798267582683 } from "./migrations/Phase2FoodOrderNotes1798267582683";
+import { HotelDetails1798267582684 } from "./migrations/HotelDetails1798267582684";
+import { RoomTax1798267582685 } from "./migrations/RoomTax1798267582685";
 
 /**
  * Shared MySQL defaults for the data source and for the explicit Phase 1
@@ -69,6 +71,8 @@ export const registeredMigrations: MigrationClass[] = [
   Phase2AvailabilityFoundation1798267582681,
   Phase2Payments1798267582682,
   Phase2FoodOrderNotes1798267582683,
+  HotelDetails1798267582684,
+  RoomTax1798267582685,
 ];
 
 /**

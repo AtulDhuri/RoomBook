@@ -6,6 +6,7 @@ import { AuditService } from "../audit/audit.service";
 import { CsrfService } from "../auth/csrf.service";
 import { ValidatedEnvironment } from "../config/app-config";
 import { AppConfigModule } from "../config/config.module";
+import { DashboardModule } from "../dashboard/dashboard.module";
 import { RoomPriceOverride } from "./room-price-override.entity";
 import { RoomPriceOverrideService } from "./room-price-override.service";
 import { Room } from "./room.entity";
@@ -22,7 +23,10 @@ import { PricingService } from "./pricing.service";
  * EntityManager.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Room, RoomPriceOverride, AuditEvent])],
+  imports: [
+    TypeOrmModule.forFeature([Room, RoomPriceOverride, AuditEvent]),
+    DashboardModule,
+  ],
   controllers: [RoomsController],
   providers: [
     RoomService,

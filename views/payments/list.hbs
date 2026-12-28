@@ -1,0 +1,46 @@
+<section class="payments-page" aria-labelledby="payments-title">
+  <header class="page-heading">
+    <h1 id="payments-title">{{pageTitle}}</h1>
+    <p class="page-intro">All money received, newest first.</p>
+  </header>
+
+  {{#if payments}}
+    <div class="staff-records">
+      <table class="staff-table">
+        <caption class="visually-hidden">Payments received</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date and time</th>
+            <th scope="col">Guest</th>
+            <th scope="col">Room</th>
+            <th scope="col">Paid by</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each payments}}
+            <tr class="staff-record">
+              <td data-label="Date and time">{{formatDateTime paidAt}}</td>
+              <td data-label="Guest">{{guestName}}</td>
+              <td data-label="Room">{{roomNumber}}</td>
+              <td data-label="Paid by">{{method}}{{#if reference}} · {{reference}}{{/if}}</td>
+              <td data-label="Amount"><strong>{{formatInr amount}}</strong></td>
+              <td data-label="Action" class="staff-record-actions">
+                <a class="button button-secondary" href="/bookings/{{bookingId}}" aria-label="View booking {{bookingReference}}">View</a>
+                <a class="button button-secondary" href="/bookings/{{bookingId}}/bill" aria-label="Bill for {{bookingReference}}">Bill</a>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    <p class="field-help">Page {{page}} of {{pages}} · {{count}} in all</p>
+    <div class="page-actions">
+      {{#if newerPage}}<a class="button button-secondary" href="/payments?page={{newerPage}}">Newer</a>{{/if}}
+      {{#if olderPage}}<a class="button button-secondary" href="/payments?page={{olderPage}}">Older</a>{{/if}}
+    </div>
+  {{else}}
+    <p class="staff-empty">No payments yet. Payments you record will appear here.</p>
+  {{/if}}
+</section>

@@ -1,0 +1,78 @@
+<section class="bill-page" aria-label="Bill">
+  <div class="page-actions no-print">
+    <button type="button" class="button button-primary" data-print>Print or save as PDF</button>
+    <a class="button button-secondary" href="/bookings/{{bookingId}}">Back to booking</a>
+    {{#if isGroup}}
+      {{#if single}}
+        <a class="button button-secondary" href="/bookings/{{bookingId}}/bill">One bill for all {{roomCount}} rooms</a>
+      {{else}}
+        <a class="button button-secondary" href="/bookings/{{bookingId}}/bill?rooms=one">Bill for this room only</a>
+      {{/if}}
+    {{/if}}
+  </div>
+  <p class="field-help no-print">To make a PDF, press the button and choose "Save as PDF" as the printer.</p>
+  {{#unless hotel.hotelName}}
+    <p class="form-alert no-print">The hotel name is empty. {{#if isAdmin}}<a href="/settings">Add your hotel details</a> first.{{else}}Ask an administrator to add the hotel details.{{/if}}</p>
+  {{/unless}}
+
+  <article class="bill">
+    <header class="bill-top">
+      <div>
+        <h1 class="bill-hotel">{{#if hotel.hotelName}}{{hotel.hotelName}}{{else}}Hotel name not set{{/if}}</h1>
+        {{#if hotel.hotelAddress}}<p class="bill-address">{{hotel.hotelAddress}}</p>{{/if}}
+        {{#if hotel.hotelPhone}}<p>Phone: {{hotel.hotelPhone}}</p>{{/if}}
+        {{#if hotel.hotelEmail}}<p>{{hotel.hotelEmail}}</p>{{/if}}
+        {{#if hotel.hotelTaxId}}<p>GST number: {{hotel.hotelTaxId}}</p>{{/if}}
+      </div>
+      <div class="bill-ref">
+        <p class="bill-word">Bill</p>
+        <p>{{billNumber}}</p>
+        <p>{{formatDate billDate}}</p>
+      </div>
+    </header>
+
+    <p><strong>Guest:</strong> {{guest.fullName}}{{#if guest.phone}} · {{guest.phone}}{{/if}}</p>
+    {{#if guest.address}}<p><strong>Address:</strong> {{guest.address}}</p>{{/if}}
+
+    <table class="bill-table">
+      <thead>
+        <tr><th scope="col">Details</th><th scope="col" class="num">Amount</th></tr>
+      </thead>
+      {{#each bill.rooms}}
+        <tbody>
+          <tr class="bill-room">
+            <th scope="rowgroup" colspan="2">Room {{roomNumber}}{{#if roomType}} ({{roomType}}){{/if}} · {{formatDate arrivalDate}} to {{formatDate departureDate}} · {{bookingReference}}</th>
+          </tr>
+          {{#each nights}}
+            <tr><td>Night of {{formatDate stayDate}}</td><td class="num">{{formatInr nightlyRate}}</td></tr>
+          {{/each}}
+          {{#if chargeLabel}}
+            <tr><td>{{chargeLabel}}</td><td class="num">{{formatInr charge}}</td></tr>
+          {{/if}}
+        </tbody>
+      {{/each}}
+      <tfoot>
+        {{#with bill.tax}}
+          <tr><td>Amount before {{name}}</td><td class="num">{{formatInr beforeTax}}</td></tr>
+          {{#if halves}}
+            <tr><td>CGST</td><td class="num">{{formatInr halves.central}}</td></tr>
+            <tr><td>SGST</td><td class="num">{{formatInr halves.state}}</td></tr>
+          {{else}}
+            <tr><td>{{name}}</td><td class="num">{{formatInr amount}}</td></tr>
+          {{/if}}
+        {{/with}}
+        <tr class="bill-total"><th scope="row">Total{{#if bill.tax}} with {{bill.tax.name}}{{/if}}</th><td class="num">{{formatInr bill.total}}</td></tr>
+        {{#each bill.payments}}
+          <tr><td>Paid on {{formatDateTime paidAt}} · {{method}}{{#if reference}} · {{reference}}{{/if}}</td><td class="num">{{formatInr amount}}</td></tr>
+        {{/each}}
+        <tr><th scope="row">Total paid</th><td class="num">{{formatInr bill.paid}}</td></tr>
+        <tr class="bill-total"><th scope="row">Balance to pay</th><td class="num">{{formatInr bill.balance}}</td></tr>
+        {{#if bill.hasExtra}}
+          <tr><th scope="row">Extra paid</th><td class="num">{{formatInr bill.extra}}</td></tr>
+        {{/if}}
+      </tfoot>
+    </table>
+
+    <p class="bill-note">{{#if hotel.billNote}}{{hotel.billNote}}{{else}}Thank you for staying with us.{{/if}}</p>
+  </article>
+</section>

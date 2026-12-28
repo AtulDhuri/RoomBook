@@ -267,13 +267,13 @@ describe("audit event projection", () => {
 });
 
 describe("audit route and module wiring", () => {
-  it("declares GET /admin/audit with explicit Admin permission", () => {
+  it("declares GET /activity-log with explicit Admin permission", () => {
     const handler = AuditController.prototype.list;
 
     expect(Reflect.getMetadata(PATH_METADATA, AuditController)).toBe(
-      "admin/audit",
+      "activity-log",
     );
-    expect(AUDIT_BASE_PATH).toBe("/admin/audit");
+    expect(AUDIT_BASE_PATH).toBe("/activity-log");
     expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe("/");
     expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
       RequestMethod.GET,

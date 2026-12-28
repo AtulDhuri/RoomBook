@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2d33">
   <title>{{#if pageTitle}}{{pageTitle}} - {{/if}}{{productName}}</title>
   {{#if assets.bootstrapCss}}
   <link rel="stylesheet" href="{{assets.bootstrapCss}}">
@@ -15,52 +16,69 @@
   {{/if}}
   {{#if assets.applicationJs}}
   <script src="{{assets.applicationJs}}" defer></script>
+  <script src="/assets/js/forms.js" defer></script>
   {{/if}}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <header class="site-header">
-    <div class="page-shell header-inner">
-      <p class="product-name">{{productName}}</p>
+  <div class="app {{#if isErrorPage}}is-public{{else}}{{#if navigation}}has-nav{{else}}is-public{{/if}}{{/if}}">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SD</div>
+        <div>
+          <span class="brand-name">StayDesk</span>
+          <p class="product-name">{{productName}}</p>
+        </div>
+      </div>
       {{#unless isErrorPage}}
-        {{#if displayName}}
-          {{> user-summary displayName=displayName role=role}}
-        {{/if}}
-        {{#if displayName}}
-          {{> logout-form csrfToken=csrfToken action=logoutAction}}
+        {{#if navigation}}
+          {{> navigation items=navigation label="Main" menuLabel="Menu"}}
         {{/if}}
       {{/unless}}
-    </div>
-    {{#unless isErrorPage}}
-      {{#if navigation}}
-        {{> navigation items=navigation label="Main" menuLabel="Menu"}}
-      {{/if}}
-    {{/unless}}
-  </header>
+    </header>
 
-  <main id="main-content" class="page-shell main-content" tabindex="-1">
-    {{#unless isErrorPage}}
-      {{#if errorSummary}}
-        {{> error-summary summary=errorSummary}}
-      {{/if}}
-      {{#if feedback}}
-        {{> feedback feedback=feedback}}
-      {{/if}}
-      {{#if pageHeading}}
-        <header class="page-heading">
-          <h1>{{pageHeading}}</h1>
-          {{#if pageIntro}}<p class="page-intro">{{pageIntro}}</p>{{/if}}
-        </header>
-      {{/if}}
-    {{/unless}}
-    {{{body}}}
-  </main>
+    <div class="app-main">
+      {{#unless isErrorPage}}
+        {{#if displayName}}
+          <div class="topbar">
+            <div class="topbar-title">
+              <p class="topbar-heading">{{pageTitle}}</p>
+              <p class="topbar-date" data-today></p>
+            </div>
+            <div class="topbar-actions">
+              {{#each navigation}}
+                {{#if (eq href "/bookings")}}<a class="topbar-book" href="/bookings/new">Book room</a>{{/if}}
+              {{/each}}
+              {{> user-summary displayName=displayName role=role}}
+              {{> logout-form csrfToken=csrfToken action=logoutAction}}
+            </div>
+          </div>
+        {{/if}}
+      {{/unless}}
 
-  <footer class="site-footer">
-    <div class="page-shell">
-      <p>{{productName}}</p>
+      <main id="main-content" class="main-content" tabindex="-1">
+        {{#unless isErrorPage}}
+          {{#if errorSummary}}
+            {{> error-summary summary=errorSummary}}
+          {{/if}}
+          {{#if feedback}}
+            {{> feedback feedback=feedback}}
+          {{/if}}
+          {{#if pageHeading}}
+            <header class="page-heading">
+              <h1>{{pageHeading}}</h1>
+              {{#if pageIntro}}<p class="page-intro">{{pageIntro}}</p>{{/if}}
+            </header>
+          {{/if}}
+        {{/unless}}
+        {{{body}}}
+      </main>
+
+      <footer class="site-footer">
+        <p>{{productName}}</p>
+      </footer>
     </div>
-  </footer>
+  </div>
 </body>
 </html>

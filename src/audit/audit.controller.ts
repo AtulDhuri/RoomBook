@@ -126,6 +126,7 @@ const AUDIT_ACTION_LABELS: Readonly<Record<AuditActionValue, string>> =
     booking_food_note_updated: "Food note updated",
     booking_food_note_removed: "Food note removed",
     payment_recorded: "Payment recorded",
+      property_settings_updated: "Hotel details updated",
   });
 
 const AUDIT_OUTCOME_LABELS: Readonly<Record<AuditOutcomeValue, string>> =

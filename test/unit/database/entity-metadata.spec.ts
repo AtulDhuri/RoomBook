@@ -19,6 +19,16 @@ import {
 import { Room } from "../../../src/rooms/room.entity";
 import { StaffAccount } from "../../../src/staff/staff-account.entity";
 
+import { RoomPriceOverride } from "../../../src/rooms/room-price-override.entity";
+import { CancellationPolicy } from "../../../src/cancellation-policies/cancellation-policy.entity";
+import { Guest } from "../../../src/guests/guest.entity";
+import { GuestPreference } from "../../../src/guests/guest-preference.entity";
+import { PropertySettings } from "../../../src/property/property-settings.entity";
+import { Booking } from "../../../src/bookings/booking.entity";
+import { BookingNightlyRate } from "../../../src/bookings/booking-nightly-rate.entity";
+import { Payment } from "../../../src/payments/payment.entity";
+import { BookingFoodNote } from "../../../src/bookings/booking-food-note.entity";
+
 describe("Phase 1 and Phase 2 persistence entity metadata", () => {
   let dataSource: DataSource;
   let metadataByTable: Map<string, EntityMetadata>;
@@ -44,7 +54,7 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
     );
   });
 
-  it("registers the Phase 1 entities plus the Phase 2 rooms entity", () => {
+  it("registers the Phase 1 and Phase 2 entities", () => {
     expect(registeredEntities).toEqual([
       StaffAccount,
       SessionRecord,
@@ -53,12 +63,30 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
       AuditEvent,
       ApplicationBootstrapState,
       Room,
+      RoomPriceOverride,
+      CancellationPolicy,
+      Guest,
+      GuestPreference,
+      PropertySettings,
+      Booking,
+      BookingNightlyRate,
+      Payment,
+      BookingFoodNote,
     ]);
     expect([...metadataByTable.keys()].sort()).toEqual([
       "application_bootstrap_state",
       "audit_events",
+      "booking_food_notes",
+      "booking_nightly_rates",
+      "bookings",
+      "cancellation_policies",
+      "guest_preferences",
+      "guests",
       "login_attempt_records",
       "login_rate_limit_buckets",
+      "payments",
+      "property_settings",
+      "room_price_overrides",
       "rooms",
       "session_records",
       "staff_accounts",

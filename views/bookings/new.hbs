@@ -7,50 +7,31 @@
   {{> field-error-summary}}
 
   {{#> form-region id="booking-new" title="Advance booking details" action=formAction csrfToken=csrfToken}}
-    <div class="form-field">
-      <label class="field-label" for="guestId">Guest <span class="required-text">(required)</span></label>
-      <p class="field-help" id="guestId-help">Choose an active guest.</p>
-      {{#if (fieldError fieldErrors "guestId")}}<p class="field-error" id="guestId-error">{{fieldError fieldErrors "guestId"}}</p>{{/if}}
-      <select id="guestId" name="guestId" required aria-required="true" aria-describedby="guestId-help{{#if (fieldError fieldErrors "guestId")}} guestId-error{{/if}}"{{#if (fieldError fieldErrors "guestId")}} aria-invalid="true"{{/if}}>
-        <option value="">Select a guest</option>
-        {{#each guests}}
-          <option value="{{id}}"{{#if (eq id ../form.guestId)}} selected{{/if}}>{{fullName}}</option>
-        {{/each}}
-      </select>
-    </div>
-
-    <div class="form-field">
-      <label class="field-label" for="roomId">Room <span class="required-text">(required)</span></label>
-      <p class="field-help" id="roomId-help">Choose an active room. Rates shown are the current base nightly rates in INR.</p>
-      {{#if (fieldError fieldErrors "roomId")}}<p class="field-error" id="roomId-error">{{fieldError fieldErrors "roomId"}}</p>{{/if}}
-      <select id="roomId" name="roomId" required aria-required="true" aria-describedby="roomId-help{{#if (fieldError fieldErrors "roomId")}} roomId-error{{/if}}"{{#if (fieldError fieldErrors "roomId")}} aria-invalid="true"{{/if}}>
-        <option value="">Select a room</option>
-        {{#each rooms}}
-          <option value="{{id}}"{{#if (eq id ../form.roomId)}} selected{{/if}}>Room {{roomNumber}}{{#if roomType}} - {{roomType}}{{/if}} - capacity {{capacity}} - {{formatInr baseNightlyRate}} per night</option>
-        {{/each}}
-      </select>
-    </div>
-
     {{> form-field
       id="arrivalDate"
       name="arrivalDate"
-      label="Arrival date"
+      label="Check-in date"
       type="date"
       value=form.arrivalDate
       required=true
-      help="Use the date picker. Dates are shown as DD/MMM/YYYY."
+      help="The day the guest arrives."
       error=(fieldError fieldErrors "arrivalDate")
     }}
     {{> form-field
       id="departureDate"
       name="departureDate"
-      label="Departure date"
+      label="Check-out date"
       type="date"
       value=form.departureDate
       required=true
-      help="Use the date picker. Dates are shown as DD/MMM/YYYY. Departure must be after arrival."
+      help="The day the guest leaves."
       error=(fieldError fieldErrors "departureDate")
     }}
+
+    {{> room-picker}}
+
+    {{> guest-picker}}
+
     {{> form-field
       id="adultCount"
       name="adultCount"

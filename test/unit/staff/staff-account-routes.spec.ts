@@ -327,7 +327,7 @@ describe("staff controller action state machine", () => {
     expect(staff.resetInitialPassword).not.toHaveBeenCalled();
     expect(response.redirect).toHaveBeenCalledWith(
       303,
-      "/admin/staff?notice=staff-cancelled",
+      "/staff?notice=staff-cancelled",
     );
   });
 
@@ -353,7 +353,7 @@ describe("staff controller action state machine", () => {
     );
     expect(response.redirect).toHaveBeenCalledWith(
       303,
-      "/admin/staff?notice=staff-updated",
+      "/staff?notice=staff-updated",
     );
   });
 

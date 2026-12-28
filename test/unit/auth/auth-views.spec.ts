@@ -97,7 +97,7 @@ function render(view: string, model: unknown): Promise<string> {
 
 describe("authentication pages", () => {
   it("renders a no-JavaScript login form with CSRF, labels, and autocomplete", async () => {
-    const model = await controllerWith().showLogin(
+    const model = await controllerWith().showStaffLogin(
       requestDouble(),
       responseDouble() as unknown as Response,
     );
@@ -105,7 +105,7 @@ describe("authentication pages", () => {
 
     expect(html).toContain("<h1 id=\"login-page-title\">Staff sign in</h1>");
     expect(html).toContain("Use your staff login and password.");
-    expect(html).toContain('method="post" action="/login"');
+    expect(html).toContain('method="post" action="/login/staff"');
     expect(html).toContain('name="_csrf" value="csrf-token"');
     expect(html).toContain('for="loginIdentifier"');
     expect(html).toContain('name="loginIdentifier"');
@@ -114,7 +114,7 @@ describe("authentication pages", () => {
     expect(html).toContain('autocomplete="current-password"');
     expect(html.match(/class="button button-primary"/g)).toHaveLength(1);
     expect(html).toContain(">Sign in</button>");
-    expect(html).not.toContain("/admin/staff");
+    expect(html).not.toContain('href="/staff"');
     expect(html).not.toMatch(/name="password"[^>]*\svalue=/);
   });
 
@@ -195,8 +195,8 @@ describe("authentication pages", () => {
 
     expect(html).toContain('href="/account/password"');
     expect(html).toContain('href="/logout"');
-    expect(html).not.toContain('href="/admin/staff"');
-    expect(html).not.toContain('href="/admin/audit"');
+    expect(html).not.toContain('href="/staff"');
+    expect(html).not.toContain('href="/activity-log"');
     expect(html).not.toContain('href="/"');
   });
 

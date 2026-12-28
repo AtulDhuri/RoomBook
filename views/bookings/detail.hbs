@@ -8,49 +8,32 @@
 
   <div class="page-actions">
     <a class="button button-secondary" href="/bookings">Back to bookings</a>
+    <a class="button button-secondary" href="/bookings/{{booking.id}}/bill">Print bill</a>
   </div>
 
-  <dl class="account-summary">
-    <div class="account-summary-item">
-      <dt>Booking reference</dt>
-      <dd>{{booking.bookingReference}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Status</dt>
-      <dd>
+  <div class="booking-hero">
+    <p class="booking-ref">
+      <span>Booking {{booking.bookingReference}}</span>
+      <span class="status-badge status-{{booking.status}}">
         {{#if (eq booking.status "confirmed")}}Confirmed{{/if}}
         {{#if (eq booking.status "checked_in")}}Checked in{{/if}}
         {{#if (eq booking.status "checked_out")}}Checked out{{/if}}
         {{#if (eq booking.status "cancelled")}}Cancelled{{/if}}
         {{#if (eq booking.status "no_show")}}No show{{/if}}
-      </dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Guest</dt>
-      <dd>{{#if booking.guest}}{{booking.guest.fullName}}{{else}}Not available{{/if}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Room</dt>
-      <dd>{{#if booking.room}}Room {{booking.room.roomNumber}}{{#if booking.room.roomType}} ({{booking.room.roomType}}){{/if}}{{else}}Not available{{/if}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Arrival</dt>
-      <dd>{{formatDate booking.arrivalDate}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Departure</dt>
-      <dd>{{formatDate booking.departureDate}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Adults</dt>
-      <dd>{{booking.adultCount}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Children</dt>
-      <dd>{{booking.childCount}}</dd>
-    </div>
-  </dl>
+      </span>
+    </p>
+    <p class="booking-guest">{{#if booking.guest}}{{booking.guest.fullName}}{{else}}Guest not available{{/if}}</p>
+    <p class="booking-meta">{{#if booking.room}}Room {{booking.room.roomNumber}}{{#if booking.room.roomType}} ({{booking.room.roomType}}){{/if}}{{else}}Room not available{{/if}}</p>
+    <dl class="booking-stay">
+      <div><dt>Arrival</dt><dd>{{formatDate booking.arrivalDate}}</dd></div>
+      <div><dt>Departure</dt><dd>{{formatDate booking.departureDate}}</dd></div>
+      <div><dt>Adults</dt><dd>{{booking.adultCount}}</dd></div>
+      <div><dt>Children</dt><dd>{{booking.childCount}}</dd></div>
+    </dl>
+  </div>
 
+  <div class="booking-split">
+    <div>
   <section class="staff-form-section booking-stay-actions" aria-labelledby="booking-stay-actions-title">
     <h2 id="booking-stay-actions-title">Stay actions</h2>
     {{#if (eq booking.status "confirmed")}}
@@ -115,27 +98,27 @@
     {{/if}}
   </section>
 
-  <section class="staff-form-section" aria-labelledby="booking-policy-title">
-    <h2 id="booking-policy-title">Cancellation policy</h2>
-    <p>This policy snapshot was copied onto the booking when it was created.</p>
-    <dl class="account-summary">
-      <div class="account-summary-item">
-        <dt>Policy</dt>
-        <dd>{{booking.cancellationPolicyName}}</dd>
-      </div>
-      <div class="account-summary-item">
-        <dt>Cancellation cutoff</dt>
-        <dd>{{booking.cancellationCutoffDays}} {{#if (eq booking.cancellationCutoffDays 1)}}day{{else}}days{{/if}} before arrival</dd>
-      </div>
-      <div class="account-summary-item">
-        <dt>Late charge</dt>
-        <dd>
-          {{#if (eq booking.cancellationChargeType "none")}}No late charge{{/if}}
-          {{#if (eq booking.cancellationChargeType "fixed")}}{{formatInr booking.cancellationChargeValue}}{{/if}}
-          {{#if (eq booking.cancellationChargeType "percent")}}{{booking.cancellationChargeValue}}% of the accommodation total{{/if}}
-        </dd>
-      </div>
-    </dl>
+  <section class="staff-form-section booking-food-notes" aria-labelledby="booking-food-notes-title">
+    <h2 id="booking-food-notes-title">Food notes</h2>
+    <p>Food notes are plain notes for staff. They are not charges and never change the accommodation total.</p>
+    {{#if foodNotes}}
+      <ul class="preference-list">
+        {{#each foodNotes}}
+          <li class="preference-record">
+            <h3 class="preference-category">{{#if serviceDate}}For {{formatDate serviceDate}}{{else}}No service date{{/if}}</h3>
+            <p class="preference-details">{{noteText}}</p>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="staff-empty">No food notes recorded yet.</p>
+    {{/if}}
+    <div class="form-actions">
+      <a class="button button-secondary" href="/bookings/{{booking.id}}/food-notes">Manage food notes</a>
+    </div>
+    {{#if (eq booking.status "checked_out")}}<p>This booking is checked out, so its food notes are read-only.</p>{{/if}}
+    {{#if (eq booking.status "cancelled")}}<p>This booking is cancelled, so its food notes are read-only.</p>{{/if}}
+    {{#if (eq booking.status "no_show")}}<p>This booking is marked as no show, so its food notes are read-only.</p>{{/if}}
   </section>
 
   <section class="booking-nightly-rates" aria-labelledby="booking-nightly-rates-title">
@@ -169,38 +152,54 @@
     {{/if}}
   </section>
 
-  <section class="staff-form-section" aria-labelledby="booking-balance-title">
-    <h2 id="booking-balance-title">Balance</h2>
+  <section class="staff-form-section" aria-labelledby="booking-policy-title">
+    <h2 id="booking-policy-title">Cancellation policy</h2>
+    <p>This policy snapshot was copied onto the booking when it was created.</p>
     <dl class="account-summary">
       <div class="account-summary-item">
-        <dt>Accommodation total</dt>
-        <dd>{{formatInr booking.accommodationTotal}}</dd>
-      </div>
-      {{#if (eq booking.status "cancelled")}}
-        <div class="account-summary-item">
-          <dt>Charge that applies</dt>
-          <dd>{{formatInr balance.effectiveCharge}} (cancellation charge)</dd>
-        </div>
-      {{/if}}
-      {{#if (eq booking.status "no_show")}}
-        <div class="account-summary-item">
-          <dt>Charge that applies</dt>
-          <dd>{{formatInr balance.effectiveCharge}} (no-show charge)</dd>
-        </div>
-      {{/if}}
-      <div class="account-summary-item">
-        <dt>Payment total</dt>
-        <dd>{{formatInr balance.paymentTotal}}</dd>
+        <dt>Policy</dt>
+        <dd>{{booking.cancellationPolicyName}}</dd>
       </div>
       <div class="account-summary-item">
-        <dt>Outstanding balance</dt>
-        <dd>{{formatInr balance.outstandingBalance}}</dd>
+        <dt>Cancellation cutoff</dt>
+        <dd>{{booking.cancellationCutoffDays}} {{#if (eq booking.cancellationCutoffDays 1)}}day{{else}}days{{/if}} before arrival</dd>
       </div>
       <div class="account-summary-item">
-        <dt>Overpayment amount</dt>
-        <dd>{{formatInr balance.overpaymentAmount}}</dd>
+        <dt>Late charge</dt>
+        <dd>
+          {{#if (eq booking.cancellationChargeType "none")}}No late charge{{/if}}
+          {{#if (eq booking.cancellationChargeType "fixed")}}{{formatInr booking.cancellationChargeValue}}{{/if}}
+          {{#if (eq booking.cancellationChargeType "percent")}}{{booking.cancellationChargeValue}}% of the accommodation total{{/if}}
+        </dd>
       </div>
     </dl>
+  </section>
+    </div>
+    <aside aria-label="Balance and payments">
+  <section class="staff-form-section" aria-labelledby="booking-balance-title">
+    <h2 id="booking-balance-title">Balance</h2>
+    <div class="money">
+      {{#if (eq booking.status "cancelled")}}
+        <div><span>Cancellation charge</span><strong>{{formatInr balance.effectiveCharge}}</strong></div>
+      {{else}}
+        {{#if (eq booking.status "no_show")}}
+          <div><span>No-show charge</span><strong>{{formatInr balance.effectiveCharge}}</strong></div>
+        {{else}}
+          <div><span>Total</span><strong>{{formatInr booking.accommodationTotal}}</strong></div>
+        {{/if}}
+      {{/if}}
+      <div><span>Paid</span><strong>{{formatInr balance.paymentTotal}}</strong></div>
+      {{#if hasOutstandingBalance}}
+        <div class="is-due"><span>Balance</span><strong>{{formatInr balance.outstandingBalance}}</strong></div>
+      {{else}}
+        {{#if hasOverpayment}}
+          <div class="is-refund"><span>Overpaid</span><strong>{{formatInr balance.overpaymentAmount}}</strong></div>
+        {{else}}
+          <div class="is-clear"><span>Balance</span><strong>{{formatInr balance.outstandingBalance}}</strong></div>
+        {{/if}}
+      {{/if}}
+    </div>
+    {{#if tax}}<p>The total includes {{tax.name}} of {{formatInr tax.amount}}.</p>{{/if}}
     <p>
       {{#if hasOutstandingBalance}}
         Outstanding balance: {{formatInr balance.outstandingBalance}} is still to be received.
@@ -263,27 +262,6 @@
       <p class="staff-empty">No payments have been recorded for this booking.</p>
     {{/if}}
   </section>
-
-  <section class="staff-form-section booking-food-notes" aria-labelledby="booking-food-notes-title">
-    <h2 id="booking-food-notes-title">Food notes</h2>
-    <p>Food notes are plain notes for staff. They are not charges and never change the accommodation total.</p>
-    {{#if foodNotes}}
-      <ul class="preference-list">
-        {{#each foodNotes}}
-          <li class="preference-record">
-            <h3 class="preference-category">{{#if serviceDate}}For {{formatDate serviceDate}}{{else}}No service date{{/if}}</h3>
-            <p class="preference-details">{{noteText}}</p>
-          </li>
-        {{/each}}
-      </ul>
-    {{else}}
-      <p class="staff-empty">No food notes recorded yet.</p>
-    {{/if}}
-    <div class="form-actions">
-      <a class="button button-secondary" href="/bookings/{{booking.id}}/food-notes">Manage food notes</a>
-    </div>
-    {{#if (eq booking.status "checked_out")}}<p>This booking is checked out, so its food notes are read-only.</p>{{/if}}
-    {{#if (eq booking.status "cancelled")}}<p>This booking is cancelled, so its food notes are read-only.</p>{{/if}}
-    {{#if (eq booking.status "no_show")}}<p>This booking is marked as no show, so its food notes are read-only.</p>{{/if}}
-  </section>
+    </aside>
+  </div>
 </section>

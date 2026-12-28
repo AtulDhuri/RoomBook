@@ -69,7 +69,7 @@
                 <span class="staff-record-value">{{formatDate arrivalDate}} to {{formatDate departureDate}}</span>
               </td>
               <td class="staff-record-field" data-label="Status">
-                <span class="staff-record-value">{{#each ../statusOptions}}{{#if (eq value ../status)}}{{label}}{{/if}}{{/each}}</span>
+                <span class="staff-record-value"><span class="status-badge status-{{status}}">{{#each ../statusOptions}}{{#if (eq value ../status)}}{{label}}{{/if}}{{/each}}</span></span>
               </td>
               <td class="staff-record-field" data-label="Total">
                 <span class="staff-record-value">{{formatInr accommodationTotal}}</span>

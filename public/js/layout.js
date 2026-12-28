@@ -3,24 +3,24 @@
 
   document.documentElement.classList.add("js");
 
-  // Progressive enhancement only: the navigation is an open <details>
-  // element without JavaScript. At narrow widths this closes it so the
-  // visible "Menu" summary controls the disclosure.
-  var navigation = document.querySelector("[data-navigation]");
-  if (navigation && typeof window.matchMedia === "function") {
-    var wideViewport = window.matchMedia("(min-width: 48rem)");
-    var syncNavigation = function () {
-      navigation.open = wideViewport.matches;
-    };
-
-    syncNavigation();
-
-    if (typeof wideViewport.addEventListener === "function") {
-      wideViewport.addEventListener("change", syncNavigation);
-    } else if (typeof wideViewport.addListener === "function") {
-      wideViewport.addListener(syncNavigation);
-    }
+  // Today's date in the property's time zone, shown under the page title.
+  var today = document.querySelector("[data-today]");
+  if (today) {
+    today.textContent = new Date().toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
   }
+
+  // Delegated, so it also works when the page content was swapped in.
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-print]")) {
+      window.print();
+    }
+  });
 
   // Move focus to the server-rendered error summary after a failed
   // submission. The summary remains a role="alert" region without JavaScript.

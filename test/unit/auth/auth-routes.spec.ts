@@ -125,8 +125,11 @@ function expectHttpError(
 
 describe("authentication route metadata", () => {
   const routes = [
-    ["showLogin", RequestMethod.GET, "login", "public"],
-    ["login", RequestMethod.POST, "login", "public"],
+    ["showLoginChooser", RequestMethod.GET, "login", "public"],
+    ["showAdminLogin", RequestMethod.GET, "login/admin", "public"],
+    ["adminLogin", RequestMethod.POST, "login/admin", "public"],
+    ["showStaffLogin", RequestMethod.GET, "login/staff", "public"],
+    ["staffLogin", RequestMethod.POST, "login/staff", "public"],
     ["logoutForm", RequestMethod.GET, "logout", "restricted"],
     ["logout", RequestMethod.POST, "logout", "restricted"],
     [
@@ -264,7 +267,7 @@ describe("authentication controller behavior", () => {
     const controller = controllerWith({ sessions });
     const response = responseDouble();
 
-    const model = await controller.showLogin(
+    const model = await controller.showStaffLogin(
       requestDouble(null),
       response as unknown as Response,
     );
@@ -299,7 +302,7 @@ describe("authentication controller behavior", () => {
     const controller = controllerWith({ auth });
     const response = responseDouble();
 
-    await controller.login(
+    await controller.staffLogin(
       {
         _csrf: "token",
         loginIdentifier: "staff@example.test",
@@ -313,6 +316,7 @@ describe("authentication controller behavior", () => {
       {
         loginIdentifier: "staff@example.test",
         password: "a-password",
+        requiredRole: StaffRole.Staff,
         anonymousToken,
       },
       expect.any(Object),
@@ -322,6 +326,30 @@ describe("authentication controller behavior", () => {
       expect.stringContaining("rbs_session=new-token"),
     );
     expect(response.redirect).toHaveBeenCalledWith(303, AUTH_ROUTES.home);
+  });
+
+  it("requires the Administrator role on the Administrator page", async () => {
+    const login = jest.fn().mockResolvedValue({ status: "invalidCredentials" });
+    const controller = controllerWith({ auth: { login } });
+
+    await expectHttpError(
+      () =>
+        controller.adminLogin(
+          {
+            _csrf: "token",
+            loginIdentifier: "admin@example.test",
+            password: "a-password",
+          },
+          requestDouble(),
+          responseDouble() as unknown as Response,
+        ),
+      401,
+    );
+
+    expect(login).toHaveBeenCalledWith(
+      expect.objectContaining({ requiredRole: StaffRole.Admin }),
+      expect.any(Object),
+    );
   });
 
   it("redirects a restricted login to password change", async () => {
@@ -343,7 +371,7 @@ describe("authentication controller behavior", () => {
     });
     const response = responseDouble();
 
-    await controller.login(
+    await controller.staffLogin(
       {
         _csrf: "token",
         loginIdentifier: "staff@example.test",
@@ -369,7 +397,7 @@ describe("authentication controller behavior", () => {
 
     const error = (await expectHttpError(
       () =>
-        controller.login(
+        controller.staffLogin(
           {
             _csrf: "token",
             loginIdentifier: "missing@example.test",
@@ -404,7 +432,7 @@ describe("authentication controller behavior", () => {
 
     const error = (await expectHttpError(
       () =>
-        controller.login(
+        controller.staffLogin(
           {
             _csrf: "token",
             loginIdentifier: "staff@example.test",

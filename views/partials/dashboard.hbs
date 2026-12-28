@@ -1,0 +1,162 @@
+{{#with dashboard}}
+  <div class="stats">
+    <a class="stat stat-total" href="{{#if @root.isAdmin}}/rooms{{else}}/bookings/availability{{/if}}">
+      <span class="stat-label">Total rooms</span><span class="stat-value">{{stats.totalRooms}}</span>
+      <span class="stat-sub">{{stats.deactivated}} deactivated</span>
+    </a>
+    <a class="stat stat-available" href="{{#if @root.isAdmin}}/rooms?status=available{{else}}/bookings/availability{{/if}}">
+      <span class="stat-label">Available rooms</span><span class="stat-value">{{stats.available}}</span>
+      <span class="stat-sub">Ready to book</span>
+    </a>
+    <a class="stat stat-occupied" href="{{#if @root.isAdmin}}/rooms?status=occupied{{else}}/bookings?status=checked_in{{/if}}">
+      <span class="stat-label">Occupied rooms</span><span class="stat-value">{{stats.occupied}}</span>
+      <span class="stat-sub">Guests staying</span>
+    </a>
+    <a class="stat stat-reserved" href="/bookings?status=confirmed">
+      <span class="stat-label">Reserved rooms</span><span class="stat-value">{{stats.reserved}}</span>
+      <span class="stat-sub">View reservations</span>
+    </a>
+    <a class="stat stat-in" href="/bookings?arrivalDate={{businessDate}}">
+      <span class="stat-label">Today's check-ins</span><span class="stat-value">{{stats.checkIns}}</span>
+      <span class="stat-sub">{{stats.arrived}} arrived</span>
+    </a>
+    <a class="stat stat-out" href="#departures-title">
+      <span class="stat-label">Today's check-outs</span><span class="stat-value">{{stats.checkOuts}}</span>
+      <span class="stat-sub">{{stats.departed}} checked out</span>
+    </a>
+    <a class="stat stat-pay" href="#pending-title">
+      <span class="stat-label">Pending payments</span><span class="stat-value stat-money">{{formatInr stats.pendingTotal}}</span>
+      <span class="stat-sub">Bookings: {{stats.pendingCount}}</span>
+    </a>
+  </div>
+
+  <div class="section-head">
+    <h2>Arrivals and departures</h2>
+    <form class="date-filter" method="get" action="/">
+      <label class="visually-hidden" for="dashboard-date">Show date</label>
+      <input id="dashboard-date" name="date" type="date" value="{{selectedDate}}">
+      <button type="submit" class="button button-secondary">Show</button>
+      {{#unless isToday}}<a class="button button-secondary" href="/">Back to today</a>{{/unless}}
+    </form>
+  </div>
+
+  <div class="dash-grid">
+    <section class="panel" aria-labelledby="arrivals-title">
+      <h3 id="arrivals-title">Arrivals on {{formatDate selectedDate}} <span class="count">{{arrivals.length}}</span></h3>
+      <ul class="dash-list">
+        {{#each arrivals}}
+          <li class="dash-row">
+            <span class="room-chip">{{roomNumber}}</span>
+            <div class="dash-main">
+              <a href="/bookings/{{id}}">{{guestName}}</a>
+              <small>{{bookingReference}}{{#if outstanding}} · <span class="t-red">Balance {{formatInr outstanding}}</span>{{/if}}</small>
+            </div>
+            {{#if canCheckIn}}
+              <form class="inline-form" method="post" action="/bookings/{{id}}/check-in" aria-label="Check in {{guestName}}">
+                {{> csrf-field token=@root.csrfToken}}
+                <input type="hidden" name="action" value="confirm">
+                <button type="submit" name="intent" value="confirm" class="button button-secondary">Check in</button>
+              </form>
+            {{else}}
+              <span class="status-badge status-{{status}}">{{statusLabel}}</span>
+            {{/if}}
+          </li>
+        {{else}}
+          <li class="dash-empty">No arrivals on this date.</li>
+        {{/each}}
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="departures-title">
+      <h3 id="departures-title">Departures on {{formatDate selectedDate}} <span class="count">{{departures.length}}</span></h3>
+      <ul class="dash-list">
+        {{#each departures}}
+          <li class="dash-row">
+            <span class="room-chip">{{roomNumber}}</span>
+            <div class="dash-main">
+              <a href="/bookings/{{id}}">{{guestName}}</a>
+              <small>{{#if overdue}}<span class="t-red">Overdue since {{formatDate departureDate}}</span>{{else}}{{bookingReference}}{{/if}}{{#if outstanding}} · <span class="t-red">Balance {{formatInr outstanding}}</span>{{/if}}</small>
+            </div>
+            {{#if canCheckOut}}
+              {{#if overdue}}
+                <a class="button button-secondary" href="/bookings/{{id}}">Open booking</a>
+              {{else}}
+                <a class="button button-secondary" href="/bookings/{{id}}/check-out">Check out</a>
+              {{/if}}
+            {{else}}
+              <span class="status-badge status-{{status}}">{{statusLabel}}</span>
+            {{/if}}
+          </li>
+        {{else}}
+          <li class="dash-empty">No departures on this date.</li>
+        {{/each}}
+      </ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="room-status-title">
+    <h3 id="room-status-title">Room status today</h3>
+    <ul class="room-tiles">
+      {{#each rooms}}
+        <li class="room-tile is-{{occupancy.state}}">
+          <strong class="room-tile-number">{{roomNumber}}</strong>
+          <span class="status-badge status-{{occupancy.state}}">{{occupancy.label}}</span>
+          <small>
+            {{#if occupancy.bookingId}}
+              <a href="/bookings/{{occupancy.bookingId}}">{{occupancy.guestName}}</a>
+            {{else}}
+              {{#if occupancy.nextArrivalDate}}Next: {{formatDate occupancy.nextArrivalDate}}{{else}}No upcoming booking{{/if}}
+            {{/if}}
+          </small>
+        </li>
+      {{else}}
+        <li class="dash-empty">No rooms yet.</li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <div class="dash-grid">
+    <section class="panel" aria-labelledby="upcoming-title">
+      <h3 id="upcoming-title">Upcoming bookings, next 7 days <span class="count">{{upcomingCount}}</span></h3>
+      <ul class="dash-list">
+        {{#each upcoming}}
+          <li class="dash-row">
+            <span class="room-chip">{{roomNumber}}</span>
+            <div class="dash-main"><a href="/bookings/{{id}}">{{guestName}}</a><small>Arrives {{formatDate arrivalDate}}</small></div>
+          </li>
+        {{else}}
+          <li class="dash-empty">Nothing booked for the next 7 days.</li>
+        {{/each}}
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="pending-title">
+      <h3 id="pending-title">Pending payments <span class="count">{{stats.pendingCount}}</span></h3>
+      <ul class="dash-list">
+        {{#each pending}}
+          <li class="dash-row">
+            <span class="room-chip">{{roomNumber}}</span>
+            <div class="dash-main"><a href="/bookings/{{id}}">{{guestName}}</a><small class="t-red">{{formatInr outstanding}}</small></div>
+            <a class="button button-secondary" href="/bookings/{{id}}/payments/new" aria-label="Record payment for {{bookingReference}}">Record payment</a>
+          </li>
+        {{else}}
+          <li class="dash-empty">Nothing is outstanding.</li>
+        {{/each}}
+      </ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="recent-title">
+    <h3 id="recent-title">Recent payments <a class="panel-link" href="/payments">View all</a></h3>
+    <ul class="dash-list">
+      {{#each recentPayments}}
+        <li class="dash-row">
+          <div class="dash-main"><a href="/bookings/{{bookingId}}">{{guestName}}</a><small>{{formatDateTime paidAt}} · {{bookingReference}}</small></div>
+          <strong class="t-green">{{formatInr amount}}</strong>
+        </li>
+      {{else}}
+        <li class="dash-empty">No payments recorded yet.</li>
+      {{/each}}
+    </ul>
+  </section>
+{{/with}}

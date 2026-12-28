@@ -397,9 +397,52 @@ export function buildSafeErrorPayload(
     payload.fieldErrors = extractFieldErrors(exception, sensitiveValues).map(
       (item) => ({ field: item.field, message: item.message }),
     );
+    payload.formErrors = extractFormErrors(exception, sensitiveValues);
   }
 
   return payload;
+}
+
+/**
+ * The same validation messages keyed by submitted field name, so the browser
+ * can place each one under its input. Entries without a name apply to the
+ * whole form.
+ */
+export function extractFormErrors(
+  exception: unknown,
+  sensitiveValues: readonly string[] = [],
+): { name?: string; message: string }[] {
+  const response = getExceptionResponse(exception);
+  if (!isRecord(response)) {
+    return [];
+  }
+  const clean = (message: string): string =>
+    redactSensitiveValues(
+      sanitizeText(message, MAX_ERROR_MESSAGE_LENGTH),
+      sensitiveValues,
+    );
+  const errors: { name?: string; message: string }[] = [];
+  const list = response.fieldErrors ?? response.issues;
+  if (Array.isArray(list)) {
+    for (const item of list.slice(0, MAX_ERROR_MESSAGES)) {
+      if (!isRecord(item)) {
+        continue;
+      }
+      const message = firstString(item.message, item.rule);
+      if (message === undefined) {
+        continue;
+      }
+      const name =
+        typeof item.field === "string" && SAFE_FIELD_NAME.test(item.field)
+          ? item.field
+          : undefined;
+      errors.push({ name, message: clean(message) });
+    }
+  }
+  if (errors.length === 0 && typeof response.message === "string") {
+    errors.push({ message: clean(response.message) });
+  }
+  return errors;
 }
 
 export function prefersJson(request: Request): boolean {

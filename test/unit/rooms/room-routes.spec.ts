@@ -135,7 +135,7 @@ describe("Room controller delegation", () => {
     );
     expect(response.redirect).toHaveBeenCalledWith(
       303,
-      "/admin/rooms?notice=room-created",
+      "/rooms?notice=room-created",
     );
   });
 
@@ -184,7 +184,7 @@ describe("Room controller delegation", () => {
     );
     expect(response.redirect).toHaveBeenCalledWith(
       303,
-      "/admin/rooms?notice=room-deactivated",
+      "/rooms?notice=room-deactivated",
     );
   });
 });

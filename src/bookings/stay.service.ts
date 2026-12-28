@@ -195,6 +195,16 @@ export class StayService {
           );
         }
 
+        const occupied = await manager.count(Booking, {
+          where: { roomId: booking.roomId, status: "checked_in" },
+        });
+        if (occupied > 0) {
+          throw new StayTransitionConflictError(
+            "STAY_ROOM_OCCUPIED",
+            "The last guest has not checked out of this room. Check them out first.",
+          );
+        }
+
         const previousStatus = booking.status;
         booking.status = "checked_in";
         booking.checkedInAt = new Date(now.getTime());

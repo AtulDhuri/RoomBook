@@ -1,3 +1,4 @@
+import { nightTax, parseTaxRule } from "../billing/tax";
 import {
   BadRequestException,
   ConflictException,
@@ -880,6 +881,7 @@ export class BookingModificationService {
       previousDepartureDate,
       newDepartureDate,
       addedCount,
+      parseTaxRule(booking.taxRule),
     );
     const addedNights = priced.nights.map((night) =>
       Object.freeze({
@@ -1054,6 +1056,7 @@ export class BookingModificationService {
       newArrivalDate,
       newDepartureDate,
       nightCount,
+      parseTaxRule(booking.taxRule),
     );
     const newNights = priced.nights.map((night) =>
       Object.freeze({
@@ -1311,7 +1314,7 @@ export class BookingModificationService {
 
       if (stayDate < businessDate) {
         retainedNights.push(night);
-        retainedMinor += minor;
+        retainedMinor += nightTax(minor, parseTaxRule(booking.taxRule)).total;
       } else {
         removedNights.push(night);
       }

@@ -105,23 +105,29 @@ describe("authenticated landing route", () => {
         href: HOME_ACTIONS.staff,
       },
       secondaryActions: [
+        { label: "Change password", href: HOME_ACTIONS.password },
+        { label: "Check availability", href: HOME_ACTIONS.availability },
+        { label: "New advance booking", href: HOME_ACTIONS.newBooking },
+        { label: "New walk-in booking", href: HOME_ACTIONS.walkInBooking },
+        { label: "Guests", href: HOME_ACTIONS.guests },
+        { label: "Rooms", href: HOME_ACTIONS.rooms },
         {
-          label: "Change password",
-          href: HOME_ACTIONS.password,
+          label: "Cancellation policies",
+          href: HOME_ACTIONS.cancellationPolicies,
         },
       ],
     });
     expect(model.navigation).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ label: "Home", active: true }),
-        expect.objectContaining({ label: "Staff", href: "/admin/staff" }),
+        expect.objectContaining({ label: "Staff", href: "/staff" }),
         expect.objectContaining({
           label: "Activity log",
-          href: "/admin/audit",
+          href: "/activity-log",
         }),
         expect.objectContaining({
           label: "Rooms",
-          href: "/admin/rooms",
+          href: "/rooms",
         }),
       ]),
     );
@@ -134,7 +140,12 @@ describe("authenticated landing route", () => {
       label: "Change password",
       href: HOME_ACTIONS.password,
     });
-    expect(model.secondaryActions).toEqual([]);
+    expect(model.secondaryActions.map((action) => action.href)).toEqual([
+      HOME_ACTIONS.availability,
+      HOME_ACTIONS.newBooking,
+      HOME_ACTIONS.walkInBooking,
+      HOME_ACTIONS.guests,
+    ]);
     expect(model.navigation).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ label: "Home", active: true }),
@@ -147,32 +158,32 @@ describe("authenticated landing route", () => {
     );
     expect(model.navigation).not.toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ href: "/admin/staff" }),
+        expect.objectContaining({ href: "/staff" }),
       ]),
     );
     expect(model.navigation).not.toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ href: "/admin/audit" }),
+        expect.objectContaining({ href: "/activity-log" }),
       ]),
     );
   });
 
-  it("renders Admin primary and secondary actions without later-phase links", async () => {
+  it("renders Admin primary and secondary actions", async () => {
     const html = await renderHome(
       controllerWith().landing(requestDouble(StaffRole.Admin)),
     );
 
     expect(html.match(/button button-primary/g)).toHaveLength(1);
     expect(html).toContain(
-      'class="button button-primary" href="/admin/staff">Manage staff</a>',
+      'class="button button-primary" href="/staff">Manage staff</a>',
     );
     expect(html).toContain(
       'class="button button-secondary" href="/account/password">Change password</a>',
     );
-    expect(html).toContain('href="/admin/audit"');
-    expect(html).toContain('href="/admin/rooms"');
-    expect(html).not.toContain("/bookings");
-    expect(html).not.toContain("/guests");
+    expect(html).toContain('href="/activity-log"');
+    expect(html).toContain('href="/rooms"');
+    expect(html).toContain('href="/bookings/new"');
+    expect(html).toContain('href="/guests"');
   });
 
   it("renders escaped identity, visible Menu text, current-page state, and logout CSRF", async () => {
@@ -192,6 +203,8 @@ describe("authenticated landing route", () => {
     expect(html.match(/button button-primary/g)).toHaveLength(1);
     expect(html).toContain(">Change password</a>");
     expect(html).not.toContain("Manage staff");
-    expect(html).not.toContain("/admin/staff");
+    expect(html).not.toContain('href="/staff"');
+    expect(html).not.toContain('href="/rooms"');
+    expect(html).not.toContain('href="/activity-log"');
   });
 });

@@ -9,6 +9,7 @@ import {
   Render,
   Req,
   Res,
+  UseInterceptors,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 
@@ -24,6 +25,7 @@ import {
   FieldErrorViewModel,
   NavigationItem,
 } from "../common/views/view-models";
+import { RoomStatusInterceptor } from "../dashboard/dashboard.interceptors";
 import { StaffRole } from "../staff/staff-account.entity";
 import {
   parseCreateRoomDto,
@@ -150,6 +152,7 @@ export class RoomsController {
   @Get()
   @Roles(StaffRole.Admin)
   @Render(ROOM_VIEWS.list)
+  @UseInterceptors(RoomStatusInterceptor)
   async list(
     @Req() request: Request,
     @Query("notice") notice?: unknown,

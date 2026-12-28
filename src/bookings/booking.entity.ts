@@ -210,6 +210,10 @@ export class Booking {
   })
   assessedCancellationCharge!: string | null;
 
+  /** Copy of the tax rule at booking time; `accommodationTotal` includes it. */
+  @Column({ name: "tax_rule", type: "varchar", length: "300", nullable: true })
+  taxRule!: string | null;
+
   @Column({
     name: "booked_at",
     type: "datetime",

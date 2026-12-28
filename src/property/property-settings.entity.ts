@@ -4,7 +4,8 @@ import { Column, Entity, PrimaryColumn } from "typeorm";
  * Singleton property-wide settings row.
  *
  * Phase 2 uses one property, one currency, and one business time zone. The
- * migration seeds the only row with id = 1; no settings route exists.
+ * migration seeds the only row with id = 1. The hotel fields are edited on the
+ * Settings page and printed on bills.
  */
 @Entity({ name: "property_settings", engine: "InnoDB" })
 export class PropertySettings {
@@ -29,6 +30,27 @@ export class PropertySettings {
     default: "Asia/Kolkata",
   })
   businessTimezone!: string;
+
+  @Column({ name: "hotel_name", type: "varchar", length: "120", default: "" })
+  hotelName!: string;
+
+  @Column({ name: "hotel_address", type: "varchar", length: "500", default: "" })
+  hotelAddress!: string;
+
+  @Column({ name: "hotel_phone", type: "varchar", length: "30", default: "" })
+  hotelPhone!: string;
+
+  @Column({ name: "hotel_email", type: "varchar", length: "254", default: "" })
+  hotelEmail!: string;
+
+  @Column({ name: "hotel_tax_id", type: "varchar", length: "30", default: "" })
+  hotelTaxId!: string;
+
+  @Column({ name: "bill_note", type: "varchar", length: "300", default: "" })
+  billNote!: string;
+
+  @Column({ name: "tax_rule", type: "varchar", length: "300", nullable: true })
+  taxRule!: string | null;
 
   @Column({
     name: "updated_at",

@@ -6,13 +6,13 @@
 
   {{> field-error-summary}}
 
-  <form class="form-region" method="post" action="{{formAction}}" aria-labelledby="login-form-title">
+  <form class="form-region" method="post" action="{{#if loginAction}}{{loginAction}}{{else}}{{formAction}}{{/if}}" aria-labelledby="login-form-title">
     <h2 id="login-form-title" class="visually-hidden">Sign in</h2>
     {{> csrf-field token=csrfToken}}
     {{> form-field
       id="loginIdentifier"
       name="loginIdentifier"
-      label="Staff login"
+      label="Login ID"
       value=loginIdentifier
       autocomplete="username"
       required=true
@@ -33,5 +33,5 @@
     </div>
   </form>
 
-  <p class="page-intro"><a href="/login">Choose a different sign in</a></p>
+  {{#unless hiddenLogin}}<p class="page-intro"><a href="/login">Choose a different sign in</a></p>{{/unless}}
 </section>

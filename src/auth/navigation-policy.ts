@@ -40,6 +40,11 @@ export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] =
       permission: PERMISSION_MAP.common,
     }),
     Object.freeze({
+      label: "Payments",
+      href: "/payments",
+      permission: PERMISSION_MAP.common,
+    }),
+    Object.freeze({
       label: "Staff",
       href: "/staff",
       permission: PERMISSION_MAP.admin,
@@ -52,6 +57,11 @@ export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] =
     Object.freeze({
       label: "Cancellation policies",
       href: "/cancellation-policies",
+      permission: PERMISSION_MAP.admin,
+    }),
+    Object.freeze({
+      label: "Settings",
+      href: "/settings",
       permission: PERMISSION_MAP.admin,
     }),
     Object.freeze({

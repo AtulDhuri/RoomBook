@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { CsrfService } from "../auth/csrf.service";
+import { DashboardModule } from "../dashboard/dashboard.module";
 import { HomeController } from "./home.controller";
 
 /**
@@ -12,6 +13,7 @@ import { HomeController } from "./home.controller";
  * shared layout can render the session-bound logout form value.
  */
 @Module({
+  imports: [DashboardModule],
   controllers: [HomeController],
   providers: [CsrfService],
 })

@@ -1,0 +1,68 @@
+<section class="settings-page" aria-labelledby="hotel-title">
+  <header class="page-heading">
+    <h1 id="hotel-title">{{pageTitle}}</h1>
+    <p class="page-intro">Hotel details are printed on every bill. Tax is added to booking totals.</p>
+  </header>
+
+  <form class="form-region" method="post" action="/settings">
+    {{> csrf-field token=csrfToken}}
+    <div class="form-field">
+      <label class="field-label" for="hotelName">Hotel name <span class="required-text">(required)</span></label>
+      <input id="hotelName" name="hotelName" type="text" maxlength="120" required value="{{hotel.hotelName}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="hotelAddress">Address</label>
+      <textarea id="hotelAddress" name="hotelAddress" rows="3" maxlength="500">{{hotel.hotelAddress}}</textarea>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="hotelPhone">Phone number</label>
+      <input id="hotelPhone" name="hotelPhone" type="tel" maxlength="30" value="{{hotel.hotelPhone}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="hotelEmail">Email</label>
+      <input id="hotelEmail" name="hotelEmail" type="email" maxlength="254" value="{{hotel.hotelEmail}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="hotelTaxId">GST number</label>
+      <input id="hotelTaxId" name="hotelTaxId" type="text" maxlength="30" value="{{hotel.hotelTaxId}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="billNote">Message at the bottom of the bill</label>
+      <input id="billNote" name="billNote" type="text" maxlength="300" value="{{hotel.billNote}}" placeholder="Thank you for staying with us.">
+    </div>
+    <h2 class="form-region-title">Tax</h2>
+    <p class="field-help">Applies to new bookings only. Please confirm the rates with your accountant.</p>
+    <div class="form-field">
+      <label class="field-label" for="taxMode">How is tax charged?</label>
+      <select id="taxMode" name="taxMode">
+        <option value="none"{{#if (eq tax.mode "none")}} selected{{/if}}>No tax</option>
+        <option value="added"{{#if (eq tax.mode "added")}} selected{{/if}}>Add tax on top of the room price</option>
+        <option value="included"{{#if (eq tax.mode "included")}} selected{{/if}}>Room price already includes tax</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="taxName">Tax name</label>
+      <input id="taxName" name="taxName" type="text" maxlength="20" value="{{tax.name}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="taxPercent">Tax percent</label>
+      <input id="taxPercent" name="taxPercent" type="text" inputmode="decimal" value="{{tax.percent}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="taxHighAbove">Higher tax for rooms costing more than (rupees per night)</label>
+      <input id="taxHighAbove" name="taxHighAbove" type="text" inputmode="numeric" value="{{tax.highAbove}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="taxHighPercent">Higher tax percent</label>
+      <input id="taxHighPercent" name="taxHighPercent" type="text" inputmode="decimal" value="{{tax.highPercent}}">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="taxFreeUpTo">No tax for rooms costing up to (rupees per night, 0 = none)</label>
+      <input id="taxFreeUpTo" name="taxFreeUpTo" type="text" inputmode="numeric" value="{{tax.freeUpTo}}">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Save</button>
+    </div>
+  </form>
+</section>

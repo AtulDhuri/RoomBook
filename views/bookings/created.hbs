@@ -1,0 +1,41 @@
+<section class="bookings-page" aria-labelledby="bookings-created-title">
+  <header class="page-heading">
+    <h1 id="bookings-created-title">{{pageTitle}}</h1>
+    <p class="page-intro">Each room has its own booking, so payment and cancellation are done room by room.</p>
+  </header>
+
+  <div class="staff-records">
+    <table class="staff-table">
+      <caption class="visually-hidden">Bookings just created</caption>
+      <thead>
+        <tr>
+          <th scope="col">Room</th>
+          <th scope="col">Reference</th>
+          <th scope="col">Guest</th>
+          <th scope="col">Total</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each bookings}}
+          <tr class="staff-record">
+            <td data-label="Room">{{#if room}}{{room.roomNumber}}{{/if}}</td>
+            <td data-label="Reference">{{bookingReference}}</td>
+            <td data-label="Guest">{{#if guest}}{{guest.fullName}}{{/if}}</td>
+            <td data-label="Total">{{formatInr accommodationTotal}}</td>
+            <td data-label="Action" class="staff-record-actions">
+              <a class="button button-secondary" href="/bookings/{{id}}" aria-label="View booking {{bookingReference}}">View</a>
+              <a class="button button-secondary" href="/bookings/{{id}}/payments/new" aria-label="Record payment for {{bookingReference}}">Record payment</a>
+            </td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+
+  <p><strong>Total for all rooms: {{formatInr total}}</strong></p>
+  <div class="page-actions">
+    <a class="button button-primary" href="/bookings/{{bookings.0.id}}/bill">Print one bill for all rooms</a>
+    <a class="button button-secondary" href="/bookings">All bookings</a>
+  </div>
+</section>
