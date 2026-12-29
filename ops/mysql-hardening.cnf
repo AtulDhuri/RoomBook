@@ -1,0 +1,14 @@
+# For a MySQL 8.0 server you administer. Add to my.cnf or my.ini, then restart.
+# A managed database service sets these through its own control panel.
+[mysqld]
+# Same machine as the application. For a separate database server, use its
+# private network address instead, and allow only the application in the
+# firewall. Never 0.0.0.0 or *.
+bind-address=127.0.0.1
+# The application does not use the X Protocol (port 33060).
+mysqlx=OFF
+require_secure_transport=ON
+local_infile=OFF
+# MySQL creates TLS certificates in its data directory on first start. Give the
+# application a copy of ca.pem (DB_SSL_CA). For verify_identity, install a
+# certificate that names the database host.

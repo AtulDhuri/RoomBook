@@ -4,6 +4,7 @@ import "./config/load-env";
 
 import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DataSource } from "typeorm";
 
@@ -17,6 +18,8 @@ import { registerSessionMiddleware } from "./auth/session.middleware";
 import { createHiddenLoginMiddleware, readLoginPaths } from "./auth/hidden-login";
 import { AppModule } from "./app.module";
 import { configureCommonHttp } from "./common/http/common-http.setup";
+import { configureDesktopOnly } from "./common/http/desktop-only";
+import { configureTransportSecurity } from "./common/http/transport-security";
 import { configureHandlebarsViews } from "./common/views/handlebars-view";
 import { ValidatedEnvironment } from "./config/app-config";
 import {
@@ -33,6 +36,8 @@ import {
  * reads these values directly; HTTP startup never requires or exposes them.
  */
 const BOOTSTRAP_ONLY_ENVIRONMENT_SETTINGS = [
+  "DB_MIGRATION_USERNAME",
+  "DB_MIGRATION_PASSWORD",
   "INITIAL_ADMIN_LOGIN",
   "INITIAL_ADMIN_PASSWORD",
   "INITIAL_ADMIN_DISPLAY_NAME",
@@ -79,12 +84,41 @@ async function bootstrap(): Promise<void> {
   // opening the HTTP listener. Only derived key material is passed onward.
   const validated: ValidatedEnvironment = loadValidatedEnvironment();
 
+  const production = validated.config.nodeEnv === "production";
+  // Checked before connecting, so a missing value is reported by name.
+  let loginPaths: ReturnType<typeof readLoginPaths>;
+  try {
+    loginPaths = readLoginPaths(process.env, production);
+  } catch {
+    throw new EnvironmentValidationError([
+      {
+        setting: "ADMIN_LOGIN_PATH, STAFF_LOGIN_PATH",
+        rule: "must be two different private paths of 16 to 81 characters",
+      },
+    ]);
+  }
+
+  const { tlsCertPath, tlsKeyPath } = validated.config.http ?? {};
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.register(validated),
-    { bodyParser: false },
+    {
+      bodyParser: false,
+      ...(tlsCertPath !== undefined && tlsKeyPath !== undefined
+        ? {
+            httpsOptions: {
+              cert: readFileSync(tlsCertPath),
+              key: readFileSync(tlsKeyPath),
+            },
+          }
+        : {}),
+    },
   );
+  // Close the database pool cleanly when a supervisor stops the process.
+  app.enableShutdownHooks();
 
+  configureTransportSecurity(app, validated.config);
   configureCommonHttp(app);
+  configureDesktopOnly(app, validated.config);
 
   configureHandlebarsViews(app, {
     viewsDirectory: join(__dirname, "views"),
@@ -109,8 +143,6 @@ async function bootstrap(): Promise<void> {
     sessionService,
     validated.config,
   );
-  const production = validated.config.nodeEnv === "production";
-  const loginPaths = readLoginPaths(process.env, production);
   if (loginPaths !== null) {
     app.use(
       createHiddenLoginMiddleware(
@@ -123,7 +155,12 @@ async function bootstrap(): Promise<void> {
   registerAdminPathAuthorizationMiddleware(httpAdapter);
   registerLegacyAdminRedirectMiddleware(httpAdapter);
 
-  await app.listen(validated.config.port);
+  const host = validated.config.http?.host;
+  if (host === undefined) {
+    await app.listen(validated.config.port);
+  } else {
+    await app.listen(validated.config.port, host);
+  }
 }
 
 void bootstrap().catch((error: unknown) => {
@@ -138,4 +175,7 @@ void bootstrap().catch((error: unknown) => {
   }
 
   process.exitCode = 1;
+  // An open database pool would otherwise keep a failed process alive, and a
+  // supervisor only restarts a process that has exited.
+  setTimeout(() => process.exit(1), 500).unref();
 });

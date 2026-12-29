@@ -7,12 +7,24 @@ import {
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager } from "typeorm";
 
+import {
+  DEADLOCK_ATTEMPTS,
+  deadlockBackoff,
+  isDeadlockError,
+} from "../database/transaction-retry";
+
 import { Room } from "../rooms/room.entity";
 import { isRoomUuid } from "../rooms/room-validation";
 import { Booking } from "./booking.entity";
 
-/** One retry means at most two complete transaction attempts. */
-export const INVENTORY_LOCK_ATTEMPTS = 2;
+/** Upper bound on complete transaction attempts after deadlocks. */
+export const INVENTORY_LOCK_ATTEMPTS = DEADLOCK_ATTEMPTS;
+
+/**
+ * A lock-wait timeout has already blocked for innodb_lock_wait_timeout, so it
+ * gets one retry only.
+ */
+export const INVENTORY_LOCK_WAIT_ATTEMPTS = 2;
 
 /** HTTP 400 for malformed lock targets. */
 export class InventoryLockValidationError extends BadRequestException {
@@ -146,9 +158,14 @@ function isRetryableLockError(error: unknown): boolean {
  * locked. The caller's operation receives that transactional EntityManager
  * and must use it for every read and write; this coordinator never writes
  * business data itself. A MySQL deadlock or lock-wait timeout retries the
- * whole operation once. A second lock failure returns a safe HTTP 409 and
- * the failed transaction has already rolled back, so no partial mutation can
- * commit. No success is reported before the transaction commits.
+ * whole operation a bounded number of times. A final lock failure returns a
+ * safe HTTP 409 and the failed transaction has already rolled back, so no
+ * partial mutation can commit. No success is reported before the transaction
+ * commits.
+ *
+ * The transaction runs at READ COMMITTED. Writers for one Room are serialized
+ * by its row lock, so gap locks are not needed to prevent double booking, and
+ * under REPEATABLE READ they made bookings of different rooms deadlock.
  */
 @Injectable()
 export class InventoryLockService {
@@ -167,25 +184,33 @@ export class InventoryLockService {
 
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.dataSource.transaction(async (manager) => {
-          for (const roomId of rooms) {
-            await this.lockRoom(manager, roomId);
-          }
+        return await this.dataSource.transaction(
+          "READ COMMITTED",
+          async (manager) => {
+            for (const roomId of rooms) {
+              await this.lockRoom(manager, roomId);
+            }
 
-          if (booking !== null) {
-            await this.lockBooking(manager, booking);
-          }
+            if (booking !== null) {
+              await this.lockBooking(manager, booking);
+            }
 
-          return operation(manager);
-        });
+            return operation(manager);
+          },
+        );
       } catch (error) {
         if (!isRetryableLockError(error)) {
           throw error;
         }
 
-        if (attempt >= INVENTORY_LOCK_ATTEMPTS) {
+        const limit = isDeadlockError(error)
+          ? INVENTORY_LOCK_ATTEMPTS
+          : INVENTORY_LOCK_WAIT_ATTEMPTS;
+        if (attempt >= limit) {
           throw new InventoryLockConflictError();
         }
+
+        await deadlockBackoff(attempt);
       }
     }
   }

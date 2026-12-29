@@ -11,6 +11,7 @@
 
 <div class="form-field">
   <label class="field-label" for="guestPhone">Mobile number</label>
-  <p class="field-help" id="guestPhone-help">Needed only for a new guest.</p>
-  <input id="guestPhone" name="guestPhone" type="tel" maxlength="30" autocomplete="off" aria-describedby="guestPhone-help">
+  <p class="field-help" id="guestPhone-help">Filled in for a saved guest. Enter it for a new guest.</p>
+  <input id="guestPhone" name="guestPhone" type="tel" maxlength="20" pattern="\s*\+?(?:[ \-]*\d){10,12}[ \-]*\s*" autocomplete="off" aria-describedby="guestPhone-help">
 </div>
+<script src="/assets/js/guest-picker.js" defer></script>

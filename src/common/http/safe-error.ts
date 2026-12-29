@@ -350,6 +350,18 @@ export function buildErrorPageModel(
     errorMessage: copy.message,
   };
 
+  if (statusCode === 403) {
+    // Both refusals need a way forward; the status itself is unchanged.
+    const session = request as Request & {
+      session?: { mode?: string } | null;
+      sessionState?: { status?: string };
+    };
+    if (session.session?.mode === "restricted") {
+      model.passwordChangeRequired = true;
+    } else if (session.sessionState?.status === "invalid") {
+      model.sessionExpired = true;
+    }
+  }
   if (statusCode !== 400 && statusCode !== 409 && statusCode !== 422) {
     return model;
   }
@@ -386,6 +398,11 @@ export function buildSafeErrorPayload(
     error: copy.title,
     message: copy.message,
   };
+
+  const detail = getExceptionResponse(exception);
+  if (statusCode === 403 && isRecord(detail) && detail.code === "PAGE_EXPIRED") {
+    payload.code = detail.code;
+  }
 
   if (statusCode === 400 || statusCode === 409 || statusCode === 422) {
     const responseFormState = getResponseFormState(exception);

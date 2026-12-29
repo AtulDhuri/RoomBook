@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   Body,
   Controller,
@@ -34,6 +36,7 @@ import {
   PaymentBalanceProjection,
   PaymentNoBalanceError,
   PaymentService,
+  PossibleDuplicatePaymentError,
 } from "./payment.service";
 
 /**
@@ -50,6 +53,7 @@ export const BOOKING_BASE_PATH = `/${PAYMENT_BOOKING_ROUTE}`;
 
 export const PAYMENT_VIEWS = Object.freeze({
   new: "payments/new",
+  duplicate: "payments/duplicate",
 } as const);
 
 const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> =
@@ -81,6 +85,8 @@ export interface RecordPaymentPageModel extends PaymentLayoutModel {
   readonly booking: BookingWithDetails;
   readonly balance: PaymentBalanceProjection;
   readonly methodOptions: typeof PAYMENT_METHOD_OPTIONS;
+  /** One-time key that makes a repeated submission harmless. */
+  readonly submissionKey: string;
   readonly form: {
     readonly amount: string;
     readonly method: string;
@@ -122,6 +128,7 @@ export class PaymentsController {
       booking,
       balance,
       methodOptions: PAYMENT_METHOD_OPTIONS,
+      submissionKey: randomUUID(),
       form: {
         amount: "",
         method: "",
@@ -141,17 +148,41 @@ export class PaymentsController {
   ): Promise<void> {
     const bookingId = parsePaymentBookingId(rawId);
     const dto = parseRecordPaymentDto(body);
-    const payment = await this.payments.recordPayment(
-      bookingId,
-      {
-        amount: dto.amount,
-        method: dto.method,
-        externalReference: dto.externalReference,
-      },
-      this.actorContext(request),
-    );
+    try {
+      const payment = await this.payments.recordPayment(
+        bookingId,
+        {
+          amount: dto.amount,
+          method: dto.method,
+          externalReference: dto.externalReference,
+          submissionKey: dto.submissionKey,
+          confirmDuplicate: dto.confirmDuplicate,
+        },
+        this.actorContext(request),
+      );
 
-    response.redirect(303, `${BOOKING_BASE_PATH}/${payment.bookingId}`);
+      response.redirect(303, `${BOOKING_BASE_PATH}/${payment.bookingId}`);
+    } catch (error) {
+      if (!(error instanceof PossibleDuplicatePaymentError)) {
+        throw error;
+      }
+      // Nothing was saved. Ask before recording the second payment.
+      const booking = await this.bookings.getBooking(bookingId);
+      response.status(200).render(PAYMENT_VIEWS.duplicate, {
+        ...this.layoutModel(
+          request,
+          `${BOOKING_BASE_PATH}/${booking.id}/payments/new`,
+        ),
+        pageTitle: "Possible Duplicate Payment",
+        formAction: `${BOOKING_BASE_PATH}/${booking.id}/payments`,
+        booking,
+        earlier: {
+          ...error.earlier,
+          methodLabel: PAYMENT_METHOD_LABELS[error.earlier.method],
+        },
+        form: dto,
+      });
+    }
   }
 
   /** Payment recording requires an actor from the resolved session. */

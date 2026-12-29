@@ -48,6 +48,10 @@ export interface ErrorPageViewModel {
   fieldErrors?: FieldErrorViewModel[];
   /** Escaped, non-password form values preserved after a failed submission. */
   safeValues?: SafeValueViewModel[];
+  /** A restricted session was refused: offer password change and sign-out. */
+  passwordChangeRequired?: boolean;
+  /** The presented session is no longer valid: offer sign-in. */
+  sessionExpired?: boolean;
 }
 
 export interface FieldErrorViewModel {

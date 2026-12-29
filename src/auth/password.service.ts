@@ -6,8 +6,11 @@ import {
   verify as argon2Verify,
 } from "argon2";
 
-/** Minimum accepted password length, counted in Unicode code points. */
-export const PASSWORD_MIN_CODE_POINTS = 6;
+/**
+ * Minimum length of a new password, counted in Unicode code points. Passwords
+ * set before this rule still sign in; the rule applies when one is chosen.
+ */
+export const PASSWORD_MIN_CODE_POINTS = 8;
 
 /** Maximum accepted password length, counted in Unicode code points. */
 export const PASSWORD_MAX_CODE_POINTS = 128;
@@ -54,13 +57,50 @@ const PASSWORD_REHASH_OPTIONS = Object.freeze({
 export const DUMMY_PASSWORD_HASH =
   "$argon2id$v=19$m=19456,t=2,p=1$GEvog+4OW1C3kWDhxFPVdA$Xw58Ovn8sUxnQsyTRiwDfb3BOvXktg0U3xSMqPraunU";
 
+/** Words that stay guessable with digits or symbols added around them. */
+const COMMON_WORDS = new Set([
+  "abc", "abcd", "abcde", "abcdef", "admin", "administrator", "booking", "changeme", "football",
+  "guest", "hello", "hotel", "iloveyou", "india", "letmein", "login", "monkey", "passw0rd",
+  "password", "qwerty", "qwertyui", "qwertyuiop", "reception", "room", "secret", "staff",
+  "sunshine", "test", "user", "welcome",
+]);
+/** Common passwords that are not covered by the rules below. */
+const COMMON_PASSWORDS = new Set([
+  "1q2w3e4r", "1q2w3e4r5t", "1qaz2wsx", "a1b2c3d4", "asdfghjkl", "p@ssw0rd", "p@ssword",
+  "passw0rd123", "qazwsxedc", "zaq12wsx",
+]);
+
+/**
+ * True for passwords that are among the first an attacker tries: listed ones,
+ * a common word with digits or symbols around it, very few distinct
+ * characters, or a straight run such as 12345678.
+ */
+export function isCommonPassword(value: string): boolean {
+  const lower = value.toLowerCase();
+  const word = lower.replace(/^[^a-z]+|[^a-z]+$/g, "");
+
+  return (
+    COMMON_PASSWORDS.has(lower) ||
+    COMMON_WORDS.has(word) ||
+    new Set(lower).size < 4 ||
+    "01234567890123456789".includes(lower) ||
+    "98765432109876543210".includes(lower) ||
+    "abcdefghijklmnopqrstuvwxyz".includes(lower)
+  );
+}
+
+/** The rule for a password being set: long enough and not a common one. */
+export function isNewPasswordAllowed(value: string): boolean {
+  return isPasswordLengthValid(value) && !isCommonPassword(value);
+}
+
 /** Safe password-policy failure. The message contains no submitted value. */
 export class PasswordPolicyError extends Error {
   readonly code = "PASSWORD_LENGTH_OUT_OF_RANGE";
 
   constructor() {
     super(
-      `Password must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters.`,
+      `Password must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters and must not be a common password.`,
     );
     this.name = "PasswordPolicyError";
   }
@@ -93,11 +133,11 @@ export function isPasswordLengthValid(value: string): boolean {
 }
 
 /**
- * Throws a secret-free PasswordPolicyError when the password is not a string
- * or its code-point length is outside 6 through 128 inclusive.
+ * Throws a secret-free PasswordPolicyError when the password is not a string,
+ * its length is outside the limits, or it is a common password.
  */
 export function assertPasswordPolicy(plaintext: string): void {
-  if (typeof plaintext !== "string" || !isPasswordLengthValid(plaintext)) {
+  if (typeof plaintext !== "string" || !isNewPasswordAllowed(plaintext)) {
     throw new PasswordPolicyError();
   }
 }

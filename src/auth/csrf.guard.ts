@@ -60,6 +60,8 @@ export class CsrfRejectedException extends ForbiddenException {
       statusCode: 403,
       error: "Forbidden",
       message: CSRF_REJECTION_MESSAGE,
+      // Lets the browser refresh an out-of-date page by itself.
+      code: "PAGE_EXPIRED",
     });
     this.name = "CsrfRejectedException";
   }

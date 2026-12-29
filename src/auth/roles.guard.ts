@@ -12,10 +12,9 @@ import {
   isProtectedPageRead,
 } from "./authentication.guard";
 import { evaluatePermission } from "./permissions";
-import {
-  getRequestSession,
-  redirectToLogin,
-} from "./session.middleware";
+import { getRequestSession } from "./session.middleware";
+import { refuseSignedOut } from "./session-return";
+import { prefersJson } from "../common/http/safe-error";
 
 /**
  * Global role-authorization boundary.
@@ -53,9 +52,9 @@ export class RolesGuard implements CanActivate {
 
     if (
       decision === "unauthenticated" &&
-      isProtectedPageRead(request)
+      (isProtectedPageRead(request) || prefersJson(request))
     ) {
-      redirectToLogin(response);
+      refuseSignedOut(request, response);
       return false;
     }
 

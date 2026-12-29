@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import {
   DataSource,
   DataSourceOptions,
@@ -38,6 +40,7 @@ import { Phase2Payments1798267582682 } from "./migrations/Phase2Payments17982675
 import { Phase2FoodOrderNotes1798267582683 } from "./migrations/Phase2FoodOrderNotes1798267582683";
 import { HotelDetails1798267582684 } from "./migrations/HotelDetails1798267582684";
 import { RoomTax1798267582685 } from "./migrations/RoomTax1798267582685";
+import { PaymentSubmissionKey1798267582686 } from "./migrations/PaymentSubmissionKey1798267582686";
 
 /**
  * Shared MySQL defaults for the data source and for the explicit Phase 1
@@ -73,6 +76,7 @@ export const registeredMigrations: MigrationClass[] = [
   Phase2FoodOrderNotes1798267582683,
   HotelDetails1798267582684,
   RoomTax1798267582685,
+  PaymentSubmissionKey1798267582686,
 ];
 
 /**
@@ -101,6 +105,33 @@ export const registeredEntities: Array<Function | EntitySchema> = [
 ];
 
 /**
+ * TLS settings for the MySQL connection. TLS also lets the driver complete
+ * caching_sha2_password authentication after the server restarts.
+ */
+function sslOptions(database: AppConfig["database"]) {
+  const mode = database.sslMode ?? "disabled";
+
+  if (mode === "disabled") {
+    return undefined;
+  }
+  if (mode === "required") {
+    return { rejectUnauthorized: false };
+  }
+
+  const ca =
+    database.sslCaCert ??
+    (database.sslCaPath === undefined
+      ? undefined
+      : readFileSync(database.sslCaPath, "utf8"));
+
+  return {
+    ...(ca === undefined ? {} : { ca }),
+    rejectUnauthorized: true,
+    verifyIdentity: mode === "verify_identity",
+  };
+}
+
+/**
  * Builds the one TypeORM configuration shared by HTTP, the migration CLI,
  * and the bootstrap CLI.
  *
@@ -117,6 +148,7 @@ export function createDataSourceOptions(config: AppConfig): DataSourceOptions {
     username: config.database.username,
     password: config.database.password,
     database: config.database.database,
+    ssl: sslOptions(config.database),
     charset: DATABASE_CHARSET,
     timezone: DATABASE_TIMEZONE,
     synchronize: false,
@@ -144,9 +176,13 @@ export function createDataSource(config: AppConfig): DataSource {
  * and HTTP startup must report only a fixed operator-safe diagnostic.
  */
 export class DatabaseConnectionError extends Error {
-  constructor() {
+  /** `code` is the driver's error code, such as a TLS or access failure. */
+  constructor(code?: unknown) {
     super(
-      "Database connection failed. Verify MySQL availability and the configured DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, and DB_PASSWORD settings.",
+      "Database connection failed. Verify MySQL availability and the configured DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, and DB_PASSWORD settings." +
+        (typeof code === "string" && /^[A-Z0-9_]+$/.test(code)
+          ? ` Error code: ${code}`
+          : ""),
     );
     this.name = "DatabaseConnectionError";
   }
@@ -167,9 +203,10 @@ export async function initializeDataSource(
     }
 
     return dataSource;
-  } catch {
+  } catch (error) {
     // Do not retain or attach the driver error: it may include credentials.
-    throw new DatabaseConnectionError();
+    // Only its fixed code is reported, which tells TLS and login faults apart.
+    throw new DatabaseConnectionError((error as { code?: unknown })?.code);
   }
 }
 

@@ -7,11 +7,15 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
-import { DataSource, EntityManager, Repository } from "typeorm";
+import { DataSource, EntityManager, In, Repository } from "typeorm";
 
 import { AuditAction, AuditService } from "../audit/audit.service";
 import { AuditOutcome } from "../audit/audit-event.entity";
 import { canonicalizeSourceIp } from "../auth/login-rate-limit.service";
+import {
+  Booking,
+  INVENTORY_OCCUPYING_BOOKING_STATUSES,
+} from "../bookings/booking.entity";
 import { Room } from "./room.entity";
 import {
   ROOM_CAPACITY_MAX,
@@ -100,7 +104,7 @@ export class DuplicateRoomNumberError extends ConflictException {
   }
 }
 
-/** HTTP 409 future booking conflict, isolated for later booking integration. */
+/** HTTP 409 when a confirmed or checked-in booking still uses the room. */
 export class RoomDeactivationConflictError extends ConflictException {
   readonly code = "ROOM_DEACTIVATION_CONFLICT";
   readonly bookingReference: string | null;
@@ -109,12 +113,28 @@ export class RoomDeactivationConflictError extends ConflictException {
     super({
       statusCode: 409,
       code: "ROOM_DEACTIVATION_CONFLICT",
-      message:
-        "This room has a booking that departs after today. Resolve that booking before deactivating the room.",
+      message: `This room has a confirmed or checked-in booking${
+        bookingReference !== null ? ` (${bookingReference})` : ""
+      }. Check out, cancel or move that booking before deactivating the room.`,
       ...(bookingReference !== null ? { bookingReference } : {}),
     });
     this.name = "RoomDeactivationConflictError";
     this.bookingReference = bookingReference;
+  }
+}
+
+/** HTTP 409 when a booking has more people than the requested capacity. */
+export class RoomCapacityConflictError extends ConflictException {
+  readonly code = "ROOM_CAPACITY_CONFLICT";
+
+  constructor(bookingReference: string, occupants: number) {
+    super({
+      statusCode: 409,
+      code: "ROOM_CAPACITY_CONFLICT",
+      message: `Booking ${bookingReference} has ${occupants} people in this room. The capacity cannot be lower than that.`,
+      bookingReference,
+    });
+    this.name = "RoomCapacityConflictError";
   }
 }
 
@@ -422,10 +442,9 @@ async function lockRoomForUpdate(
 /**
  * Transactional Administrator Room management.
  *
- * Every mutation and its audit event commit or roll back together. No
- * booking table exists in this increment; the two occupancy checks are
- * deliberately isolated no-ops so the later Booking integration has one
- * place to add its rules without changing the Room route contract.
+ * Every mutation and its audit event commit or roll back together. The Room
+ * row is locked first, and every booking writer takes the same lock, so the
+ * occupancy checks cannot race a new or changed booking.
  */
 @Injectable()
 export class RoomService {
@@ -708,37 +727,43 @@ export class RoomService {
   }
 
   /**
-   * Isolated deactivation occupancy check.
-   *
-   * No bookings table exists in this increment, so deactivation is
-   * permitted. Future booking integration must run the inventory-occupying
-   * Booking query here and throw RoomDeactivationConflictError with the
-   * conflicting Booking_Reference before any mutation.
+   * Rejects deactivation while any booking still occupies the room, including
+   * an overstayed one. The read takes no lock: the caller holds the Room lock.
    */
   private async assertDeactivationAllowed(
     manager: EntityManager,
     roomId: string,
   ): Promise<void> {
-    void manager;
-    void roomId;
+    const booking = await manager.findOne(Booking, {
+      where: { roomId, status: In([...INVENTORY_OCCUPYING_BOOKING_STATUSES]) },
+      order: { arrivalDate: "ASC", id: "ASC" },
+    });
+
+    if (booking !== null) {
+      throw new RoomDeactivationConflictError(booking.bookingReference);
+    }
   }
 
-  /**
-   * Isolated capacity occupancy check.
-   *
-   * No bookings table exists in this increment, so every capacity in the
-   * validated 1-20 range is permitted. Future booking integration must
-   * compare the requested capacity with occupants of confirmed/checked-in
-   * Bookings here and reject a reduction with HTTP 409.
-   */
+  /** Rejects a capacity below the people in any occupying booking. */
   private async assertCapacitySupportsOccupants(
     manager: EntityManager,
     roomId: string,
     nextCapacity: number,
   ): Promise<void> {
-    void manager;
-    void roomId;
-    void nextCapacity;
+    const bookings = await manager.find(Booking, {
+      where: { roomId, status: In([...INVENTORY_OCCUPYING_BOOKING_STATUSES]) },
+      order: { arrivalDate: "ASC", id: "ASC" },
+    });
+    const tooLarge = bookings.find(
+      (booking) => booking.adultCount + booking.childCount > nextCapacity,
+    );
+
+    if (tooLarge !== undefined) {
+      throw new RoomCapacityConflictError(
+        tooLarge.bookingReference,
+        tooLarge.adultCount + tooLarge.childCount,
+      );
+    }
   }
 
   /** Convenience aliases matching design/service naming variants. */

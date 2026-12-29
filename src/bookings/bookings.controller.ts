@@ -34,7 +34,11 @@ import {
   parseCreateAdvanceBookingDto,
   parseCreateWalkInBookingDto,
 } from "./booking.dto";
-import { InlineGuestInterceptor } from "./inline-guest.interceptor";
+import { PropertySettingsService } from "../property/property-settings.service";
+import {
+  InlineGuestInterceptor,
+  InlineGuestRequest,
+} from "./inline-guest.interceptor";
 import {
   BookingFormOptions,
   BookingQueryService,
@@ -178,6 +182,8 @@ export interface WalkInBookingPageModel extends BookingLayoutModel {
 }
 
 export interface BookingDetailPageModel extends BookingLayoutModel {
+  /** A no-show can be recorded from the arrival date onwards. */
+  readonly canMarkNoShow: boolean;
   /** Tax included in the total, if the booking has any. */
   readonly tax: { readonly name: string; readonly amount: string } | null;
   readonly pageTitle: string;
@@ -191,6 +197,8 @@ export interface BookingDetailPageModel extends BookingLayoutModel {
 }
 
 export interface CheckOutPageModel extends BookingLayoutModel {
+  /** The departure date has passed, so the stay must be extended first. */
+  readonly overdue: boolean;
   readonly pageTitle: string;
   readonly formAction: string;
   readonly booking: BookingWithDetails;
@@ -334,6 +342,7 @@ export class BookingsController {
     private readonly foodNoteService: FoodNoteService,
     private readonly cancellation: CancellationService,
     private readonly modifications: BookingModificationService,
+    private readonly settings: PropertySettingsService,
   ) {}
 
   @Get()
@@ -484,6 +493,7 @@ export class BookingsController {
       },
       this.actorContext(request),
       false,
+      (request as InlineGuestRequest).createInlineGuest,
     );
     this.redirectToCreated(response, bookings);
   }
@@ -538,6 +548,7 @@ export class BookingsController {
       },
       this.actorContext(request),
       true,
+      (request as InlineGuestRequest).createInlineGuest,
     );
     this.redirectToCreated(response, bookings);
   }
@@ -559,6 +570,9 @@ export class BookingsController {
       ...this.layoutModel(request, `${BOOKING_BASE_PATH}/${booking.id}`),
       pageTitle: "Booking details",
       booking,
+      canMarkNoShow:
+        booking.status === "confirmed" &&
+        (await this.settings.getBusinessDate()) >= String(booking.arrivalDate),
       tax: includedTax(booking),
       balance,
       payments: paymentHistory,
@@ -602,6 +616,9 @@ export class BookingsController {
       pageTitle: "Check out",
       formAction: `${BOOKING_BASE_PATH}/${booking.id}/check-out`,
       booking,
+      overdue:
+        booking.status === "checked_in" &&
+        (await this.settings.getBusinessDate()) > String(booking.departureDate),
     };
   }
 

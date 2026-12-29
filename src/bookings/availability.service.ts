@@ -223,7 +223,7 @@ export class AvailabilityService {
   ): Promise<Booking[]> {
     const id = requireUuid(roomId, "roomId");
     validateStayInterval(arrivalDate, departureDate);
-    const businessDate = await this.settings.getBusinessDate();
+    const businessDate = await this.settings.getBusinessDate(options.manager);
 
     const query = (options.manager ?? this.dataSource.manager)
       .createQueryBuilder(Booking, "booking")
@@ -273,7 +273,7 @@ export class AvailabilityService {
         ? undefined
         : requireUuid(options.excludeBookingId, "excludeBookingId");
 
-    const businessDate = await this.settings.getBusinessDate();
+    const businessDate = await this.settings.getBusinessDate(options.manager);
 
     const findConflicts = async (
       manager: EntityManager,

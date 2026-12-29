@@ -93,7 +93,7 @@ export class BookingReferenceService {
 
   /** Generates a reference that is not currently present in `bookings`. */
   async generate(manager?: EntityManager): Promise<string> {
-    const datePart = await this.businessDatePart();
+    const datePart = await this.businessDatePart(manager);
 
     for (
       let attempt = 0;
@@ -124,8 +124,9 @@ export class BookingReferenceService {
    */
   async withUniqueReference<T>(
     operation: (reference: string) => Promise<T>,
+    manager?: EntityManager,
   ): Promise<T> {
-    const datePart = await this.businessDatePart();
+    const datePart = await this.businessDatePart(manager);
 
     for (
       let attempt = 0;
@@ -144,8 +145,8 @@ export class BookingReferenceService {
     throw new BookingReferenceUnavailableError();
   }
 
-  private async businessDatePart(): Promise<string> {
-    const businessDate = await this.propertySettings.getBusinessDate();
+  private async businessDatePart(manager?: EntityManager): Promise<string> {
+    const businessDate = await this.propertySettings.getBusinessDate(manager);
 
     if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(businessDate)) {
       throw new BookingReferenceUnavailableError();

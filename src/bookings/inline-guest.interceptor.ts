@@ -6,13 +6,13 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { from, mergeMap, Observable } from "rxjs";
+import type { EntityManager } from "typeorm";
 import { getRequestSession } from "../auth/session.middleware";
 import { getRequestId } from "../common/http/request-id";
 import type { Guest } from "../guests/guest.entity";
 import {
-  GUEST_PHONE_MAX_CHARACTERS,
   isGuestFullNameValid,
-  isGuestOptionalTextValid,
+  isGuestPhoneValid,
 } from "../guests/guest-validation";
 import { GuestService } from "../guests/guest.service";
 import {
@@ -24,8 +24,15 @@ import { BookingQueryService } from "./booking-query.service";
 
 /** Separates name and mobile number in a suggestion from the guest list. */
 const SUGGESTION_SEPARATOR = " \u00b7 ";
-/** Stands in for the guest while the rest of the form is validated. */
+/** Stands in for a guest who does not exist yet. */
 const PLACEHOLDER_GUEST_ID = "00000000-0000-4000-8000-000000000000";
+
+/** Saves the typed guest inside the booking transaction; returns the id. */
+export type CreateInlineGuest = (manager: EntityManager) => Promise<string>;
+
+export type InlineGuestRequest = Request & {
+  createInlineGuest?: CreateInlineGuest;
+};
 
 function invalid(field: string, rule: string): BookingRequestValidationError {
   return new BookingRequestValidationError([{ field, rule }]);
@@ -44,8 +51,9 @@ function phoneKey(value: string | null | undefined): string {
 
 /**
  * Lets the booking forms take a typed guest name and mobile number. It turns
- * them into the `guestId` the booking handlers expect, saving a new guest only
- * when no active guest matches. Guards, including CSRF, run before this.
+ * them into the `guestId` the booking handlers expect. When no active guest
+ * matches, it saves nothing here: it hands the handler a step that creates the
+ * guest in the booking transaction. Guards, including CSRF, run before this.
  */
 @Injectable()
 export class InlineGuestInterceptor implements NestInterceptor {
@@ -75,8 +83,8 @@ export class InlineGuestInterceptor implements NestInterceptor {
     if (!isGuestFullNameValid(fullName)) {
       throw invalid("guestName", "Enter the guest's name.");
     }
-    if (!isGuestOptionalTextValid(phone, GUEST_PHONE_MAX_CHARACTERS)) {
-      throw invalid("guestPhone", "Enter a shorter mobile number.");
+    if (!isGuestPhoneValid(phone)) {
+      throw invalid("guestPhone", "Enter a mobile number with 10 to 12 digits.");
     }
 
     // Reject other mistakes first, so they never leave a new guest behind.
@@ -85,15 +93,19 @@ export class InlineGuestInterceptor implements NestInterceptor {
       : parseCreateAdvanceBookingDto;
     parse({ ...fields, guestId: PLACEHOLDER_GUEST_ID });
 
-    const guestId = await this.findOrCreate(fullName, phone, request);
-    request.body = { ...fields, guestId };
+    const existingId = await this.findExisting(fullName, phone);
+    if (existingId === null) {
+      (request as InlineGuestRequest).createInlineGuest = (manager) =>
+        this.create(fullName, phone, request, manager);
+    }
+    request.body = { ...fields, guestId: existingId ?? PLACEHOLDER_GUEST_ID };
   }
 
-  private async findOrCreate(
+  /** Returns the matching guest, or null when a new one is needed. */
+  private async findExisting(
     fullName: string,
     phone: string,
-    request: Request,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const named = (await this.queries.getActiveGuests()).filter(
       (guest: Guest) => sameName(guest.fullName, fullName),
     );
@@ -113,6 +125,15 @@ export class InlineGuestInterceptor implements NestInterceptor {
       );
     }
 
+    return null;
+  }
+
+  private async create(
+    fullName: string,
+    phone: string,
+    request: Request,
+    manager: EntityManager,
+  ): Promise<string> {
     const created = await this.guests.createGuest(
       { fullName, phone },
       {
@@ -122,6 +143,7 @@ export class InlineGuestInterceptor implements NestInterceptor {
         sourceIp: request.ip ?? request.socket?.remoteAddress ?? "unknown",
         requestId: getRequestId(request),
       },
+      manager,
     );
     return created.id;
   }

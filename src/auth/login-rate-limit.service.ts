@@ -6,6 +6,11 @@ import { DataSource, EntityManager } from "typeorm";
 
 import { AppConfig } from "../config/app-config";
 import { APP_CONFIG } from "../config/config.tokens";
+import {
+  DEADLOCK_ATTEMPTS,
+  deadlockBackoff,
+  isDeadlockError,
+} from "../database/transaction-retry";
 import { LoginRateLimitScope } from "./login-rate-limit-bucket.entity";
 
 /** Default pair failures allowed within the rate-limit window. */
@@ -20,7 +25,6 @@ export const DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 900;
 const MILLISECONDS_PER_SECOND = 1000;
 const MAX_NORMALIZED_LOGIN_LENGTH = 254;
 const MAX_SOURCE_IP_LENGTH = 45;
-const MAX_DEADLOCK_ATTEMPTS = 3;
 
 /** Canonical identity key for one login/IP throttling decision. */
 export interface LoginAttemptKey {
@@ -265,21 +269,11 @@ function blockedDecision(
   };
 }
 
-function isDeadlock(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-
-  const candidate = error as { code?: unknown; errno?: unknown };
-
-  return candidate.code === "ER_LOCK_DEADLOCK" || candidate.errno === 1213;
-}
-
 /**
  * MySQL-backed persistent login throttling.
  *
- * Pair and IP bucket rows are ensured and locked in a fixed order
- * (account_ip, then ip) inside one transaction. Those rows are stable lock
+ * Pair and IP bucket rows are locked, and created when missing, in a fixed
+ * order (account_ip, then ip) inside one READ COMMITTED transaction. Those rows are stable lock
  * targets, so concurrent failures for a pair or source IP are serialized and
  * cannot overshoot the configured thresholds. Attempt rows provide the
  * sliding-window counts and are pruned opportunistically during login
@@ -439,28 +433,17 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
 
       // Fixed acquisition order: pair first, then IP. Every operation uses
       // this order, which prevents pair/IP lock-order deadlocks.
-      await this.ensureBucket(
+      const pairBucket = await this.lockOrCreateBucket(
         manager,
         LoginRateLimitScope.AccountIp,
         pairHash,
         bucketTimestamp,
       );
-      await this.ensureBucket(
+      const ipBucket = await this.lockOrCreateBucket(
         manager,
         LoginRateLimitScope.Ip,
         ipHash,
         bucketTimestamp,
-      );
-
-      const pairBucket = await this.lockBucket(
-        manager,
-        LoginRateLimitScope.AccountIp,
-        pairHash,
-      );
-      const ipBucket = await this.lockBucket(
-        manager,
-        LoginRateLimitScope.Ip,
-        ipHash,
       );
 
       // Read the clock after lock waits so block durations are measured from
@@ -484,48 +467,73 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
   ): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.dataSource.transaction(work);
+        // READ COMMITTED avoids gap locks. Threshold checks stay exact because
+        // the bucket row locks serialize every attempt for a pair or address,
+        // and each statement then reads the latest committed attempts.
+        return await this.dataSource.transaction("READ COMMITTED", work);
       } catch (error) {
-        if (attempt >= MAX_DEADLOCK_ATTEMPTS || !isDeadlock(error)) {
+        if (attempt >= DEADLOCK_ATTEMPTS || !isDeadlockError(error)) {
           throw error;
         }
 
-        // The conflicting transaction has rolled back by the time InnoDB
-        // reports a deadlock, so an immediate retry can proceed.
-        await Promise.resolve();
+        await deadlockBackoff(attempt);
       }
     }
   }
 
-  private async ensureBucket(
+  /**
+   * Locks an existing bucket, creating it only when it is missing. Inserting a
+   * row that already exists still locks the end of the primary key, which made
+   * concurrent sign-ins deadlock. The upsert covers two requests creating the
+   * same bucket and takes an exclusive lock, so there is no lock upgrade.
+   */
+  private async lockOrCreateBucket(
     manager: EntityManager,
     scope: LoginRateLimitScope,
     scopeKeyHash: Buffer,
     now: Date,
-  ): Promise<void> {
+  ): Promise<LockedBucket> {
+    const existing = await this.lockBucket(manager, scope, scopeKeyHash);
+
+    if (existing !== null) {
+      return existing;
+    }
+
     await manager.query(
-      `INSERT IGNORE INTO login_rate_limit_buckets
+      `INSERT INTO login_rate_limit_buckets
          (scope, scope_key_hash, blocked_until, updated_at)
-       VALUES (?, ?, NULL, ?)`,
+       VALUES (?, ?, NULL, ?)
+       ON DUPLICATE KEY UPDATE id = id`,
       [scope, scopeKeyHash, now],
     );
+
+    const created = await this.lockBucket(manager, scope, scopeKeyHash);
+
+    if (created === null) {
+      throw new Error("Login rate-limit bucket lock target is unavailable.");
+    }
+
+    return created;
   }
 
   private async lockBucket(
     manager: EntityManager,
     scope: LoginRateLimitScope,
     scopeKeyHash: Buffer,
-  ): Promise<LockedBucket> {
+  ): Promise<LockedBucket | null> {
+    // The index is forced so that a small table is never scanned, which would
+    // wait on other callers' bucket rows.
     const rows = (await manager.query(
       `SELECT id, blocked_until
        FROM login_rate_limit_buckets
+         FORCE INDEX (UQ_login_rate_limit_buckets_scope_scope_key_hash)
        WHERE scope = ? AND scope_key_hash = ?
        FOR UPDATE`,
       [scope, scopeKeyHash],
     )) as Array<{ id: string | number; blocked_until: unknown }>;
 
-    if (rows.length !== 1) {
-      throw new Error("Login rate-limit bucket lock target is unavailable.");
+    if (rows.length === 0) {
+      return null;
     }
 
     return {

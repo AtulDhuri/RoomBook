@@ -19,10 +19,8 @@ import {
   sendSafeErrorJson,
 } from "../common/http/safe-error-renderer";
 import { StaffRole } from "../staff/staff-account.entity";
-import {
-  getRequestSession,
-  redirectToLogin,
-} from "./session.middleware";
+import { getRequestSession } from "./session.middleware";
+import { refuseSignedOut } from "./session-return";
 import type { ResolvedSession } from "./session.service";
 
 /**
@@ -148,7 +146,7 @@ export function createAdminPathAuthorizationMiddleware(): RequestHandler {
     if (!isAuthenticatedSession(session)) {
       // The session middleware has already cleared an invalid cookie. The
       // redirect contains no protected content and applies to every method.
-      redirectToLogin(response);
+      refuseSignedOut(request, response);
       return;
     }
 

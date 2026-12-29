@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, IsNull, Not, Repository } from "typeorm";
 
@@ -11,6 +11,10 @@ import { SessionMode, SessionRecord } from "./session-record.entity";
 
 /** Number of cryptographically random bytes in an opaque session token. */
 export const SESSION_TOKEN_BYTES = 32;
+
+/** Most anonymous (sign-in page) sessions kept; the oldest go first. */
+export const MAX_ANONYMOUS_SESSIONS = 5000;
+const ANONYMOUS_CLEANUP_INTERVAL_MS = 60_000;
 
 /** Number of cryptographically random bytes in a per-session CSRF secret. */
 export const SESSION_CSRF_SECRET_BYTES = 32;
@@ -142,9 +146,11 @@ interface NewSessionAttributes {
  */
 @Injectable()
 export class SessionService implements SessionService {
+  private readonly logger = new Logger("SessionService");
   private readonly tokenLookupKey: Buffer;
   private readonly idleTimeoutMs: number;
   private readonly absoluteTimeoutMs: number;
+  private nextCleanupAt = 0;
 
   constructor(
     @InjectRepository(SessionRecord)
@@ -184,11 +190,52 @@ export class SessionService implements SessionService {
   async createAnonymous(context: RequestContext): Promise<SessionIssue> {
     void context;
 
+    const now = new Date();
+    await this.cleanUpAnonymousSessions(now);
+
     return this.issueSession({
       staffAccountId: null,
       mode: SessionMode.Anonymous,
-      now: new Date(),
+      now,
     });
+  }
+
+  /**
+   * Every visit to a sign-in page without a cookie stores a row, so unusable
+   * anonymous rows are deleted here, at most once a minute, and their number is
+   * capped. Signed-in sessions are not touched. A failed cleanup is retried
+   * later and never stops someone from signing in.
+   */
+  private async cleanUpAnonymousSessions(now: Date): Promise<void> {
+    if (now.getTime() < this.nextCleanupAt) {
+      return;
+    }
+    this.nextCleanupAt = now.getTime() + ANONYMOUS_CLEANUP_INTERVAL_MS;
+
+    try {
+      // READ COMMITTED takes no gap locks that could block new sessions.
+      await this.sessions.manager.transaction("READ COMMITTED", async (manager) => {
+        await manager.query(
+          `DELETE FROM session_records
+           WHERE mode = ? AND (revoked_at IS NOT NULL OR absolute_expires_at <= ? OR last_activity_at <= ?)`,
+          [SessionMode.Anonymous, now, new Date(now.getTime() - this.idleTimeoutMs)],
+        );
+        const [{ total }] = await manager.query(
+          "SELECT COUNT(*) AS total FROM session_records WHERE mode = ?",
+          [SessionMode.Anonymous],
+        );
+        // Leave room for the row about to be added.
+        const excess = Number(total) - MAX_ANONYMOUS_SESSIONS + 1;
+        if (excess > 0) {
+          await manager.query(
+            "DELETE FROM session_records WHERE mode = ? ORDER BY created_at LIMIT ?",
+            [SessionMode.Anonymous, excess],
+          );
+        }
+      });
+    } catch {
+      this.logger.warn("Anonymous session cleanup failed; it will run again.");
+    }
   }
 
   async rotateToStaffSession(

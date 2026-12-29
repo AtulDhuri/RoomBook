@@ -1,5 +1,7 @@
 /** Shared Guest field validation used by the DTO and service boundaries. */
 
+import { isPhoneNumber } from "../common/phone";
+
 export const GUEST_FULL_NAME_MIN_CHARACTERS = 1;
 export const GUEST_FULL_NAME_MAX_CHARACTERS = 120;
 export const GUEST_PHONE_MAX_CHARACTERS = 30;
@@ -70,6 +72,14 @@ export function isGuestOptionalTextValid(
     codePointLength(trimmed) <= maxCharacters &&
     !hasControlCharacters(trimmed)
   );
+}
+
+/** Blank is allowed; anything else must be a 10 to 12 digit number. */
+export function isGuestPhoneValid(value: unknown): boolean {
+  if (!isGuestOptionalTextValid(value, GUEST_PHONE_MAX_CHARACTERS)) {
+    return false;
+  }
+  return typeof value !== "string" || !value.trim() || isPhoneNumber(value);
 }
 
 export function isGuestEmailValid(value: unknown): boolean {

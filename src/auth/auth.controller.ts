@@ -12,6 +12,12 @@ import {
   Res,
   UnauthorizedException,
 } from "@nestjs/common";
+import { isAdministratorPath } from "./admin-path-authorization.middleware";
+import {
+  clearReturnState,
+  readReturnState,
+  SESSION_EXPIRED_MESSAGE,
+} from "./session-return";
 import type { Request, Response } from "express";
 
 import { getRequestId } from "../common/http/request-id";
@@ -297,6 +303,9 @@ export class AuthController {
       formAction: screen.action,
       csrfToken,
       loginIdentifier: "",
+      ...(readReturnState(request).expired
+        ? { feedback: { kind: "error" as const, text: SESSION_EXPIRED_MESSAGE } }
+        : {}),
     };
   }
 
@@ -327,13 +336,18 @@ export class AuthController {
     }
 
     this.setSessionCookie(response, result.session.rawToken);
+    const { path } = readReturnState(request);
+    clearReturnState(request, response);
 
     if (result.status === "passwordChangeRequired") {
       response.redirect(303, AUTH_ROUTES.password);
       return;
     }
 
-    response.redirect(303, AUTH_ROUTES.home);
+    // Staff are never sent on to an Administrator page.
+    const allowed =
+      path !== null && (requiredRole === StaffRole.Admin || !isAdministratorPath(path));
+    response.redirect(303, allowed ? path : AUTH_ROUTES.home);
   }
   @Get("logout")
   @Authenticated({ allowRestricted: true })
@@ -379,6 +393,7 @@ export class AuthController {
     );
 
     this.clearSessionCookie(response);
+    clearReturnState(request, response);
     response.redirect(303, AUTH_ROUTES.login);
   }
 

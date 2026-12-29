@@ -16,7 +16,7 @@
     </div>
     <div class="form-field">
       <label class="field-label" for="hotelPhone">Phone number</label>
-      <input id="hotelPhone" name="hotelPhone" type="tel" maxlength="30" value="{{hotel.hotelPhone}}">
+      <input id="hotelPhone" name="hotelPhone" type="tel" maxlength="30" pattern="\s*\+?(?:[ \-]*\d){10,12}[ \-]*(?:[,\/]\s*\+?(?:[ \-]*\d){10,12}[ \-]*)*\s*" value="{{hotel.hotelPhone}}">
     </div>
     <div class="form-field">
       <label class="field-label" for="hotelEmail">Email</label>

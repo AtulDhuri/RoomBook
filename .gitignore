@@ -10,6 +10,7 @@ dist/
 .env
 .env.*
 !.env.example
+*.env
 
 # Credentials, key material, and protected option files
 *.pem
@@ -42,6 +43,8 @@ service-account*.json
 *.dump.gz
 *.bak
 backups/
+*.enc
+*.enc.sha256
 
 # Test coverage output
 coverage/

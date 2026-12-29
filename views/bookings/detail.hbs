@@ -45,10 +45,10 @@
           <button type="submit" name="intent" value="confirm" class="button button-primary">Check in</button>
         </div>
       </form>
-      <p>If the guest will not stay, cancel the booking or mark it as a no-show. You will see the charge before you confirm.</p>
+      <p>If the guest will not stay, cancel the booking{{#if canMarkNoShow}} or mark it as a no-show{{else}}. A no-show can be recorded from the arrival date, {{formatDate booking.arrivalDate}}{{/if}}. You will see the charge before you confirm.</p>
       <div class="form-actions">
         <a class="button button-secondary" href="/bookings/{{booking.id}}/cancel">Cancel booking</a>
-        <a class="button button-secondary" href="/bookings/{{booking.id}}/no-show">Mark as no-show</a>
+        {{#if canMarkNoShow}}<a class="button button-secondary" href="/bookings/{{booking.id}}/no-show">Mark as no-show</a>{{/if}}
       </div>
       <p>You can change the dates or room, or extend the stay. You will review the new total before anything is saved.</p>
       <div class="form-actions">

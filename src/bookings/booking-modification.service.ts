@@ -35,6 +35,7 @@ import {
   BookingRoomNotFoundError,
   BookingService,
   BookingValidationError,
+  enumerateNights,
   formatMinorUnits,
   resolveActor,
   resolveSourceIp,
@@ -400,6 +401,8 @@ export interface EarlyCheckOutCommand {
 
 /** Everything the early check-out review and confirmation pages need. */
 export interface EarlyCheckOutReview {
+  /** The guest is leaving on the arrival day; the first night is charged. */
+  readonly sameDay: boolean;
   readonly bookingId: string;
   readonly bookingReference: string;
   /** Status before commit; always `checked_in`. */
@@ -1216,7 +1219,7 @@ export class BookingModificationService {
 
         await manager.delete(BookingNightlyRate, {
           bookingId: booking.id,
-          stayDate: MoreThanOrEqual(businessDate),
+          stayDate: MoreThanOrEqual(review.newDepartureDate),
         });
 
         booking.departureDate = review.newDepartureDate;
@@ -1283,12 +1286,16 @@ export class BookingModificationService {
         "Early check-out is only allowed before the scheduled departure date. Use normal check-out on or after the departure date.",
       );
     }
-    if (businessDate <= arrivalDate) {
+    if (businessDate < arrivalDate) {
       throw new BookingModificationConflictError(
         "BOOKING_EARLY_CHECK_OUT_DATE_INVALID",
-        "Early check-out is only allowed after the arrival date.",
+        "Early check-out is not allowed before the arrival date.",
       );
     }
+    // A stay is at least one night: leaving on the arrival day keeps the first
+    // night, so the recorded departure is the day after arrival.
+    const sameDay = businessDate === arrivalDate;
+    const newDepartureDate = sameDay ? enumerateNights(arrivalDate, 2)[1] : businessDate;
 
     const room = await manager.findOne(Room, { where: { id: booking.roomId } });
 
@@ -1312,7 +1319,7 @@ export class BookingModificationService {
         nightlyRate: formatMinorUnits(minor),
       });
 
-      if (stayDate < businessDate) {
+      if (stayDate < newDepartureDate) {
         retainedNights.push(night);
         retainedMinor += nightTax(minor, parseTaxRule(booking.taxRule)).total;
       } else {
@@ -1343,11 +1350,13 @@ export class BookingModificationService {
       roomId: booking.roomId,
       roomNumber: room.roomNumber,
       previousDepartureDate,
-      newDepartureDate: businessDate,
-      changedFields: Object.freeze<AuditChangedField[]>([
-        "status",
-        "departureDate",
-      ]),
+      newDepartureDate,
+      sameDay,
+      changedFields: Object.freeze<AuditChangedField[]>(
+        newDepartureDate === previousDepartureDate
+          ? ["status"]
+          : ["status", "departureDate"],
+      ),
       retainedNights: Object.freeze(retainedNights),
       removedNights: Object.freeze(removedNights),
       previousTotal: formatMinorUnits(previousTotalMinor),

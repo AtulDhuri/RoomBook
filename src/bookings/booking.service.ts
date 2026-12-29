@@ -7,7 +7,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { EntityManager } from "typeorm";
+import { EntityManager, In } from "typeorm";
 
 import { AuditAction, AuditService } from "../audit/audit.service";
 import { AuditOutcome } from "../audit/audit-event.entity";
@@ -27,7 +27,11 @@ import {
 import { AvailabilityService } from "./availability.service";
 import { allocateGuests } from "./guest-allocation";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
-import { Booking, BookingStatus } from "./booking.entity";
+import {
+  Booking,
+  BookingStatus,
+  INVENTORY_OCCUPYING_BOOKING_STATUSES,
+} from "./booking.entity";
 import { BookingReferenceService } from "./booking-reference.service";
 import { InventoryLockService } from "./inventory-lock.service";
 
@@ -614,11 +618,15 @@ export class BookingService {
    * Creates one Booking per selected room in a single transaction: either all
    * are saved or none. All Room rows are locked before any check, so two
    * requests for the same room cannot both succeed.
+   *
+   * `createGuest` saves a new guest inside that transaction and returns the id
+   * to book, replacing `command.guestId`. A failed booking leaves no guest.
    */
   async createRoomBookings(
     command: CreateRoomBookingsCommand,
     actorContext: BookingActorContext,
     walkIn: boolean,
+    createGuest?: (manager: EntityManager) => Promise<string>,
   ): Promise<Booking[]> {
     const actor = resolveActor(actorContext);
     const sourceIp = resolveSourceIp(actorContext);
@@ -673,6 +681,9 @@ export class BookingService {
           ]);
         }
 
+        const newGuestId =
+          createGuest === undefined ? null : await createGuest(manager);
+
         const bookings: Booking[] = [];
         for (const [index, stay] of perRoom.entries()) {
           try {
@@ -681,6 +692,7 @@ export class BookingService {
                 manager,
                 {
                   ...stay,
+                  guestId: newGuestId ?? stay.guestId,
                   adultCount: shares[index].adultCount,
                   childCount: shares[index].childCount,
                 },
@@ -693,6 +705,17 @@ export class BookingService {
             );
           } catch (error) {
             if (error instanceof BookingInventoryConflictError) {
+              // A repeat of a submission whose reply was lost lands here.
+              // Say the booking exists rather than that nothing was saved.
+              const saved = await this.findSameBooking(manager, {
+                ...stay,
+                guestId: newGuestId ?? stay.guestId,
+              });
+              if (saved !== null) {
+                throw new ConflictException(
+                  `This booking already exists: ${saved.bookingReference}, Room ${rooms[index].roomNumber}. No second booking was made.`,
+                );
+              }
               throw new ConflictException(
                 `Room ${rooms[index].roomNumber} is no longer free for these dates. Nothing was saved.`,
               );
@@ -703,6 +726,40 @@ export class BookingService {
         return bookings;
       },
     );
+  }
+
+  /**
+   * The active booking of this room for exactly these dates and this guest.
+   * A new guest typed again counts as the same person only when both the name
+   * and the phone number match.
+   */
+  private async findSameBooking(
+    manager: EntityManager,
+    stay: Pick<ValidatedBookingCommand, "guestId" | "roomId" | "arrivalDate" | "departureDate">,
+  ): Promise<Booking | null> {
+    const booking = await manager.findOne(Booking, {
+      where: {
+        roomId: stay.roomId,
+        arrivalDate: stay.arrivalDate,
+        departureDate: stay.departureDate,
+        status: In([...INVENTORY_OCCUPYING_BOOKING_STATUSES]),
+      },
+    });
+    if (booking === null) {
+      return null;
+    }
+    if (booking.guestId === stay.guestId) {
+      return booking;
+    }
+    const identity = async (id: string): Promise<string | null> => {
+      const guest = await manager.findOne(Guest, { where: { id } });
+      const phone = (guest?.phone ?? "").replace(/\D/g, "").slice(-10);
+      return guest === null || phone === ""
+        ? null
+        : `${guest.fullName.trim().replace(/\s+/g, " ").toLowerCase()}|${phone}`;
+    };
+    const wanted = await identity(stay.guestId);
+    return wanted !== null && wanted === (await identity(booking.guestId)) ? booking : null;
   }
 
   private async createBooking(
@@ -797,7 +854,7 @@ export class BookingService {
           throw new BookingInventoryConflictError();
         }
 
-        const settings = await this.propertySettings.getSettings();
+        const settings = await this.propertySettings.getSettings(manager);
         const tax = parseTaxRule(settings.taxRule);
         const taxRule = tax === null || tax.mode === "none" ? null : tax;
         const priced = await this.priceStay(
@@ -993,6 +1050,7 @@ export class BookingService {
           await manager.save(booking);
           return booking;
         },
+        manager,
       );
       return;
     }

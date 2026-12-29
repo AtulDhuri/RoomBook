@@ -19,6 +19,7 @@ import { Phase2FoodOrderNotes1798267582683 } from "../../../src/database/migrati
 import { HotelDetails1798267582684 } from "../../../src/database/migrations/HotelDetails1798267582684";
 
 import { RoomTax1798267582685 } from "../../../src/database/migrations/RoomTax1798267582685";
+import { PaymentSubmissionKey1798267582686 } from "../../../src/database/migrations/PaymentSubmissionKey1798267582686";
 
 describe("Phase 2 Room Management migration", () => {
   it("registers Room after the Phase 1 migration, in order", () => {
@@ -34,6 +35,7 @@ describe("Phase 2 Room Management migration", () => {
       Phase2FoodOrderNotes1798267582683,
       HotelDetails1798267582684,
       RoomTax1798267582685,
+      PaymentSubmissionKey1798267582686,
     ]);
     expect(registeredEntities).toContain(Room);
   });

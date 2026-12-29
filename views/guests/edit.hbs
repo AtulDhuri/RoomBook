@@ -21,9 +21,10 @@
       name="phone"
       label="Phone"
       type="tel"
+      pattern="\s*\+?(?:[ \-]*\d){10,12}[ \-]*\s*"
       value=form.phone
       autocomplete="tel"
-      help="Optional. Use at most 30 characters. Leave blank to clear it."
+      help="Optional. 10 to 12 digits. Leave blank to clear it."
       error=(fieldError fieldErrors "phone")
     }}
     {{> form-field

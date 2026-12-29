@@ -11,6 +11,7 @@
     "test:browser": "playwright test",
     "migration:show": "npm run build && node node_modules/typeorm/cli.js migration:show -d dist/database/data-source.cli.js",
     "migration:run": "npm run build && node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.cli.js",
+    "migration:run:prod": "node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.cli.js",
     "migration:revert": "npm run build && node node_modules/typeorm/cli.js migration:revert -d dist/database/data-source.cli.js",
     "bootstrap:admin": "npm run build && node dist/cli/bootstrap-admin.js"
   },

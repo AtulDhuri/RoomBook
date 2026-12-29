@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { EntityManager, Repository } from "typeorm";
 
 import { PropertySettings } from "./property-settings.entity";
 import { SERVER_CLOCK, ServerClock } from "./server-clock";
@@ -34,8 +34,17 @@ export class PropertySettingsService {
     private readonly serverClock: ServerClock,
   ) {}
 
-  async getSettings(): Promise<PropertySettings> {
-    const settings = await this.settingsRepository.findOne({
+  /**
+   * A caller that is inside a transaction must pass its `manager`. Reading
+   * through the default repository would take a second pool connection while
+   * the first is held, which exhausts the pool under concurrent writes.
+   */
+  async getSettings(manager?: EntityManager): Promise<PropertySettings> {
+    const repository =
+      manager === undefined
+        ? this.settingsRepository
+        : manager.getRepository(PropertySettings);
+    const settings = await repository.findOne({
       where: { id: PROPERTY_SETTINGS_SINGLETON_ID },
     });
 
@@ -64,8 +73,8 @@ export class PropertySettingsService {
    * Derives the current Business_Date from the server clock in the seeded
    * property time zone. The only supported seeded zone is Asia/Kolkata.
    */
-  async getBusinessDate(): Promise<string> {
-    const settings = await this.getSettings();
+  async getBusinessDate(manager?: EntityManager): Promise<string> {
+    const settings = await this.getSettings(manager);
     const timeZone = settings.businessTimezone;
 
     let parts: Intl.DateTimeFormatPart[];

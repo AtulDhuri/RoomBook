@@ -110,16 +110,33 @@
     }
     fetch("/bookings/rooms?" + query.toString(), { headers: { Accept: "application/json" }, credentials: "same-origin" })
       .then(function (response) {
-        return response.json().then(function (body) {
-          return { ok: response.ok, body: body };
-        });
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (body) {
+            return { ok: response.ok, code: response.status, body: body };
+          });
       })
       .then(function (result) {
         if (request !== latest) {
           return; // the dates changed again
         }
-        if (!result.ok) {
-          clear("Check the dates. Check-in cannot be before today, and check-out must be later.");
+        if (result.code === 401) {
+          clear("Your session has expired. Please sign in again.");
+          var again = element("a", "", "Sign in again");
+          again.href = window.location.href;
+          status.appendChild(document.createTextNode(" "));
+          status.appendChild(again);
+          return;
+        }
+        if (!result.ok || !result.body) {
+          clear(
+            result.code === 400 || result.code === 409 || result.code === 422
+              ? "Check the dates. Check-in cannot be before today, and check-out must be later."
+              : "Could not load rooms. Choose the date again to retry."
+          );
           return;
         }
         rooms = result.body.rooms;

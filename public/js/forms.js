@@ -9,10 +9,11 @@
   // Used when the server's wording is a technical rule.
   var SIMPLE = {
     guestName: "Enter the guest's name.",
-    guestPhone: "Enter the mobile number.",
+    guestPhone: "Enter a mobile number with 10 to 12 digits.",
     guestId: "Choose the guest.",
     fullName: "Enter the full name.",
-    phone: "Enter a correct mobile number.",
+    phone: "Enter a phone number with 10 to 12 digits.",
+    hotelPhone: "Use 10 to 12 digits per number. Separate numbers with a comma.",
     email: "Enter a correct email, like name@example.com.",
     address: "The address is too long.",
     identityReference: "Check the ID number.",
@@ -38,9 +39,9 @@
     method: "Choose how the money was paid.",
     externalReference: "The receipt number is too long.",
     loginIdentifier: "Enter your login ID.",
-    password: "Enter a password with at least 6 characters.",
+    password: "Use at least 8 characters and avoid common passwords.",
     currentPassword: "Enter your current password.",
-    newPassword: "Enter a password with at least 6 characters.",
+    newPassword: "Use at least 8 characters and avoid common passwords.",
     confirmPassword: "Type the same new password again.",
     displayName: "Enter the name.",
     name: "Enter the name.",
@@ -48,7 +49,16 @@
     noteText: "Write the note."
   };
 
+  // Date filters answer with a rule code rather than a sentence.
+  var RULES = {
+    range_order: "The To date must be the same as or after the From date.",
+    calendar_date: "Enter a real date, like 25-12-2026."
+  };
+
   function message(name, text) {
+    if (RULES[text]) {
+      return RULES[text];
+    }
     // Sentences from the server are already readable.
     if (typeof text === "string" && /^[A-Z].*[.!?]$/.test(text)) {
       return text;
@@ -86,7 +96,30 @@
     return found && found.type !== "hidden" ? found : null;
   }
 
-  // errors: [{ name, message }]. An error without a field goes above the buttons.
+  // A link shown after a message: { href, text, newTab }.
+  function addLink(node, link) {
+    var anchor = document.createElement("a");
+    anchor.href = link.href;
+    anchor.textContent = link.text;
+    if (link.newTab) {
+      anchor.target = "_blank";
+      anchor.rel = "noopener";
+    }
+    node.appendChild(document.createTextNode(" "));
+    node.appendChild(anchor);
+  }
+
+  // A lost or failed reply does not show whether a booking was saved.
+  function bookingCheck(action, data) {
+    if (action !== "/bookings" && action !== "/bookings/walk-in") {
+      return null;
+    }
+    var arrival = data.get("arrivalDate");
+    var query = arrival ? "?arrivalDate=" + encodeURIComponent(arrival) : "?status=checked_in";
+    return { href: "/bookings" + query, text: "Check bookings (new tab)", newTab: true };
+  }
+
+  // errors: [{ name, message, link }]. One without a field goes above the buttons.
   function showErrors(form, errors) {
     var first = null;
     var seen = [];
@@ -98,8 +131,8 @@
         }
         seen.push(input);
         input.setAttribute("aria-invalid", "true");
-        // Room cards show one message under the whole group.
-        var group = input.closest("[data-room-grid]");
+        // Room cards and password boxes show the message under the whole group.
+        var group = input.closest("[data-room-grid], [data-password-wrap]");
         (group || input).insertAdjacentElement("afterend", note(message(error.name, error.message)));
         first = first || input;
         return;
@@ -110,6 +143,12 @@
       }
       var actions = form.querySelector(".form-actions");
       var alert = note(error.message || "Please check the form.", true);
+      var reference = /BK-\d{8}-[A-Z]{6}/.exec(alert.textContent);
+      if (error.link) {
+        addLink(alert, error.link);
+      } else if (reference && alert.textContent.indexOf("already exists") !== -1) {
+        addLink(alert, { href: "/bookings?reference=" + reference[0], text: "View booking", newTab: true });
+      }
       if (actions) {
         actions.insertAdjacentElement("beforebegin", alert);
       } else {
@@ -143,6 +182,10 @@
   }
 
   function failure(status, body) {
+    if (status === 401 && body && body.code === "SESSION_EXPIRED") {
+      // Reopening this page leads to sign-in and then back here.
+      return [{ message: body.message, link: { href: window.location.href, text: "Sign in again" } }];
+    }
     if (status === 401) {
       return [{ name: "password", message: "Wrong login or password. Try again." }];
     }
@@ -157,6 +200,36 @@
     }
     return [{ message: "Something went wrong. Check if it was saved before trying again." }];
   }
+
+  var REFRESHED = "refreshedForm";
+
+  // Remembers which form was sent, so the fresh page can say what happened.
+  function refresh(action) {
+    try {
+      window.sessionStorage.setItem(REFRESHED, action);
+    } catch (error) {
+      // Storage is blocked: refresh without the message.
+    }
+    window.location.reload();
+  }
+
+  function explainRefresh() {
+    var action = null;
+    try {
+      action = window.sessionStorage.getItem(REFRESHED);
+      window.sessionStorage.removeItem(REFRESHED);
+    } catch (error) {
+      return;
+    }
+    Array.prototype.some.call(document.forms, function (form) {
+      if (action === null || form.getAttribute("action") !== action) {
+        return false;
+      }
+      showErrors(form, [{ message: "The page was refreshed. Please try again." }]);
+      return true;
+    });
+  }
+  explainRefresh();
 
   // A successful POST can answer with a review page instead of a redirect.
   function swapPage(html) {
@@ -174,6 +247,7 @@
     }
     document.title = next.title;
     current.replaceWith(replacement);
+    document.dispatchEvent(new CustomEvent("page:swapped"));
     window.scrollTo(0, 0);
   }
 
@@ -223,7 +297,8 @@
 
     fetch(url, options)
       .then(function (response) {
-        if (response.ok && (response.redirected || method === "GET")) {
+        // A redirect means the server accepted the form; show where it led.
+        if (response.redirected || (response.ok && method === "GET")) {
           window.location.assign(response.url);
           return undefined;
         }
@@ -236,14 +311,29 @@
             return null;
           })
           .then(function (body) {
+            // The page is out of date: load a fresh one without asking.
+            if (response.status === 403 && body && body.code === "PAGE_EXPIRED") {
+              refresh(action);
+              return;
+            }
             done();
-            showErrors(form, failure(response.status, body));
+            var errors = failure(response.status, body);
+            var check = response.status >= 500 ? bookingCheck(action, data) : null;
+            if (check) {
+              errors[0] = { message: errors[0].message, link: check };
+            }
+            showErrors(form, errors);
             form.dispatchEvent(new CustomEvent("form:failed", { detail: response.status }));
           });
       })
       .catch(function () {
         done();
-        showErrors(form, [{ message: "No connection. Check the network, then check if it was saved." }]);
+        var check = method === "POST" ? bookingCheck(action, data) : null;
+        showErrors(form, [
+          check
+            ? { message: "No reply from the server. The booking may already be saved. Check before trying again.", link: check }
+            : { message: "No connection. Check the network, then check if it was saved." },
+        ]);
       });
   });
 

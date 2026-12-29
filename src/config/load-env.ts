@@ -14,6 +14,9 @@ import { config } from "dotenv";
  * migration CLI, and bootstrap CLI) so ordinary module imports and tests do
  * not mutate the process environment.
  */
-config();
+// APP_ENV_FILE keeps the secrets file outside the application directory.
+config(
+  process.env.APP_ENV_FILE ? { path: process.env.APP_ENV_FILE } : undefined,
+);
 
 export {};

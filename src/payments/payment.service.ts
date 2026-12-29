@@ -8,7 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
-import { DataSource, EntityManager, In, Repository } from "typeorm";
+import { DataSource, EntityManager, In, MoreThanOrEqual, Repository } from "typeorm";
 
 import { AuditAction, AuditService } from "../audit/audit.service";
 import { AuditOutcome } from "../audit/audit-event.entity";
@@ -24,6 +24,8 @@ const MAX_ACTOR_LOGIN_LENGTH = 254;
 const MAX_REFERENCE_CHARACTERS = 120;
 const UNKNOWN_SOURCE_IP = "unknown";
 const PAYMENT_LOCK_ATTEMPTS = 2;
+/** A payment like one recorded this recently needs a confirmation. */
+export const DUPLICATE_WARNING_MINUTES = 15;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const PAYMENT_METHOD_SET = new Set<string>(PAYMENT_METHODS);
 
@@ -31,6 +33,8 @@ const PAYMENT_COMMAND_FIELDS = [
   "amount",
   "method",
   "externalReference",
+  "submissionKey",
+  "confirmDuplicate",
 ] as const;
 
 /**
@@ -96,6 +100,10 @@ export interface RecordPaymentCommand {
   readonly amount?: unknown;
   readonly method?: unknown;
   readonly externalReference?: unknown;
+  /** One-time key of the form; a repeat returns the payment already saved. */
+  readonly submissionKey?: unknown;
+  /** Id of the similar payment the user was shown and chose to repeat. */
+  readonly confirmDuplicate?: unknown;
   readonly [key: string]: unknown;
 }
 
@@ -164,6 +172,48 @@ export class PaymentBalanceExceededError extends ConflictException {
   }
 }
 
+/**
+ * HTTP 409 asking for confirmation: the same amount and method was recorded for
+ * this booking moments ago. Nothing is saved; a confirmed resubmission is.
+ */
+export class PossibleDuplicatePaymentError extends ConflictException {
+  readonly code = "PAYMENT_POSSIBLE_DUPLICATE";
+
+  constructor(readonly earlier: Pick<Payment, "id" | "amount" | "method" | "paidAt">) {
+    super({
+      statusCode: 409,
+      code: "PAYMENT_POSSIBLE_DUPLICATE",
+      message:
+        "A similar payment was recently recorded for this booking. Confirm to record another payment.",
+    });
+    this.name = "PossibleDuplicatePaymentError";
+  }
+}
+
+/** HTTP 409 when a used submission key arrives with different details. */
+export class PaymentSubmissionReusedError extends ConflictException {
+  readonly code = "PAYMENT_ALREADY_RECORDED";
+
+  constructor() {
+    super({
+      statusCode: 409,
+      code: "PAYMENT_ALREADY_RECORDED",
+      message:
+        "A payment from this form was already recorded. Open the booking to check it before recording another.",
+    });
+    this.name = "PaymentSubmissionReusedError";
+  }
+}
+
+function isDuplicateSubmissionKey(error: unknown): boolean {
+  const candidate = error as { code?: unknown; message?: unknown } | null;
+
+  return (
+    candidate?.code === "ER_DUP_ENTRY" &&
+    String(candidate.message).includes("UQ_payments_submission_key")
+  );
+}
+
 /** HTTP 409 after repeated deadlock or lock-wait timeout failures. */
 export class PaymentLockConflictError extends ConflictException {
   readonly code = "PAYMENT_LOCK_CONFLICT";
@@ -182,6 +232,8 @@ interface ValidatedPaymentCommand {
   readonly amount: ExactMoney;
   readonly method: PaymentMethod;
   readonly externalReference: string | null;
+  readonly submissionKey: string;
+  readonly confirmDuplicate: string | null;
 }
 
 interface ResolvedPaymentActor {
@@ -334,6 +386,16 @@ function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
     }
   }
 
+  const submissionKey = isRoomUuid(command.submissionKey)
+    ? command.submissionKey.toLowerCase()
+    : null;
+  if (submissionKey === null) {
+    issues.push({
+      field: "submissionKey",
+      rule: "must be the key issued with the payment form",
+    });
+  }
+
   if (issues.length > 0 || amount === null || amount.minorUnits <= 0) {
     throw new PaymentValidationError(issues);
   }
@@ -342,6 +404,10 @@ function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
     amount,
     method: method as PaymentMethod,
     externalReference,
+    submissionKey: submissionKey as string,
+    confirmDuplicate: isRoomUuid(command.confirmDuplicate)
+      ? command.confirmDuplicate.toLowerCase()
+      : null,
   };
 }
 
@@ -432,7 +498,28 @@ export class PaymentService {
     const sourceIp = resolveSourceIp(actorContext);
     const now = this.serverClock.now();
 
-    return this.runWithBookingLock(id, async (manager, booking) => {
+    const record = async (
+      manager: EntityManager,
+      booking: Booking,
+    ): Promise<Payment> => {
+      // Checked before the balance, so repeating the payment that settled the
+      // booking returns it rather than reporting that nothing is owed. The
+      // Booking lock is already held, so an earlier submit has committed.
+      const original = await manager.findOne(Payment, {
+        where: { submissionKey: validated.submissionKey },
+      });
+      if (original !== null) {
+        if (
+          original.bookingId !== booking.id ||
+          original.amount !== validated.amount.normalized ||
+          original.method !== validated.method ||
+          original.externalReference !== validated.externalReference
+        ) {
+          throw new PaymentSubmissionReusedError();
+        }
+        return original;
+      }
+
       const paidMinor = await this.sumPaymentMinorUnits(manager, id);
       const effectiveChargeMinor = this.effectiveChargeMinorUnits(booking);
       const outstandingMinor = Math.max(
@@ -448,6 +535,23 @@ export class PaymentService {
         throw new PaymentBalanceExceededError();
       }
 
+      // Checked under the Booking lock, so two tabs cannot both pass. The
+      // confirmation names one earlier payment; a newer one warns again.
+      const similar = await manager.findOne(Payment, {
+        where: {
+          bookingId: booking.id,
+          amount: validated.amount.normalized,
+          method: validated.method,
+          paidAt: MoreThanOrEqual(
+            new Date(now.getTime() - DUPLICATE_WARNING_MINUTES * 60_000),
+          ),
+        },
+        order: { paidAt: "DESC", id: "DESC" },
+      });
+      if (similar !== null && similar.id !== validated.confirmDuplicate) {
+        throw new PossibleDuplicatePaymentError(similar);
+      }
+
       const payment = new Payment();
       payment.id = randomUUID();
       payment.bookingId = booking.id;
@@ -455,6 +559,7 @@ export class PaymentService {
       payment.currencyCode = booking.currencyCode;
       payment.method = validated.method;
       payment.externalReference = validated.externalReference;
+      payment.submissionKey = validated.submissionKey;
       payment.paidAt = new Date(now.getTime());
       payment.receivedByStaffAccountId = actor.staffAccountId;
       payment.createdAt = new Date(now.getTime());
@@ -479,7 +584,17 @@ export class PaymentService {
       );
 
       return payment;
-    });
+    };
+
+    try {
+      return await this.runWithBookingLock(id, record);
+    } catch (error) {
+      // Two bookings share no lock, so the unique index settles that race.
+      if (isDuplicateSubmissionKey(error)) {
+        throw new PaymentSubmissionReusedError();
+      }
+      throw error;
+    }
   }
 
   async balanceFor(bookingId: string): Promise<PaymentBalanceProjection> {

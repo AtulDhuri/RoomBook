@@ -28,6 +28,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
  */
 @Entity({ name: "payments", engine: "InnoDB" })
 @Index("IDX_payments_booking_paid_at", ["bookingId", "paidAt"])
+@Index("UQ_payments_submission_key", ["submissionKey"], { unique: true })
 export class Payment {
   @PrimaryColumn({ name: "id", type: "char", length: "36" })
   id!: string;
@@ -81,6 +82,15 @@ export class Payment {
     nullable: true,
   })
   externalReference!: string | null;
+
+  /** One-time key of the submitted form. NULL for payments recorded earlier. */
+  @Column({
+    name: "submission_key",
+    type: "char",
+    length: "36",
+    nullable: true,
+  })
+  submissionKey!: string | null;
 
   @Column({
     name: "paid_at",

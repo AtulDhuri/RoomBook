@@ -16,7 +16,7 @@ import {
   PASSWORD_MAX_CODE_POINTS,
   PASSWORD_MIN_CODE_POINTS,
   PasswordService,
-  isPasswordLengthValid,
+  isNewPasswordAllowed,
 } from "../auth/password.service";
 import { EnvironmentValidationError } from "../config/env.validation";
 import {
@@ -168,7 +168,7 @@ const DEFAULT_CLI_IO: BootstrapCliIo = {
 
 const LOGIN_RULE = `must contain ${STAFF_LOGIN_MIN_CHARACTERS} through ${STAFF_LOGIN_MAX_CHARACTERS} characters using only ASCII letters, digits, ., _, -, @, or + after normalization`;
 const DISPLAY_NAME_RULE = `must contain 1 through ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} non-control characters after trimming`;
-const PASSWORD_RULE = `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters`;
+const PASSWORD_RULE = `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters and not be a common password`;
 
 function addIssue(
   issues: BootstrapCredentialIssue[],
@@ -220,7 +220,7 @@ export function validateBootstrapCredentials(
 
   if (input.password === undefined) {
     addIssue(issues, BOOTSTRAP_PASSWORD_SETTING, "is required");
-  } else if (!isPasswordLengthValid(input.password)) {
+  } else if (!isNewPasswordAllowed(input.password)) {
     addIssue(issues, BOOTSTRAP_PASSWORD_SETTING, PASSWORD_RULE);
   }
 

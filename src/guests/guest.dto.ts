@@ -8,6 +8,7 @@ import {
   GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS,
   GUEST_PHONE_MAX_CHARACTERS,
   GUEST_STATUSES,
+  isGuestPhoneValid,
   GuestStatus,
   isGuestEmailValid,
   isGuestFullNameValid,
@@ -71,7 +72,7 @@ export interface GuestStatusDto {
 const FULL_NAME_RULE =
   `Enter a full name of ${GUEST_FULL_NAME_MIN_CHARACTERS} to ${GUEST_FULL_NAME_MAX_CHARACTERS} characters.`;
 const PHONE_RULE =
-  `Enter a phone number of at most ${GUEST_PHONE_MAX_CHARACTERS} characters.`;
+  "Enter a phone number with 10 to 12 digits.";
 const EMAIL_RULE =
   `Enter one valid email address of at most ${GUEST_EMAIL_MAX_CHARACTERS} characters.`;
 const ADDRESS_RULE =
@@ -291,6 +292,9 @@ export function parseCreateGuestDto(body: unknown): CreateGuestDto {
     PHONE_RULE,
     issues,
   );
+  if (phone && !isGuestPhoneValid(phone)) {
+    issues.push({ field: "phone", rule: PHONE_RULE });
+  }
   const email = parseEmail(source, issues);
   const address = parseOptionalText(
     source,
@@ -360,7 +364,9 @@ export function parseUpdateGuestDto(body: unknown): UpdateGuestDto {
       PHONE_RULE,
       issues,
     );
-    if (phone !== undefined) {
+    if (phone && !isGuestPhoneValid(phone)) {
+      issues.push({ field: "phone", rule: PHONE_RULE });
+    } else if (phone !== undefined) {
       dto.phone = phone;
     }
   }

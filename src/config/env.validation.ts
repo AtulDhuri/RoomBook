@@ -1,7 +1,11 @@
 import { hkdfSync } from "node:crypto";
+import { existsSync } from "node:fs";
+import { isIP } from "node:net";
 
 import {
   AppConfig,
+  DatabaseSslMode,
+  HttpConfig,
   NodeEnvironment,
   SESSION_TOKEN_LOOKUP_CONTEXT_LABEL,
   SESSION_TOKEN_LOOKUP_KEY_BYTES,
@@ -246,6 +250,204 @@ function validateSessionSecret(
   return secret;
 }
 
+const SSL_MODES: readonly DatabaseSslMode[] = [
+  "disabled",
+  "required",
+  "verify_ca",
+  "verify_identity",
+];
+const PROXY_NAMES = ["loopback", "linklocal", "uniquelocal"];
+const MIN_PRODUCTION_DB_PASSWORD_LENGTH = 16;
+const MAX_PRODUCTION_SESSION_SECONDS = 86_400;
+const PLACEHOLDER = /REPLACE_|CHANGE_?ME/i;
+
+function readOptional(
+  env: NodeJS.ProcessEnv,
+  setting: string,
+): string | undefined {
+  const value = env[setting]?.trim();
+  return value === undefined || value === "" ? undefined : value;
+}
+
+function readFilePath(
+  env: NodeJS.ProcessEnv,
+  setting: string,
+  issues: EnvironmentValidationIssue[],
+): string | undefined {
+  const path = readOptional(env, setting);
+  if (path !== undefined && !existsSync(path)) {
+    addIssue(issues, setting, "must name an existing file");
+  }
+  return path;
+}
+
+function isLoopbackHost(host: string): boolean {
+  return host === "localhost" || host === "::1" || /^127\./.test(host);
+}
+
+function parseSslMode(
+  env: NodeJS.ProcessEnv,
+  issues: EnvironmentValidationIssue[],
+): DatabaseSslMode {
+  const value = readOptional(env, "DB_SSL_MODE") ?? "disabled";
+  if (!(SSL_MODES as readonly string[]).includes(value)) {
+    addIssue(issues, "DB_SSL_MODE", `must be one of ${SSL_MODES.join(", ")}`);
+    return "disabled";
+  }
+  return value as DatabaseSslMode;
+}
+
+function isProxyEntry(entry: string): boolean {
+  if (PROXY_NAMES.includes(entry)) {
+    return true;
+  }
+  const [address, prefix, extra] = entry.split("/");
+  const family = isIP(address);
+  if (family === 0 || extra !== undefined) {
+    return false;
+  }
+  // A /0 range would trust every client's forwarded headers.
+  return (
+    prefix === undefined ||
+    (/^[1-9][0-9]*$/.test(prefix) && Number(prefix) <= (family === 4 ? 32 : 128))
+  );
+}
+
+function parseHttp(
+  env: NodeJS.ProcessEnv,
+  production: boolean,
+  issues: EnvironmentValidationIssue[],
+): HttpConfig {
+  const trustProxy = (readOptional(env, "TRUST_PROXY") ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+  if (!trustProxy.every(isProxyEntry)) {
+    addIssue(
+      issues,
+      "TRUST_PROXY",
+      "must list proxy IP addresses, CIDR ranges, or loopback/linklocal/uniquelocal",
+    );
+  }
+
+  const tlsCertPath = readFilePath(env, "TLS_CERT_PATH", issues);
+  const tlsKeyPath = readFilePath(env, "TLS_KEY_PATH", issues);
+  if ((tlsCertPath === undefined) !== (tlsKeyPath === undefined)) {
+    addIssue(issues, "TLS_CERT_PATH", "and TLS_KEY_PATH must be set together");
+  }
+
+  const publicOrigin = readOptional(env, "PUBLIC_ORIGIN");
+  if (publicOrigin !== undefined) {
+    let origin: string | undefined;
+    try {
+      origin = new URL(publicOrigin).origin;
+    } catch {
+      origin = undefined;
+    }
+    if (origin !== publicOrigin || !publicOrigin.startsWith("https://")) {
+      addIssue(
+        issues,
+        "PUBLIC_ORIGIN",
+        "must be an https:// origin without a path, such as https://bookings.example.com",
+      );
+    }
+  } else if (production) {
+    addIssue(issues, "PUBLIC_ORIGIN", "is required when NODE_ENV=production");
+  }
+
+  if (production && trustProxy.length === 0 && tlsCertPath === undefined) {
+    addIssue(
+      issues,
+      "TRUST_PROXY",
+      "is required in production unless TLS_CERT_PATH and TLS_KEY_PATH enable HTTPS here",
+    );
+  }
+
+  // Behind a proxy on the same machine, the plain port stays private. A proxy
+  // on another machine must be able to reach it.
+  const localProxyOnly = trustProxy.every(
+    (entry) => entry === "loopback" || isLoopbackHost(entry.split("/")[0]),
+  );
+
+  const mobileAccess = readOptional(env, "MOBILE_ACCESS_ENABLED") ?? "false";
+  if (mobileAccess !== "true" && mobileAccess !== "false") {
+    addIssue(issues, "MOBILE_ACCESS_ENABLED", "must be the literal true or false");
+  }
+
+  return Object.freeze({
+    mobileAccessEnabled: mobileAccess === "true",
+    host:
+      readOptional(env, "LISTEN_HOST") ??
+      (production && tlsCertPath === undefined && localProxyOnly
+        ? "127.0.0.1"
+        : undefined),
+    trustProxy: Object.freeze(trustProxy),
+    publicOrigin,
+    tlsCertPath,
+    tlsKeyPath,
+  });
+}
+
+/** PEM text from a variable; literal \n sequences become line breaks. */
+function readCertificate(
+  env: NodeJS.ProcessEnv,
+  setting: string,
+  issues: EnvironmentValidationIssue[],
+): string | undefined {
+  const value = readOptional(env, setting)?.replace(/\\n/g, "\n");
+  if (value !== undefined && !value.includes("-----BEGIN CERTIFICATE-----")) {
+    addIssue(issues, setting, "must contain a PEM certificate");
+  }
+  return value;
+}
+
+/** Rules that apply only to a production deployment. */
+function checkProductionSecrets(
+  env: NodeJS.ProcessEnv,
+  sslMode: DatabaseSslMode,
+  issues: EnvironmentValidationIssue[],
+): void {
+  const username = env.DB_USERNAME?.trim().toLowerCase();
+  if (username === "root") {
+    addIssue(issues, "DB_USERNAME", "must not be root in production");
+  }
+
+  const password = env.DB_PASSWORD;
+  if (
+    password !== undefined &&
+    (password.length < MIN_PRODUCTION_DB_PASSWORD_LENGTH ||
+      PLACEHOLDER.test(password))
+  ) {
+    addIssue(
+      issues,
+      "DB_PASSWORD",
+      `must be a generated value of at least ${MIN_PRODUCTION_DB_PASSWORD_LENGTH} characters in production`,
+    );
+  }
+
+  const secret = env.SESSION_SECRET;
+  if (
+    secret !== undefined &&
+    (PLACEHOLDER.test(secret) || new Set(secret).size < 10)
+  ) {
+    addIssue(issues, "SESSION_SECRET", "must be random key material in production");
+  }
+
+  const host = env.DB_HOST?.trim().toLowerCase() ?? "";
+  if (sslMode === "disabled") {
+    // The remote case is already reported for every environment.
+    if (isLoopbackHost(host)) {
+      addIssue(issues, "DB_SSL_MODE", "must not be disabled in production");
+    }
+  } else if (sslMode === "required" && !isLoopbackHost(host)) {
+    addIssue(
+      issues,
+      "DB_SSL_MODE",
+      "must be verify_ca or verify_identity for a database on another host",
+    );
+  }
+}
+
 function freezeConfig(config: AppConfig): AppConfig {
   Object.freeze(config.database);
   Object.freeze(config.session);
@@ -278,6 +480,24 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
     password: readNonEmpty(env, "DB_PASSWORD", issues),
     database: readNonEmpty(env, "DB_NAME", issues, true),
   };
+  const sslMode = parseSslMode(env, issues);
+  const sslCaPath = readFilePath(env, "DB_SSL_CA", issues);
+  const sslCaCert = readCertificate(env, "DB_SSL_CA_CERT", issues);
+  if (sslCaPath !== undefined && sslCaCert !== undefined) {
+    addIssue(issues, "DB_SSL_CA_CERT", "must not be set together with DB_SSL_CA");
+  }
+  if (sslMode === "verify_ca" && sslCaPath === undefined && sslCaCert === undefined) {
+    addIssue(issues, "DB_SSL_CA", "or DB_SSL_CA_CERT is required when DB_SSL_MODE=verify_ca");
+  }
+  // A database on another host is never reached in clear text.
+  const dbHost = env.DB_HOST?.trim().toLowerCase() ?? "";
+  if (dbHost !== "" && sslMode === "disabled" && !isLoopbackHost(dbHost)) {
+    addIssue(issues, "DB_SSL_MODE", "must not be disabled for a database on another host");
+  }
+  // The driver cannot check a certificate name against an IP address.
+  if (sslMode === "verify_identity" && isIP(env.DB_HOST ?? "") !== 0) {
+    addIssue(issues, "DB_HOST", "must be a host name when DB_SSL_MODE=verify_identity");
+  }
 
   const session = {
     secret: validateSessionSecret(env, nodeEnv, issues),
@@ -317,6 +537,27 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
     ),
   };
 
+  const production = nodeEnv === "production";
+  const http = parseHttp(env, production, issues);
+  if (production) {
+    checkProductionSecrets(env, sslMode, issues);
+    const { idleTimeoutSeconds: idle, absoluteTimeoutSeconds: absolute } = session;
+    if (absolute !== undefined && absolute > MAX_PRODUCTION_SESSION_SECONDS) {
+      addIssue(
+        issues,
+        "SESSION_ABSOLUTE_TIMEOUT_SECONDS",
+        `must not exceed ${MAX_PRODUCTION_SESSION_SECONDS} in production`,
+      );
+    }
+    if (idle !== undefined && absolute !== undefined && idle > absolute) {
+      addIssue(
+        issues,
+        "SESSION_IDLE_TIMEOUT_SECONDS",
+        "must not exceed SESSION_ABSOLUTE_TIMEOUT_SECONDS",
+      );
+    }
+  }
+
   if (issues.length > 0) {
     throw new EnvironmentValidationError(issues);
   }
@@ -333,7 +574,11 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
       username: database.username as string,
       password: database.password as string,
       database: database.database as string,
+      sslMode,
+      sslCaPath,
+      sslCaCert,
     },
+    http,
     session: {
       secret: session.secret as string,
       idleTimeoutSeconds: session.idleTimeoutSeconds as number,

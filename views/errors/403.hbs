@@ -1,7 +1,22 @@
 <section class="error-page" aria-labelledby="error-title">
-  <h1 id="error-title">You cannot use this page</h1>
-  <p class="error-message">You do not have access to this page. Ask an administrator if you need access.</p>
-  <p class="error-actions">
-    <a class="button button-primary" href="/">Go home</a>
-  </p>
+  {{#if passwordChangeRequired}}
+    <h1 id="error-title">Change your password first</h1>
+    <p class="error-message">You must choose a new password before you can use other pages.</p>
+    <p class="error-actions">
+      <a class="button button-primary" href="/account/password">Change password</a>
+      <a class="button button-secondary" href="/logout">Sign out</a>
+    </p>
+  {{else}}{{#if sessionExpired}}
+    <h1 id="error-title">Session expired</h1>
+    <p class="error-message">Your session has expired. Please sign in again.</p>
+    <p class="error-actions">
+      <a class="button button-primary" href="/login">Sign in again</a>
+    </p>
+  {{else}}
+    <h1 id="error-title">You cannot use this page</h1>
+    <p class="error-message">You do not have access to this page. Ask an administrator if you need access.</p>
+    <p class="error-actions">
+      <a class="button button-primary" href="/">Go home</a>
+    </p>
+  {{/if}}{{/if}}
 </section>

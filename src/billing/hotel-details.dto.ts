@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { isPhoneNumber } from "../common/phone";
 import { DEFAULT_TAX_RULE, TaxRule } from "./tax";
 
 export interface HotelDetails {
@@ -61,6 +62,13 @@ export function parseHotelDetails(body: unknown): HotelDetails {
   }
   if (!values.hotelName) {
     errors.push({ field: "hotelName", message: "Enter the hotel name." });
+  }
+  // The hotel may list several numbers, separated by commas or slashes.
+  if (values.hotelPhone && !values.hotelPhone.split(/[,/]/).every(isPhoneNumber)) {
+    errors.push({
+      field: "hotelPhone",
+      message: "Use 10 to 12 digits per number. Separate numbers with a comma.",
+    });
   }
   if (values.hotelEmail && !/^[^\s@]+@[^\s@]+$/.test(values.hotelEmail)) {
     errors.push({

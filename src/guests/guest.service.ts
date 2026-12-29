@@ -18,7 +18,7 @@ import {
   GUEST_FULL_NAME_MAX_CHARACTERS,
   GUEST_FULL_NAME_MIN_CHARACTERS,
   GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS,
-  GUEST_PHONE_MAX_CHARACTERS,
+  isGuestPhoneValid,
   GUEST_SEARCH_MAX_CHARACTERS,
   GuestStatus,
   isGuestEmailValid,
@@ -132,7 +132,7 @@ interface ResolvedActor {
 const FULL_NAME_RULE =
   `must contain ${GUEST_FULL_NAME_MIN_CHARACTERS} through ${GUEST_FULL_NAME_MAX_CHARACTERS} characters after trimming`;
 const PHONE_RULE =
-  `must contain at most ${GUEST_PHONE_MAX_CHARACTERS} characters after trimming`;
+  "must be a phone number with 10 to 12 digits";
 const EMAIL_RULE =
   `must be one valid email address of at most ${GUEST_EMAIL_MAX_CHARACTERS} characters`;
 const ADDRESS_RULE =
@@ -166,7 +166,7 @@ function validateCreateCommand(
     issues.push({ field: "fullName", rule: FULL_NAME_RULE });
   }
 
-  if (!isGuestOptionalTextValid(source.phone, GUEST_PHONE_MAX_CHARACTERS)) {
+  if (!isGuestPhoneValid(source.phone)) {
     issues.push({ field: "phone", rule: PHONE_RULE });
   }
   if (!isGuestEmailValid(source.email)) {
@@ -224,7 +224,7 @@ function validateUpdateCommand(
   const hasPhone = source.phone !== undefined;
   if (
     hasPhone &&
-    !isGuestOptionalTextValid(source.phone, GUEST_PHONE_MAX_CHARACTERS)
+    !isGuestPhoneValid(source.phone)
   ) {
     issues.push({ field: "phone", rule: PHONE_RULE });
   }
@@ -381,16 +381,21 @@ export class GuestService {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * Pass `transaction` to save the guest as part of the caller's transaction,
+   * so it is rolled back with it and takes no second pool connection.
+   */
   async createGuest(
     command: CreateGuestCommand,
     context: GuestActorContext,
+    transaction?: EntityManager,
   ): Promise<GuestView> {
     const validated = validateCreateCommand(command);
     const actor = resolveActor(context);
     const sourceIp = resolveSourceIp(context);
     const now = new Date();
 
-    return this.dataSource.transaction(async (manager) => {
+    const create = async (manager: EntityManager): Promise<GuestView> => {
       const guest = new Guest();
       guest.id = randomUUID();
       guest.fullName = validated.fullName;
@@ -421,7 +426,11 @@ export class GuestService {
       );
 
       return toGuestView(guest);
-    });
+    };
+
+    return transaction === undefined
+      ? this.dataSource.transaction(create)
+      : create(transaction);
   }
 
   async updateGuest(

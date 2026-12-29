@@ -15,6 +15,10 @@
     <p>Normal check-out is for the scheduled departure date, {{formatDate booking.departureDate}}. Confirming check-out closes the stay. Payments already recorded are not changed, and any balance still to be received stays on the booking.</p>
   </div>
 
+  {{#if overdue}}
+    <p class="form-alert" role="note">The departure date has passed. Extend the stay to today before checking out.
+      <a href="/bookings/{{booking.id}}/extend">Extend stay</a></p>
+  {{/if}}
   <div class="confirmation-actions">
     <form class="form-region" method="post" action="{{formAction}}" aria-label="Confirm check-out for booking {{booking.bookingReference}}">
       {{> csrf-field token=csrfToken}}

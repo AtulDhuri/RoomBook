@@ -8,6 +8,7 @@
     type="{{#if type}}{{type}}{{else}}text{{/if}}"
     {{#unless omitValue}}value="{{value}}"{{/unless}}
     {{#if autocomplete}}autocomplete="{{autocomplete}}"{{/if}}
+    {{#if pattern}}pattern="{{pattern}}"{{/if}}
     {{#if required}}required aria-required="true"{{/if}}
     {{#if error}}aria-invalid="true"{{/if}}
     {{#if help}}aria-describedby="{{id}}-help{{#if error}} {{id}}-error{{/if}}"{{else}}{{#if error}}aria-describedby="{{id}}-error"{{/if}}{{/if}}

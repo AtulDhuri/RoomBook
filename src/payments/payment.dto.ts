@@ -42,8 +42,13 @@ export interface RecordPaymentDto {
   readonly amount: string;
   readonly method: PaymentMethod;
   readonly externalReference: string | null;
+  /** One-time key issued with the form. */
+  readonly submissionKey: string;
+  /** Set after the duplicate warning: the earlier payment that was shown. */
+  readonly confirmDuplicate: string | null;
 }
 
+const SUBMISSION_KEY_RULE = "This page is old. Reload the page and try again.";
 const AMOUNT_RULE =
   "Enter the amount received, greater than 0.00 and no greater than 9,999,999.99, with at most two fractional digits.";
 const METHOD_RULE = `Choose ${PAYMENT_METHODS.join(", ")}.`;
@@ -61,6 +66,8 @@ const PAYMENT_FORM_FIELDS = new Set([
   "amount",
   "method",
   "externalReference",
+  "submissionKey",
+  "confirmDuplicate",
 ]);
 const PAYMENT_ACTIONS = new Set(["record", "create", "save"]);
 const PAYMENT_METHOD_SET = new Set<string>(PAYMENT_METHODS);
@@ -224,8 +231,19 @@ export function parseRecordPaymentDto(body: unknown): RecordPaymentDto {
   const amount = parseAmount(source, issues);
   const method = parseMethod(source, issues);
   const externalReference = parseExternalReference(source, issues);
+  const submissionKey = isRoomUuid(source.submissionKey)
+    ? source.submissionKey.toLowerCase()
+    : null;
+  if (submissionKey === null) {
+    issues.push({ field: "submissionKey", rule: SUBMISSION_KEY_RULE });
+  }
 
-  if (issues.length > 0 || amount === null || method === null) {
+  if (
+    issues.length > 0 ||
+    amount === null ||
+    method === null ||
+    submissionKey === null
+  ) {
     throw new PaymentRequestValidationError(issues);
   }
 
@@ -233,6 +251,10 @@ export function parseRecordPaymentDto(body: unknown): RecordPaymentDto {
     amount,
     method,
     externalReference,
+    submissionKey,
+    confirmDuplicate: isRoomUuid(source.confirmDuplicate)
+      ? source.confirmDuplicate.toLowerCase()
+      : null,
   });
 }
 

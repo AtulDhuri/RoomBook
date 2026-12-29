@@ -3,7 +3,7 @@ import { BadRequestException } from "@nestjs/common";
 import {
   PASSWORD_MAX_CODE_POINTS,
   PASSWORD_MIN_CODE_POINTS,
-  isPasswordLengthValid,
+  isNewPasswordAllowed,
 } from "../auth/password.service";
 import {
   ACCOUNT_STATUSES,
@@ -128,7 +128,7 @@ const DISPLAY_NAME_RULE =
 const ROLE_RULE = `Choose ${STAFF_ROLES.join(" or ")}.`;
 const STATUS_RULE = `Choose ${ACCOUNT_STATUSES.join(" or ")}.`;
 const PASSWORD_RULE =
-  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters.`;
+  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters. Do not use a common password.`;
 const ACTION_RULE = "Choose an available form action.";
 const UNKNOWN_FIELD_RULE =
   "Remove fields that are not part of this form and try again.";
@@ -431,7 +431,7 @@ function validatePassword(
     return undefined;
   }
 
-  if (!isPasswordLengthValid(value)) {
+  if (!isNewPasswordAllowed(value)) {
     issues.push({ field, rule: PASSWORD_RULE });
     return undefined;
   }

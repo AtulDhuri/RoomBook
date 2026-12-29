@@ -2,6 +2,7 @@
 import "../config/load-env";
 
 import { createDataSourceFromEnvironment } from "./data-source";
+import { migrationEnvironment } from "./migration-environment";
 
 /**
  * TypeORM CLI entry point for migration:show, migration:run, and
@@ -11,6 +12,8 @@ import { createDataSourceFromEnvironment } from "./data-source";
  * bootstrap processes. Keeping this instance in a CLI-only file prevents
  * HTTP module imports from reading or validating the environment early.
  */
-const dataSource = createDataSourceFromEnvironment();
+const dataSource = createDataSourceFromEnvironment(
+  migrationEnvironment(process.env),
+);
 
 export default dataSource;

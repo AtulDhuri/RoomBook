@@ -1,6 +1,6 @@
-<form class="form-region" method="{{#if method}}{{method}}{{else}}post{{/if}}"{{#if action}} action="{{action}}"{{/if}}{{#if id}} aria-labelledby="{{id}}-title"{{else}}{{#if title}} aria-label="{{title}}"{{/if}}{{/if}}>
+<form class="form-region" method="{{#if method}}{{method}}{{else}}post{{/if}}"{{#if action}} action="{{action}}"{{/if}}{{#if id}} aria-labelledby="{{id}}-form-title"{{else}}{{#if title}} aria-label="{{title}}"{{/if}}{{/if}}>
   {{#if title}}
-    <h2 class="form-region-title"{{#if id}} id="{{id}}-title"{{/if}}>{{title}}</h2>
+    <h2 class="form-region-title"{{#if id}} id="{{id}}-form-title"{{/if}}>{{title}}</h2>
   {{/if}}
   {{#if csrfToken}}{{> csrf-field token=csrfToken}}{{/if}}
   {{> @partial-block}}

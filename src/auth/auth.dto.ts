@@ -3,7 +3,7 @@ import { BadRequestException } from "@nestjs/common";
 import {
   PASSWORD_MAX_CODE_POINTS,
   PASSWORD_MIN_CODE_POINTS,
-  isPasswordLengthValid,
+  isNewPasswordAllowed,
 } from "./password.service";
 import {
   STAFF_LOGIN_MAX_CHARACTERS,
@@ -75,7 +75,7 @@ const LOGIN_IDENTIFIER_RULE =
 const LOGIN_PASSWORD_RULE = "Enter your password.";
 const CURRENT_PASSWORD_RULE = "Enter your current password.";
 const NEW_PASSWORD_RULE =
-  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters.`;
+  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters. Do not use a common password.`;
 const CONFIRM_PASSWORD_RULE = "Enter the same new password in both fields.";
 const UNKNOWN_FIELD_RULE =
   "Remove fields that are not part of this form and try again.";
@@ -251,7 +251,7 @@ export function parsePasswordChangeDto(body: unknown): PasswordChangeDto {
     issues.push({ field: "currentPassword", rule: CURRENT_PASSWORD_RULE });
   }
 
-  if (newPassword !== undefined && !isPasswordLengthValid(newPassword)) {
+  if (newPassword !== undefined && !isNewPasswordAllowed(newPassword)) {
     issues.push({ field: "newPassword", rule: NEW_PASSWORD_RULE });
   }
 

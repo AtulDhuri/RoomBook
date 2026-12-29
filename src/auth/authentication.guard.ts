@@ -12,10 +12,9 @@ import {
   PERMISSION_METADATA_KEY,
   PermissionPolicy,
 } from "./permissions";
-import {
-  getRequestSession,
-  redirectToLogin,
-} from "./session.middleware";
+import { getRequestSession } from "./session.middleware";
+import { refuseSignedOut } from "./session-return";
+import { prefersJson } from "../common/http/safe-error";
 
 /** HTTP methods that represent browser page reads. */
 export const PROTECTED_PAGE_METHODS = Object.freeze([
@@ -87,10 +86,9 @@ export class AuthenticationGuard implements CanActivate {
 
     if (
       decision === "unauthenticated" &&
-      isProtectedPageRead(request)
+      (isProtectedPageRead(request) || prefersJson(request))
     ) {
-      // Ends the response so no protected page content can follow.
-      redirectToLogin(response);
+      refuseSignedOut(request, response);
       return false;
     }
 

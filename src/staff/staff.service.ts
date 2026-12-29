@@ -17,7 +17,7 @@ import {
   PASSWORD_MIN_CODE_POINTS,
   PasswordPolicyError,
   PasswordService,
-  isPasswordLengthValid,
+  isNewPasswordAllowed,
 } from "../auth/password.service";
 import { SessionService } from "../auth/session.service";
 import {
@@ -235,7 +235,7 @@ const DISPLAY_NAME_RULE =
 const ROLE_RULE = "must be Admin or Staff";
 const STATUS_RULE = "must be active or deactivated";
 const PASSWORD_RULE =
-  `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters`;
+  `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters and not be a common password`;
 const UNKNOWN_SOURCE_IP = "unknown";
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
@@ -329,7 +329,7 @@ function validateCreateCommand(
   const initialPassword = source.initialPassword;
   if (
     typeof initialPassword !== "string" ||
-    !isPasswordLengthValid(initialPassword)
+    !isNewPasswordAllowed(initialPassword)
   ) {
     issues.push({ field: "password", rule: PASSWORD_RULE });
   }
@@ -833,7 +833,7 @@ export class StaffAccountService {
 
     if (
       typeof newPassword !== "string" ||
-      !isPasswordLengthValid(newPassword)
+      !isNewPasswordAllowed(newPassword)
     ) {
       throw new StaffAccountValidationError([
         { field: "password", rule: PASSWORD_RULE },

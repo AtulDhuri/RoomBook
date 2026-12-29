@@ -9,6 +9,26 @@
 
 export type NodeEnvironment = "development" | "test" | "production";
 
+export type DatabaseSslMode =
+  | "disabled"
+  | "required"
+  | "verify_ca"
+  | "verify_identity";
+
+/** How browsers reach the application. */
+export interface HttpConfig {
+  /** False (the default) shows phones a "Desktop Version Required" page. */
+  readonly mobileAccessEnabled?: boolean;
+  /** Listen address. Undefined listens on every interface. */
+  readonly host?: string;
+  /** Proxy addresses whose X-Forwarded-* headers are believed. */
+  readonly trustProxy: readonly string[];
+  /** Public https:// origin, used to redirect plain HTTP in production. */
+  readonly publicOrigin?: string;
+  readonly tlsCertPath?: string;
+  readonly tlsKeyPath?: string;
+}
+
 export interface AppConfig {
   readonly nodeEnv: NodeEnvironment;
   readonly port: number;
@@ -18,7 +38,13 @@ export interface AppConfig {
     readonly username: string;
     readonly password: string;
     readonly database: string;
+    readonly sslMode?: DatabaseSslMode;
+    /** Path of the certificate authority that signed the server certificate. */
+    readonly sslCaPath?: string;
+    /** The same certificate as PEM text, for hosts that only offer variables. */
+    readonly sslCaCert?: string;
   };
+  readonly http?: HttpConfig;
   readonly session: {
     readonly secret: string;
     readonly idleTimeoutSeconds: number;

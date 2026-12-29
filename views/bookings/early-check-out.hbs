@@ -6,10 +6,13 @@
 
   {{> field-error-summary}}
 
+  {{#if review.sameDay}}
+    <p class="form-alert" role="note"><strong>Same-day check-out.</strong> The guest is leaving on the arrival day. The first night is still charged. Use this only when needed.</p>
+  {{/if}}
   <div class="confirmation-summary">
     <p><strong>Room:</strong> Room {{review.roomNumber}}</p>
     <p><strong>Arrival:</strong> {{formatDate review.arrivalDate}} (unchanged)</p>
-    <p><strong>Departure:</strong> {{formatDate review.previousDepartureDate}} to {{formatDate review.newDepartureDate}} (changed to the business date)</p>
+    <p><strong>Departure:</strong> {{formatDate review.previousDepartureDate}} to {{formatDate review.newDepartureDate}} {{#if review.sameDay}}(one night, the minimum charged){{else}}(changed to the business date){{/if}}</p>
     <p><strong>Previous accommodation total:</strong> {{formatInr review.previousTotal}}</p>
     <p><strong>New accommodation total:</strong> {{formatInr review.newTotal}}{{#if review.totalChanged}} (changed){{else}} (unchanged){{/if}}</p>
     <p><strong>Payment total:</strong> {{formatInr review.paymentTotal}}</p>
