@@ -2,14 +2,26 @@
   <div class="page-actions no-print">
     <button type="button" class="button button-primary" data-print>Print or save as PDF</button>
     <a class="button button-secondary" href="/bookings/{{bookingId}}">Back to booking</a>
-    {{#if isGroup}}
+    {{#unless isIssued}}
+      <form method="post" action="/bookings/{{bookingId}}/invoice" class="inline-form">
+        {{> csrf-field token=csrfToken}}
+        <input type="hidden" name="rooms" value="{{issueRooms}}">
+        <button type="submit" class="button button-primary">Issue official invoice</button>
+      </form>
+    {{/unless}}
+    {{#unless isIssued}}{{#if isGroup}}
       {{#if single}}
         <a class="button button-secondary" href="/bookings/{{bookingId}}/bill">One bill for all {{roomCount}} rooms</a>
       {{else}}
         <a class="button button-secondary" href="/bookings/{{bookingId}}/bill?rooms=one">Bill for this room only</a>
       {{/if}}
-    {{/if}}
+    {{/if}}{{/unless}}
   </div>
+  {{#if isIssued}}
+    <p class="feedback feedback-success no-print">Official immutable tax invoice. Reprints use the values captured at issue time.</p>
+  {{else}}
+    <p class="form-alert no-print"><strong>PREVIEW ONLY.</strong> Printing or saving this page does not issue an invoice. Review it, then use “Issue official invoice”.</p>
+  {{/if}}
   <p class="field-help no-print">To make a PDF, press the button and choose "Save as PDF" as the printer.</p>
   {{#unless hotel.hotelName}}
     <p class="form-alert no-print">The hotel name is empty. {{#if isAdmin}}<a href="/settings">Add your hotel details</a> first.{{else}}Ask an administrator to add the hotel details.{{/if}}</p>
@@ -25,9 +37,11 @@
         {{#if hotel.hotelTaxId}}<p>GST number: {{hotel.hotelTaxId}}</p>{{/if}}
       </div>
       <div class="bill-ref">
-        <p class="bill-word">Bill</p>
-        <p>{{billNumber}}</p>
-        <p>{{formatDate billDate}}</p>
+        <p class="bill-word">{{#if isIssued}}TAX INVOICE{{else}}BILL PREVIEW{{/if}}</p>
+        {{#if isIssued}}<p><strong>Invoice No:</strong> {{invoiceNumber}}</p>{{else}}<p>{{billNumber}}</p>{{/if}}
+        <p><strong>{{#if isIssued}}Invoice Date:{{else}}Date:{{/if}}</strong> {{#if isIssued}}{{formatInvoiceDate invoiceDate}}{{else}}{{formatDate billDate}}{{/if}}</p>
+        {{#if isIssued}}<p><strong>Booking Ref:</strong> {{bookingReferences}}</p>{{/if}}
+        {{#if sacCode}}<p><strong>SAC Code:</strong> {{sacCode}}</p>{{/if}}
       </div>
     </header>
 
@@ -74,5 +88,6 @@
     </table>
 
     <p class="bill-note">{{#if hotel.billNote}}{{hotel.billNote}}{{else}}Thank you for staying with us.{{/if}}</p>
+    {{#if isIssued}}{{#each limitations}}<p class="field-help no-print">Limitation: {{this}}</p>{{/each}}{{/if}}
   </article>
 </section>

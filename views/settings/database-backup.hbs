@@ -1,0 +1,23 @@
+<section class="settings-page" aria-labelledby="database-backup-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="database-backup-title">Database backup</h1>
+      <p class="page-intro">Download a compressed copy of the complete application database to this computer.</p>
+    </div>
+    <a class="button button-secondary" href="/settings">Back to settings</a>
+  </header>
+
+  <div class="form-region">
+    <h2 class="form-region-title">Download current database</h2>
+    <p>The backup includes hotel settings, rooms, guests, staff account password hashes, bookings, payments, invoices, and audit records.</p>
+    <p class="form-alert"><strong>Store this file securely.</strong> It contains confidential guest and financial information. Do not email it or keep it in a public folder.</p>
+    <p class="field-help">The server creates a consistent MySQL dump, compresses it, sends it directly to your browser, and removes its temporary server copy.</p>
+
+    <form method="post" action="/settings/database-backup/download">
+      {{> csrf-field token=csrfToken}}
+      <div class="form-actions">
+        <button type="submit" class="button button-primary">Download database backup</button>
+      </div>
+    </form>
+  </div>
+</section>

@@ -30,8 +30,13 @@
       <label class="field-label" for="billNote">Message at the bottom of the bill</label>
       <input id="billNote" name="billNote" type="text" maxlength="300" value="{{hotel.billNote}}" placeholder="Thank you for staying with us.">
     </div>
-    <h2 class="form-region-title">Tax</h2>
-    <p class="field-help">Applies to new bookings only. Please confirm the rates with your accountant.</p>
+    <h2 class="form-region-title">Tax &amp; Billing</h2>
+    <p class="field-help">Tax rates apply to new bookings only. SAC changes apply to newly issued invoices and never alter an issued invoice.</p>
+    <div class="form-field">
+      <label class="field-label" for="accommodationSacCode">Accommodation SAC Code <span class="required-text">(required)</span></label>
+      <input id="accommodationSacCode" name="accommodationSacCode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required value="{{hotel.accommodationSacCode}}" aria-describedby="accommodationSacHelp">
+      <p class="field-help" id="accommodationSacHelp">Enter the 6-digit SAC confirmed by your accountant, for example 996311.</p>
+    </div>
     <div class="form-field">
       <label class="field-label" for="taxMode">How is tax charged?</label>
       <select id="taxMode" name="taxMode">
@@ -65,4 +70,12 @@
       <button type="submit" class="button button-primary">Save</button>
     </div>
   </form>
+
+  <aside class="form-region" aria-labelledby="database-backup-heading">
+    <h2 class="form-region-title" id="database-backup-heading">Database backup</h2>
+    <p>Download a compressed copy of the complete database for secure local storage.</p>
+    <div class="form-actions">
+      <a class="button button-secondary" href="/settings/database-backup">Open database backup</a>
+    </div>
+  </aside>
 </section>

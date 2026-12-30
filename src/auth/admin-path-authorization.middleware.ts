@@ -41,6 +41,7 @@ export const ADMINISTRATOR_PATH_PREFIXES: readonly string[] = Object.freeze([
   "/rooms",
   "/cancellation-policies",
   "/activity-log",
+  "/reports/ca",
   "/settings",
 ]);
 

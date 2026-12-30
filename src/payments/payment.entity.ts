@@ -15,6 +15,7 @@ export const PAYMENT_METHODS = [
   "card_recorded",
   "bank_transfer",
   "other",
+  "upi",
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 

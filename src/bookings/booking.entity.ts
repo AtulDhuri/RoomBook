@@ -146,6 +146,16 @@ export class Booking {
   })
   accommodationTotal!: string;
 
+  /** Price per night agreed with the guest; NULL means standard prices. */
+  @Column({
+    name: "agreed_nightly_rate",
+    type: "decimal",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+  })
+  agreedNightlyRate!: string | null;
+
   @Column({
     name: "cancellation_policy_id",
     type: "char",

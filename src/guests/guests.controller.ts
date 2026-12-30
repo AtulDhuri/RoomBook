@@ -40,6 +40,7 @@ import {
   GuestPreferenceService,
   GuestPreferenceView,
 } from "./guest-preference.service";
+import { GuestSummaryService, GuestSummaryView } from "./guest-summary.service";
 import {
   GuestActorContext,
   GuestService,
@@ -78,14 +79,16 @@ interface GuestLayoutModel {
 
 export interface GuestListPageModel extends GuestLayoutModel {
   readonly pageTitle: string;
-  readonly guests: readonly GuestView[];
+  readonly guests: readonly GuestSummaryView[];
   readonly search: string;
+  readonly resultCount: number;
   readonly feedback?: FeedbackViewModel;
 }
 
 export interface GuestDetailPageModel extends GuestLayoutModel {
   readonly pageTitle: string;
   readonly guest: GuestView;
+  readonly summary: GuestSummaryView;
   readonly preferences: readonly GuestPreferenceView[];
   readonly preferencesEnabled: boolean;
   readonly feedback?: FeedbackViewModel;
@@ -138,6 +141,8 @@ export class GuestsController {
     private readonly csrf: CsrfService,
     @Optional()
     private readonly guestPreferences?: GuestPreferenceService,
+    @Optional()
+    private readonly guestSummaries?: GuestSummaryService,
   ) {}
 
   @Get()
@@ -153,11 +158,20 @@ export class GuestsController {
         ? await this.guests.listGuests()
         : await this.guests.searchGuests(search);
 
+    const summarized = this.guestSummaries
+      ? await this.guestSummaries.list(guests)
+      : guests.map((guest) => ({
+          ...guest, initials: "", bookingCount: 0,
+          currentStatusKind: "none" as const, currentStatusText: "No stays yet",
+          currentRoomNumber: "", currentDate: "",
+          balance: "0.00", hasBalance: false, totalPaid: "0.00", bookings: [],
+        }));
     const model: GuestListPageModel = {
       ...this.layoutModel(request, GUEST_BASE_PATH),
       pageTitle: "Guests",
-      guests,
+      guests: summarized,
       search,
+      resultCount: summarized.length,
     };
 
     const notice = query?.notice;
@@ -238,6 +252,9 @@ export class GuestsController {
       ),
       pageTitle: "Guest details",
       guest,
+      summary: this.guestSummaries
+        ? await this.guestSummaries.get(guest)
+        : { ...guest, initials: "", bookingCount: 0, currentStatusKind: "none", currentStatusText: "No stays yet", currentRoomNumber: "", currentDate: "", balance: "0.00", hasBalance: false, totalPaid: "0.00", bookings: [] },
       preferences,
       preferencesEnabled: this.guestPreferences !== undefined,
     };

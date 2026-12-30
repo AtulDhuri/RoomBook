@@ -450,6 +450,7 @@ function checkProductionSecrets(
 
 function freezeConfig(config: AppConfig): AppConfig {
   Object.freeze(config.database);
+  Object.freeze(config.databaseBackup);
   Object.freeze(config.session);
   Object.freeze(config.loginRateLimit);
   return Object.freeze(config);
@@ -499,6 +500,31 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
     addIssue(issues, "DB_HOST", "must be a host name when DB_SSL_MODE=verify_identity");
   }
 
+  const suppliedBackupUser = env.BACKUP_DB_USER;
+  const suppliedBackupPassword = env.BACKUP_DB_PASSWORD;
+  if ((suppliedBackupUser === undefined) !== (suppliedBackupPassword === undefined)) {
+    addIssue(issues, "BACKUP_DB_USER, BACKUP_DB_PASSWORD", "must be set together");
+  }
+  if (suppliedBackupUser !== undefined && suppliedBackupUser.trim().length === 0) {
+    addIssue(issues, "BACKUP_DB_USER", "must be a non-empty string");
+  }
+  if (suppliedBackupPassword !== undefined && suppliedBackupPassword.length === 0) {
+    addIssue(issues, "BACKUP_DB_PASSWORD", "must be a non-empty string");
+  }
+  const suppliedDumpPath = env.MYSQLDUMP_PATH;
+  if (suppliedDumpPath !== undefined && suppliedDumpPath.trim().length === 0) {
+    addIssue(issues, "MYSQLDUMP_PATH", "must be a non-empty executable path");
+  }
+  const databaseBackup = {
+    username: suppliedBackupUser ?? database.username,
+    password: suppliedBackupPassword ?? database.password,
+    executablePath: suppliedDumpPath ?? (
+      process.platform === "win32"
+        ? "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe"
+        : "mysqldump"
+    ),
+  };
+
   const session = {
     secret: validateSessionSecret(env, nodeEnv, issues),
     idleTimeoutSeconds: readPositiveInteger(
@@ -541,6 +567,17 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
   const http = parseHttp(env, production, issues);
   if (production) {
     checkProductionSecrets(env, sslMode, issues);
+    if (
+      suppliedBackupPassword !== undefined &&
+      (suppliedBackupPassword.length < MIN_PRODUCTION_DB_PASSWORD_LENGTH ||
+        PLACEHOLDER.test(suppliedBackupPassword))
+    ) {
+      addIssue(
+        issues,
+        "BACKUP_DB_PASSWORD",
+        `must be a generated value of at least ${MIN_PRODUCTION_DB_PASSWORD_LENGTH} characters in production`,
+      );
+    }
     const { idleTimeoutSeconds: idle, absoluteTimeoutSeconds: absolute } = session;
     if (absolute !== undefined && absolute > MAX_PRODUCTION_SESSION_SECONDS) {
       addIssue(
@@ -577,6 +614,11 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
       sslMode,
       sslCaPath,
       sslCaCert,
+    },
+    databaseBackup: {
+      username: databaseBackup.username as string,
+      password: databaseBackup.password as string,
+      executablePath: databaseBackup.executablePath,
     },
     http,
     session: {

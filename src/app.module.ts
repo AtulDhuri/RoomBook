@@ -13,6 +13,7 @@ import { ValidatedEnvironment } from "./config/app-config";
 import { AppConfigModule } from "./config/config.module";
 import { CancellationPoliciesModule } from "./cancellation-policies/cancellation-policies.module";
 import { DatabaseModule } from "./database/database.module";
+import { DatabaseBackupModule } from "./database-backup/database-backup.module";
 import { GuestsModule } from "./guests/guests.module";
 import { HomeModule } from "./home/home.module";
 import { PropertyModule } from "./property/property.module";
@@ -57,6 +58,7 @@ export class AppModule {
         CommonHttpModule,
         AppConfigModule.register(validated),
         DatabaseModule.register(validated),
+        DatabaseBackupModule.register(validated),
         AuthModule.register(validated),
         StaffModule.register(validated),
         RoomsModule.register(validated),

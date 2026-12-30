@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Post,
@@ -33,7 +34,16 @@ import {
   parseBookingListQuery,
   parseCreateAdvanceBookingDto,
   parseCreateWalkInBookingDto,
+  parseAgreedTotal,
+  BookingRequestValidationError,
+  CreateWalkInBookingDto,
 } from "./booking.dto";
+import {
+  PRICE_ADJUSTABLE_STATUSES,
+  PriceAdjustmentService,
+  PriceChoice,
+  PriceQuote,
+} from "./price-adjustment.service";
 import { PropertySettingsService } from "../property/property-settings.service";
 import {
   InlineGuestInterceptor,
@@ -45,7 +55,7 @@ import {
   BookingWithDetails,
   BookingListFilters,
 } from "./booking-query.service";
-import { BookingActorContext, BookingService } from "./booking.service";
+import { BookingActorContext, BookingService, RoomBookingExtras } from "./booking.service";
 import { RoomOptions, RoomOptionsService } from "./room-options.service";
 import { formatMinorUnits, parseExactMoney } from "../common/money/exact-money";
 import {
@@ -80,6 +90,7 @@ import {
   parseModificationBookingId,
 } from "./modification.dto";
 import { FoodNoteService, FoodNoteView } from "./food-note.service";
+import { Booking, BookingStatus } from "./booking.entity";
 import { Payment } from "../payments/payment.entity";
 import {
   PaymentBalanceProjection,
@@ -123,13 +134,33 @@ interface BookingLayoutModel {
   readonly csrfToken?: string;
 }
 
+export interface BookingListItem {
+  readonly id: string;
+  readonly bookingReference: string;
+  readonly guestName: string;
+  readonly guestPhone: string;
+  readonly roomNumber: string;
+  readonly arrivalDate: string;
+  readonly departureDate: string;
+  readonly status: BookingStatus;
+  readonly statusLabel: string;
+  readonly total: string;
+  readonly paid: string;
+  readonly balance: string;
+  readonly overpayment: string;
+  readonly hasBalance: boolean;
+  readonly hasOverpayment: boolean;
+  readonly canCheckIn: boolean;
+  readonly canCheckOut: boolean;
+}
+
 export interface BookingListPageModel extends BookingLayoutModel {
   readonly pageTitle: string;
-  readonly bookings: Awaited<
-    ReturnType<BookingQueryService["listBookings"]>
-  >;
+  readonly bookings: readonly BookingListItem[];
   readonly filters: BookingListQueryDto;
-  readonly statusOptions: typeof BOOKING_STATUS_OPTIONS;
+  readonly filterOptions: readonly { value: string; label: string; count: number; active: boolean }[];
+  readonly resultCount: number;
+  readonly isFiltered: boolean;
 }
 
 export interface AvailabilityPageModel extends BookingLayoutModel {
@@ -187,6 +218,7 @@ export interface BookingDetailPageModel extends BookingLayoutModel {
   /** Tax included in the total, if the booking has any. */
   readonly tax: { readonly name: string; readonly amount: string } | null;
   readonly pageTitle: string;
+  readonly canAdjustPrice: boolean;
   readonly booking: BookingWithDetails;
   readonly balance: PaymentBalanceProjection;
   readonly payments: readonly Payment[];
@@ -343,6 +375,7 @@ export class BookingsController {
     private readonly cancellation: CancellationService,
     private readonly modifications: BookingModificationService,
     private readonly settings: PropertySettingsService,
+    private readonly prices: PriceAdjustmentService,
   ) {}
 
   @Get()
@@ -353,14 +386,73 @@ export class BookingsController {
     @Query() query: Record<string, unknown>,
   ): Promise<BookingListPageModel> {
     const filters = parseBookingListQuery(query ?? {});
-    const bookings = await this.listBookings(filters);
+    const businessDate = await this.settings.getBusinessDate();
+    const [bookings, countRows] = await Promise.all([
+      this.listBookings(filters, businessDate),
+      this.listBookings({ ...filters, filter: "all" }, businessDate),
+    ]);
+    const balances = bookings.length
+      ? await this.payments.projectBalances(bookings.map((booking) => booking.id))
+      : [];
+    const balanceById = new Map(balances.map((balance) => [balance.bookingId, balance]));
+    const labels = new Map(BOOKING_STATUS_OPTIONS.map((option) => [option.value, option.label]));
+    const items: BookingListItem[] = bookings.map((booking) => {
+      const balance = balanceById.get(booking.id)!;
+      return {
+        id: booking.id,
+        bookingReference: booking.bookingReference,
+        guestName: booking.guest?.fullName ?? "Not available",
+        guestPhone: booking.guest?.phone ?? "",
+        roomNumber: booking.room?.roomNumber ?? "-",
+        arrivalDate: booking.arrivalDate,
+        departureDate: booking.departureDate,
+        status: booking.status,
+        statusLabel: labels.get(booking.status) ?? booking.status,
+        total: balance.effectiveCharge,
+        paid: balance.paymentTotal,
+        balance: balance.outstandingBalance,
+        overpayment: balance.overpaymentAmount,
+        hasBalance: balance.outstandingBalance !== "0.00",
+        hasOverpayment: balance.overpaymentAmount !== "0.00",
+        canCheckIn:
+          booking.status === "confirmed" &&
+          booking.arrivalDate <= businessDate &&
+          booking.departureDate > businessDate,
+        canCheckOut:
+          booking.status === "checked_in" && booking.departureDate === businessDate,
+      };
+    });
+    const options = [
+      ["all", "All"], ["arriving_today", "Arriving Today"],
+      ["departing_today", "Leaving Today"], ["staying", "Staying Now"],
+      ["upcoming", "Upcoming"], ["checked_out", "Checked Out"],
+      ["cancelled", "Cancelled"], ["no_show", "No Show"],
+    ] as const;
+    const matches = (booking: Booking, key: string): boolean => {
+      switch (key) {
+        case "arriving_today": return booking.arrivalDate === businessDate && !["cancelled", "no_show"].includes(booking.status);
+        case "departing_today": return (booking.departureDate === businessDate && ["checked_in", "checked_out"].includes(booking.status)) || (booking.departureDate < businessDate && booking.status === "checked_in");
+        case "staying": return booking.status === "checked_in";
+        case "upcoming": return booking.status === "confirmed" && booking.departureDate > businessDate;
+        case "checked_out": return booking.status === "checked_out";
+        case "cancelled": return booking.status === "cancelled";
+        case "no_show": return booking.status === "no_show";
+        default: return true;
+      }
+    };
+    const selected = filters.filter ?? "all";
 
     return {
       ...this.layoutModel(request, BOOKING_BASE_PATH),
       pageTitle: "Bookings",
-      bookings,
+      bookings: items,
       filters,
-      statusOptions: BOOKING_STATUS_OPTIONS,
+      filterOptions: options.map(([value, label]) => ({
+        value, label, count: countRows.filter((booking) => matches(booking, value)).length,
+        active: value === selected,
+      })),
+      resultCount: items.length,
+      isFiltered: Boolean(filters.q || filters.from || filters.to || filters.filter && filters.filter !== "all" || filters.arrivalDate || filters.status || filters.reference),
     };
   }
 
@@ -421,6 +513,92 @@ export class BookingsController {
     @Query("departureDate") departureDate?: unknown,
   ): Promise<RoomOptions> {
     return this.roomOptions.forStay(arrivalDate, departureDate);
+  }
+
+  /** What the booking popup needs before its first step. */
+  @Get("/wizard")
+  @Roles(StaffRole.Admin, StaffRole.Staff)
+  async wizard(@Req() request: Request) {
+    const [{ guests, cancellationPolicies }, businessDate] = await Promise.all([
+      this.formOptions(),
+      this.settings.getBusinessDate(),
+    ]);
+    const session = getRequestSession(request);
+    return {
+      csrfToken: session ? this.csrf.createToken(session) : "",
+      businessDate,
+      canEditPrice: session?.account?.role === StaffRole.Admin,
+      guests: guests.map((guest) => ({
+        id: guest.id,
+        name: guest.fullName,
+        phone: guest.phone ?? "",
+        city: guest.address ?? "",
+      })),
+      policies: cancellationPolicies.map((policy) => ({
+        id: policy.id,
+        name: policy.name,
+        isDefault: policy.id === defaultPolicyId(cancellationPolicies),
+      })),
+    };
+  }
+
+  /** Current total, or the result of a proposed choice. */
+  @Get("/:id/price")
+  @Roles(StaffRole.Admin)
+  async priceQuote(
+    @Param("id") rawId: string,
+    @Query("agreedTotal") total?: unknown,
+  ): Promise<PriceQuote> {
+    return this.prices.quote(
+      parseBookingId(rawId),
+      total === undefined ? null : this.priceChoice(total),
+    );
+  }
+
+  @Post("/:id/price")
+  @Roles(StaffRole.Admin)
+  @CsrfProtected()
+  async changePrice(
+    @Param("id") rawId: string,
+    @Body() body: unknown,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const id = parseBookingId(rawId);
+    const total = isRecord(body) ? body.agreedTotal : undefined;
+    await this.prices.apply(id, this.priceChoice(total), this.actorContext(request));
+    this.redirectToBooking(response, id);
+  }
+
+  /** An agreed total in rupees, or "standard" to drop it. */
+  private priceChoice(value: unknown): PriceChoice {
+    const choice = value === "standard" ? "standard" : parseAgreedTotal(value);
+    if (choice === undefined) {
+      throw new BookingRequestValidationError([
+        { field: "agreedTotal", rule: "Enter the agreed total in whole rupees." },
+      ]);
+    }
+    return choice;
+  }
+
+  /** Only an Administrator may agree a price; the advance joins the booking. */
+  private bookingExtras(
+    dto: Pick<CreateWalkInBookingDto, "agreedTotal" | "advance">,
+    request: Request,
+  ): RoomBookingExtras {
+    if (dto.agreedTotal && getRequestSession(request)?.account?.role !== StaffRole.Admin) {
+      throw new ForbiddenException("Only an administrator can change the price.");
+    }
+    const advance = dto.advance;
+    return {
+      agreedTotal: dto.agreedTotal,
+      ...(advance
+        ? {
+            onCreated: (manager, bookings) =>
+              this.payments.recordAdvance(manager, bookings, advance, this.actorContext(request)),
+          }
+        : {}),
+    };
   }
 
   @Get("/created")
@@ -494,6 +672,7 @@ export class BookingsController {
       this.actorContext(request),
       false,
       (request as InlineGuestRequest).createInlineGuest,
+      this.bookingExtras(dto, request),
     );
     this.redirectToCreated(response, bookings);
   }
@@ -549,6 +728,7 @@ export class BookingsController {
       this.actorContext(request),
       true,
       (request as InlineGuestRequest).createInlineGuest,
+      this.bookingExtras(dto, request),
     );
     this.redirectToCreated(response, bookings);
   }
@@ -570,6 +750,9 @@ export class BookingsController {
       ...this.layoutModel(request, `${BOOKING_BASE_PATH}/${booking.id}`),
       pageTitle: "Booking details",
       booking,
+      canAdjustPrice:
+        getRequestSession(request)?.account?.role === StaffRole.Admin &&
+        PRICE_ADJUSTABLE_STATUSES.includes(booking.status),
       canMarkNoShow:
         booking.status === "confirmed" &&
         (await this.settings.getBusinessDate()) >= String(booking.arrivalDate),
@@ -922,9 +1105,10 @@ export class BookingsController {
 
   private async listBookings(
     filters: BookingListFilters,
+    businessDate?: string,
   ): Promise<Awaited<ReturnType<BookingQueryService["listBookings"]>>> {
     if (typeof this.queries.listBookings === "function") {
-      return this.queries.listBookings(filters);
+      return this.queries.listBookings(filters, businessDate);
     }
 
     return this.queries.list(filters);

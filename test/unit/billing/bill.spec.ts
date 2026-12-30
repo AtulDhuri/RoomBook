@@ -53,16 +53,25 @@ describe("bill", () => {
 
 describe("hotel details form", () => {
   it("trims values and requires the hotel name", () => {
-    expect(parseHotelDetails({ hotelName: "  Sea View  " }).hotelName).toBe(
+    expect(parseHotelDetails({ hotelName: "  Sea View  ", accommodationSacCode: "996311" }).hotelName).toBe(
       "Sea View",
     );
-    expect(() => parseHotelDetails({ hotelName: " " })).toThrow();
+    expect(() => parseHotelDetails({ hotelName: " ", accommodationSacCode: "996311" })).toThrow();
   });
 
   it("rejects unknown fields and values that are too long", () => {
     expect(() =>
-      parseHotelDetails({ hotelName: "A", currencyCode: "USD" }),
+      parseHotelDetails({ hotelName: "A", accommodationSacCode: "996311", currencyCode: "USD" }),
     ).toThrow();
-    expect(() => parseHotelDetails({ hotelName: "A".repeat(121) })).toThrow();
+    expect(() => parseHotelDetails({ hotelName: "A".repeat(121), accommodationSacCode: "996311" })).toThrow();
+  });
+});
+
+describe("accommodation SAC settings", () => {
+  it("accepts a six-digit numeric SAC and rejects empty or malformed values", () => {
+    expect(parseHotelDetails({ hotelName: "A", accommodationSacCode: "996311" }).accommodationSacCode).toBe("996311");
+    expect(() => parseHotelDetails({ hotelName: "A", accommodationSacCode: "" })).toThrow();
+    expect(() => parseHotelDetails({ hotelName: "A", accommodationSacCode: "99631" })).toThrow();
+    expect(() => parseHotelDetails({ hotelName: "A", accommodationSacCode: "99A311" })).toThrow();
   });
 });

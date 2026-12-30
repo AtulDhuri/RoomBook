@@ -67,7 +67,7 @@ test.describe("D1: expired session", () => {
 });
 
 test.describe("D2: navigation on every screen size", () => {
-  const EVERY = ["Home", "Guests", "Bookings", "Payments", "Staff", "Rooms", "Cancellation policies", "Settings",
+  const EVERY = ["Dashboard", "Guests", "Bookings", "Payments", "Staff", "Rooms", "Cancellation policies", "Settings",
     "Activity log", "Change password", "Sign out"];
 
   for (const width of [null, 320]) {

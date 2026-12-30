@@ -60,7 +60,7 @@ describe("room tax", () => {
 
   it("reads the settings form and leaves tax off by default", () => {
     const rule = (body: Record<string, string>) =>
-      JSON.parse(parseHotelDetails({ hotelName: "A", ...body }).taxRule);
+      JSON.parse(parseHotelDetails({ hotelName: "A", accommodationSacCode: "996311", ...body }).taxRule);
 
     expect(rule({}).mode).toBe("none");
     expect(rule({ taxMode: "added", taxPercent: "12.5" }).rate).toBe(1250);

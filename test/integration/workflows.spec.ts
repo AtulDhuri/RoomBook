@@ -31,7 +31,7 @@ suite("business workflows", () => {
   };
   const setTax = async (fields: Record<string, string>) => {
     await admin.get("/settings");
-    return admin.post("/settings", { hotelName: "QA Hotel", ...fields }, json);
+    return admin.post("/settings", { hotelName: "QA Hotel", accommodationSacCode: "996311", ...fields }, json);
   };
 
   beforeAll(async () => {
@@ -589,10 +589,11 @@ suite("administration workflows", () => {
 
   it("settings: validation and persistence", async () => {
     await admin.get("/settings");
-    expect((await admin.post("/settings", { hotelName: "" }, json)).status).toBe(400);
-    expect((await admin.post("/settings", { hotelName: "H", taxMode: "added", taxPercent: "150" }, json)).status).toBe(400);
-    expect((await admin.post("/settings", { hotelName: "QA Inn", hotelAddress: "Line1\r\nLine2" }, json)).status).toBe(303);
-    expect(await count("property_settings", "hotel_name = 'QA Inn'")).toBe(1);
+    expect((await admin.post("/settings", { hotelName: "", accommodationSacCode: "996311" }, json)).status).toBe(400);
+    expect((await admin.post("/settings", { hotelName: "H", accommodationSacCode: "996311", taxMode: "added", taxPercent: "150" }, json)).status).toBe(400);
+    expect((await admin.post("/settings", { hotelName: "H", accommodationSacCode: "99A311" }, json)).status).toBe(400);
+    expect((await admin.post("/settings", { hotelName: "QA Inn", hotelAddress: "Line1\r\nLine2", accommodationSacCode: "996311" }, json)).status).toBe(303);
+    expect(await count("property_settings", "hotel_name = 'QA Inn' AND accommodation_sac_code = '996311'")).toBe(1);
   });
 
   it("audit trail records actions and holds no secrets", async () => {

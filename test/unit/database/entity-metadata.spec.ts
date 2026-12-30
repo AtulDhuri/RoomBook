@@ -28,6 +28,9 @@ import { Booking } from "../../../src/bookings/booking.entity";
 import { BookingNightlyRate } from "../../../src/bookings/booking-nightly-rate.entity";
 import { Payment } from "../../../src/payments/payment.entity";
 import { BookingFoodNote } from "../../../src/bookings/booking-food-note.entity";
+import { IssuedInvoice } from "../../../src/billing/invoice.entity";
+import { InvoiceBooking } from "../../../src/billing/invoice-booking.entity";
+import { InvoiceFyCounter } from "../../../src/billing/invoice-counter.entity";
 
 describe("Phase 1 and Phase 2 persistence entity metadata", () => {
   let dataSource: DataSource;
@@ -72,6 +75,9 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
       BookingNightlyRate,
       Payment,
       BookingFoodNote,
+      IssuedInvoice,
+      InvoiceBooking,
+      InvoiceFyCounter,
     ]);
     expect([...metadataByTable.keys()].sort()).toEqual([
       "application_bootstrap_state",
@@ -82,6 +88,9 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
       "cancellation_policies",
       "guest_preferences",
       "guests",
+      "invoice_bookings",
+      "invoice_fy_counters",
+      "issued_invoices",
       "login_attempt_records",
       "login_rate_limit_buckets",
       "payments",

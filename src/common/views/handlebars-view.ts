@@ -314,6 +314,25 @@ export function formatInrAmount(value: unknown): string {
   return `INR ${grouped}.${fraction}`;
 }
 
+/** "₹42,500" or "₹1,200.50", with Indian digit grouping. */
+export function formatRupeeAmount(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9]+(\.[0-9]{1,2})?$/.test(value)) {
+    return "";
+  }
+  const amount = Number(value);
+  return `₹${amount.toLocaleString("en-IN", {
+    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/** Up to two initials for the avatar beside the signed-in user's name. */
+export function initialsOf(value: unknown): string {
+  return typeof value === "string"
+    ? value.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("")
+    : "";
+}
+
 export const DATE_DISPLAY_TIME_ZONE = "Asia/Kolkata";
 
 const ENGLISH_MONTHS = [
@@ -537,12 +556,24 @@ export function createEscapedHandlebars(): typeof Handlebars {
     return formatInrAmount(value);
   });
 
+  handlebars.registerHelper("formatRupee", (value: unknown) => {
+    return formatRupeeAmount(value);
+  });
+
+  handlebars.registerHelper("initials", (value: unknown) => {
+    return initialsOf(value);
+  });
+
   handlebars.registerHelper("formatDate", (value: unknown) => {
     return formatDate(value);
   });
 
   handlebars.registerHelper("formatDateTime", (value: unknown) => {
     return formatDateTime(value);
+  });
+
+  handlebars.registerHelper("formatInvoiceDate", (value: unknown) => {
+    return formatDate(value).replaceAll("/", "-");
   });
 
   handlebars.compile = ((

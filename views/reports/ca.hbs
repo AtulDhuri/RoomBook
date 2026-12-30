@@ -1,0 +1,38 @@
+<section class="page-section" aria-labelledby="ca-title">
+  <div class="page-heading">
+    <div><h1 id="ca-title">CA Reports</h1><p>Issued-invoice sales and actual payment collections.</p></div>
+    <a class="button button-primary" href="/reports/ca/download?{{downloadQuery}}">Download Excel</a>
+  </div>
+
+  <form method="get" action="/reports/ca" class="filter-form">
+    <fieldset>
+      <legend>Date range</legend>
+      <div class="form-field"><label for="from">From Date</label><input id="from" name="from" type="date"></div>
+      <div class="form-field"><label for="to">To Date</label><input id="to" name="to" type="date"></div>
+    </fieldset>
+    <p><strong>Or choose one:</strong></p>
+    <div class="form-field"><label for="month">Month</label><input id="month" name="month" type="month"></div>
+    <div class="form-field"><label for="fy">Indian Financial Year</label><input id="fy" name="fy" type="text" inputmode="numeric" placeholder="2026-27" pattern="[0-9]{4}-[0-9]{2}"></div>
+    <button class="button button-secondary" type="submit">Generate Report</button>
+  </form>
+
+  <p><strong>Report period:</strong> {{period.label}}</p>
+  <div class="stats-grid">
+    <article class="stat-card"><span>Total Invoiced Sales</span><strong>{{formatInr report.totals.sales}}</strong></article>
+    <article class="stat-card"><span>Taxable Sales</span><strong>{{formatInr report.totals.taxable}}</strong></article>
+    <article class="stat-card"><span>CGST</span><strong>{{formatInr report.totals.cgst}}</strong></article>
+    <article class="stat-card"><span>SGST</span><strong>{{formatInr report.totals.sgst}}</strong></article>
+    <article class="stat-card"><span>IGST</span><strong>{{formatInr report.totals.igst}}</strong></article>
+    <article class="stat-card"><span>Total Collections</span><strong>{{formatInr report.totals.collections}}</strong></article>
+    <article class="stat-card"><span>Outstanding Amount</span><strong>{{formatInr report.totals.outstanding}}</strong></article>
+    <article class="stat-card"><span>Refunds</span><strong>{{#if report.totals.refunds}}{{formatInr report.totals.refunds}}{{else}}Not recorded{{/if}}</strong></article>
+  </div>
+
+  <h2>Issued invoices</h2>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Guest</th><th>SAC Code</th><th class="num">Taxable</th><th class="num">Tax</th><th class="num">Total</th></tr></thead><tbody>
+    {{#each report.invoices}}<tr><td>{{formatDate invoiceDate}}</td><td>{{invoiceNumber}}</td><td>{{snapshot.guest.name}}</td><td>{{snapshot.sac}}</td><td class="num">{{formatInr taxableTotal}}</td><td class="num">{{formatInr taxTotal}}</td><td class="num">{{formatInr grandTotal}}</td></tr>{{else}}<tr><td colspan="7">No issued invoices in this period.</td></tr>{{/each}}
+  </tbody></table></div>
+
+  <h2>Known limitations</h2>
+  <ul>{{#each report.limitations}}<li>{{this}}</li>{{/each}}</ul>
+</section>

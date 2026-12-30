@@ -597,6 +597,64 @@ export class PaymentService {
     }
   }
 
+  /**
+   * Records money received while booking, inside the booking's own
+   * transaction. Rooms are booked separately, so the amount fills the first
+   * booking's total, then the next.
+   */
+  async recordAdvance(
+    manager: EntityManager,
+    bookings: readonly Booking[],
+    advance: { readonly amount: string; readonly method: PaymentMethod },
+    actorContext: PaymentActorContext,
+  ): Promise<void> {
+    const actor = resolveActor(actorContext);
+    const sourceIp = resolveSourceIp(actorContext);
+    const now = this.serverClock.now();
+    let remaining = storedMoney(advance.amount, "advance amount").minorUnits;
+    const total = bookings.reduce((sum, booking) => sum + this.effectiveChargeMinorUnits(booking), 0);
+    if (remaining > total) {
+      throw new PaymentValidationError([
+        { field: "advanceAmount", rule: "The payment is more than the total." },
+      ]);
+    }
+
+    for (const booking of bookings) {
+      const share = Math.min(remaining, this.effectiveChargeMinorUnits(booking));
+      if (share <= 0) {
+        continue;
+      }
+      remaining -= share;
+
+      const payment = new Payment();
+      payment.id = randomUUID();
+      payment.bookingId = booking.id;
+      payment.amount = formatMinorUnits(share);
+      payment.currencyCode = booking.currencyCode;
+      payment.method = advance.method;
+      payment.externalReference = null;
+      // A repeated booking fails on the room overlap before reaching here.
+      payment.submissionKey = randomUUID();
+      payment.paidAt = new Date(now.getTime());
+      payment.receivedByStaffAccountId = actor.staffAccountId;
+      payment.createdAt = new Date(now.getTime());
+      await manager.save(payment);
+
+      await this.audit.record(
+        {
+          action: AuditAction.PaymentRecorded,
+          outcome: AuditOutcome.Success,
+          sourceIp,
+          actorStaffAccountId: actor.staffAccountId,
+          actorLoginIdentifier: actor.loginIdentifier,
+          occurredAt: now,
+          metadata: { bookingId: booking.id, paymentId: payment.id, changedFields: ["payment"] },
+        },
+        manager,
+      );
+    }
+  }
+
   async balanceFor(bookingId: string): Promise<PaymentBalanceProjection> {
     const id = requireBookingId(bookingId);
     const projections = await this.projectBalances([id]);

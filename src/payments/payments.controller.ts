@@ -62,6 +62,7 @@ const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> =
     card_recorded: "Card (already received outside this application)",
     bank_transfer: "Bank transfer",
     other: "Other",
+    upi: "UPI",
   });
 
 export const PAYMENT_METHOD_OPTIONS = Object.freeze(

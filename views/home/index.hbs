@@ -1,5 +1,8 @@
+{{#if dashboard}}
+  {{> dashboard}}
+{{else}}
 <div class="welcome">
-  {{#if dashboard}}<h1>Welcome, {{displayName}}</h1>{{else}}<h2>Welcome, {{displayName}}</h2>{{/if}}
+  <h2>Welcome, {{displayName}}</h2>
   <p>Here is what needs your attention today.</p>
 </div>
 
@@ -12,7 +15,4 @@
     {{/each}}
   </div>
 </section>
-
-{{#if dashboard}}
-  {{> dashboard}}
 {{/if}}

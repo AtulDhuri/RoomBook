@@ -25,7 +25,7 @@ import { StaffRole } from "../staff/staff-account.entity";
 /** The authenticated landing route. */
 export const HOME_ROUTE = "/";
 export const HOME_VIEW = "home/index";
-export const HOME_PAGE_TITLE = "Home";
+export const HOME_PAGE_TITLE = "Dashboard";
 
 /** Landing destinations that already have explicit server-side permissions. */
 export const HOME_ACTIONS = Object.freeze({

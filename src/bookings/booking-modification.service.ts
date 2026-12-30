@@ -25,6 +25,7 @@ import { PropertySettingsService } from "../property/property-settings.service";
 import { SERVER_CLOCK, ServerClock } from "../property/server-clock";
 import { Room } from "../rooms/room.entity";
 import { isCanonicalDate, isRoomUuid } from "../rooms/room-validation";
+import { standardTaxRule } from "./agreed-price";
 import { AvailabilityService } from "./availability.service";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
 import {
@@ -620,6 +621,11 @@ export class BookingModificationService {
 
         booking.arrivalDate = review.newArrivalDate;
         booking.departureDate = review.newDepartureDate;
+        if (review.newRoomId !== booking.roomId) {
+          booking.agreedNightlyRate = null;
+          const rule = standardTaxRule(parseTaxRule(booking.taxRule));
+          booking.taxRule = rule === null ? null : JSON.stringify(rule);
+        }
         booking.roomId = review.newRoomId;
         booking.accommodationTotal = newTotal;
         booking.updatedByStaffAccountId = actor.staffAccountId;
@@ -885,6 +891,7 @@ export class BookingModificationService {
       newDepartureDate,
       addedCount,
       parseTaxRule(booking.taxRule),
+      booking.agreedNightlyRate,
     );
     const addedNights = priced.nights.map((night) =>
       Object.freeze({
@@ -1059,9 +1066,12 @@ export class BookingModificationService {
       newArrivalDate,
       newDepartureDate,
       nightCount,
-      parseTaxRule(booking.taxRule),
+      newRoomId === booking.roomId
+        ? parseTaxRule(booking.taxRule)
+        : standardTaxRule(parseTaxRule(booking.taxRule)),
+      newRoomId === booking.roomId ? booking.agreedNightlyRate : null,
     );
-    const newNights = priced.nights.map((night) =>
+    let newNights = priced.nights.map((night) =>
       Object.freeze({
         stayDate: night.stayDate,
         nightlyRate: night.nightlyRate,
@@ -1089,12 +1099,26 @@ export class BookingModificationService {
       booking.accommodationTotal,
       "accommodation total",
     );
-    const totalChanged = previousTotalMinor !== priced.totalMinorUnits;
+    // The same number of nights in the same room costs what was agreed.
+    const keepsAgreed =
+      booking.agreedNightlyRate !== null &&
+      booking.agreedNightlyRate !== undefined &&
+      newRoomId === booking.roomId &&
+      previousNights.length === newNights.length;
+    if (keepsAgreed) {
+      newNights = newNights.map((night, index) =>
+        Object.freeze({ ...night, nightlyRate: previousNights[index].nightlyRate }),
+      );
+    }
+    const newTotalAmount = keepsAgreed
+      ? formatMinorUnits(previousTotalMinor)
+      : priced.accommodationTotal;
+    const totalChanged = !keepsAgreed && previousTotalMinor !== priced.totalMinorUnits;
     const balance = await this.payments.projectBalanceWithin(manager, {
       id: booking.id,
       currencyCode: booking.currencyCode,
       status: booking.status,
-      accommodationTotal: priced.accommodationTotal,
+      accommodationTotal: newTotalAmount,
       assessedCancellationCharge: booking.assessedCancellationCharge,
     });
 
@@ -1116,7 +1140,7 @@ export class BookingModificationService {
       previousNights: Object.freeze(previousNights),
       newNights: Object.freeze(newNights),
       previousTotal: formatMinorUnits(previousTotalMinor),
-      newTotal: priced.accommodationTotal,
+      newTotal: newTotalAmount,
       totalChanged,
       confirmationRequired: totalChanged,
       paymentTotal: balance.paymentTotal,
@@ -1124,7 +1148,7 @@ export class BookingModificationService {
       overpaymentAmount: balance.overpaymentAmount,
     });
 
-    return { review, nights: newNights, newTotal: priced.accommodationTotal };
+    return { review, nights: newNights, newTotal: newTotalAmount };
   }
 
   /**

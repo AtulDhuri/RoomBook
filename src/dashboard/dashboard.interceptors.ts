@@ -34,6 +34,7 @@ export class DashboardInterceptor implements NestInterceptor {
         return {
           ...page,
           isAdmin: model.role === StaffRole.Admin,
+          firstName: model.displayName.trim().split(/\s+/)[0],
           dashboard: await this.dashboards.dashboard(request.query?.date),
         };
       }),

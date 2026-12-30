@@ -64,7 +64,7 @@ test.describe("sign-in and access", () => {
       if (role === "admin") await signIn(page);
       else await signIn(page, await ensureStaff(page), "staff");
       const links = await page.locator(".site-navigation a").evaluateAll((all) => all.map((a) => [a.textContent!.trim(), a.getAttribute("href")!]));
-      const expected = ["Home", "Guests", "Bookings", "Payments", ...(role === "admin" ? ["Staff", "Rooms", "Cancellation policies", "Settings", "Activity log"] : []), "Change password", "Sign out"];
+      const expected = ["Dashboard", ...(role === "admin" ? ["Rooms"] : []), "Bookings", "Guests", "Payments", ...(role === "admin" ? ["Settings", "Staff", "Cancellation policies", "Activity log"] : []), "Change password", "Sign out"];
       expect(links.map(([label]) => label)).toEqual(expected);
       for (const [label, href] of links) {
         const link = page.locator(".site-navigation a", { hasText: label });

@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 
+import { PAYMENT_METHODS, PaymentMethod } from "../payments/payment.entity";
 import { BOOKING_STATUSES, BookingStatus } from "./booking.entity";
 import { isCanonicalDate, isRoomUuid } from "../rooms/room-validation";
 
@@ -39,7 +40,18 @@ export interface AvailabilityQueryDto {
   readonly occupants: number;
 }
 
+export const BOOKING_LIST_FILTERS = [
+  "all", "arriving_today", "departing_today", "staying", "upcoming",
+  "checked_out", "cancelled", "no_show",
+] as const;
+export type BookingListFilter = (typeof BOOKING_LIST_FILTERS)[number];
+
 export interface BookingListQueryDto {
+  readonly q?: string;
+  readonly from?: string;
+  readonly to?: string;
+  readonly filter?: BookingListFilter;
+  /** Legacy links remain supported. */
   readonly arrivalDate?: string;
   readonly status?: BookingStatus;
   readonly reference?: string;
@@ -53,6 +65,8 @@ export interface CreateAdvanceBookingDto {
   readonly adultCount: number;
   readonly childCount: number;
   readonly cancellationPolicyId: string;
+  readonly agreedTotal?: number;
+  readonly advance?: AdvancePayment;
 }
 
 export interface CreateWalkInBookingDto {
@@ -62,7 +76,17 @@ export interface CreateWalkInBookingDto {
   readonly adultCount: number;
   readonly childCount: number;
   readonly cancellationPolicyId: string;
+  readonly agreedTotal?: number;
+  readonly advance?: AdvancePayment;
 }
+
+/** Money received while booking. */
+export interface AdvancePayment {
+  readonly amount: string;
+  readonly method: PaymentMethod;
+}
+
+const TOTAL_RULE = "Enter the agreed total in whole rupees.";
 
 const DATE_RULE = "Enter a real calendar date in YYYY-MM-DD form.";
 const UUID_RULE = "Choose a valid record.";
@@ -71,6 +95,8 @@ const CHILD_COUNT_RULE = "Enter a whole number of children from 0 through 19.";
 const OCCUPANTS_RULE = "Enter a whole number of occupants from 1 through 20.";
 const STATUS_RULE = `Choose ${BOOKING_STATUSES.join(", ")}.`;
 const REFERENCE_RULE = "Enter a booking reference of at most 24 characters.";
+const SEARCH_RULE = "Enter at most 120 characters without control characters.";
+const LIST_FILTER_RULE = `Choose ${BOOKING_LIST_FILTERS.join(", ")}.`;
 const ACTION_RULE = "Choose an available form action.";
 const UNKNOWN_FIELD_RULE =
   "Remove fields that are not part of this form and try again.";
@@ -80,7 +106,7 @@ const AVAILABILITY_FIELDS = new Set([
   "departureDate",
   "occupants",
 ]);
-const LIST_FIELDS = new Set(["arrivalDate", "status", "reference"]);
+const LIST_FIELDS = new Set(["q", "from", "to", "filter", "arrivalDate", "status", "reference"]);
 const ADVANCE_FIELDS = new Set([
   "_csrf",
   "intent",
@@ -92,6 +118,9 @@ const ADVANCE_FIELDS = new Set([
   "adultCount",
   "childCount",
   "cancellationPolicyId",
+  "agreedTotal",
+  "advanceAmount",
+  "advanceMethod",
 ]);
 const WALK_IN_FIELDS = new Set([
   "_csrf",
@@ -103,6 +132,9 @@ const WALK_IN_FIELDS = new Set([
   "adultCount",
   "childCount",
   "cancellationPolicyId",
+  "agreedTotal",
+  "advanceAmount",
+  "advanceMethod",
 ]);
 const ADVANCE_ACTIONS = new Set(["create", "save"]);
 const WALK_IN_ACTIONS = new Set(["create", "save"]);
@@ -275,6 +307,51 @@ function parseRoomIds(
   return [...new Set((values as string[]).map((value) => value.toLowerCase()))];
 }
 
+/** The total agreed for the whole stay, in whole rupees. */
+export function parseAgreedTotal(
+  raw: unknown,
+  issues: BookingRequestIssue[] = [],
+): number | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (typeof raw !== "string" || !/^[1-9][0-9]{0,8}$/.test(raw)) {
+    issues.push({ field: "agreedTotal", rule: TOTAL_RULE });
+    return undefined;
+  }
+  return Number(raw);
+}
+
+function parseAdvance(
+  source: Record<string, unknown>,
+  issues: BookingRequestIssue[],
+): AdvancePayment | undefined {
+  const amount = optionalString(source, "advanceAmount", "Enter the amount received.", issues)?.trim() ?? "";
+  if (amount === "" || /^0+(\.0{1,2})?$/.test(amount)) {
+    return undefined;
+  }
+  if (!/^[0-9]{1,7}(\.[0-9]{1,2})?$/.test(amount)) {
+    issues.push({ field: "advanceAmount", rule: "Enter the money received, like 500." });
+    return undefined;
+  }
+  const method = source.advanceMethod;
+  if (typeof method !== "string" || !(PAYMENT_METHODS as readonly string[]).includes(method)) {
+    issues.push({ field: "advanceMethod", rule: "Choose how the money was paid." });
+    return undefined;
+  }
+  return { amount, method: method as PaymentMethod };
+}
+
+/** The optional agreed total and advance fields. */
+function parseMoneyFields(
+  source: Record<string, unknown>,
+  issues: BookingRequestIssue[],
+): { agreedTotal?: number; advance?: AdvancePayment } {
+  const agreedTotal = parseAgreedTotal(source.agreedTotal, issues);
+  const advance = parseAdvance(source, issues);
+  return { ...(agreedTotal ? { agreedTotal } : {}), ...(advance ? { advance } : {}) };
+}
+
 /** Every room is its own booking and needs at least one adult. */
 function validateAdultsPerRoom(
   roomIds: readonly string[],
@@ -437,73 +514,52 @@ export function parseAvailabilityQuery(
   });
 }
 
-/** Parses the optional Booking list filters. Blank filters mean no filter. */
-export function parseBookingListQuery(
-  query: unknown,
-): BookingListQueryDto {
+/** Parses the optional Booking list filters. Blank values mean no filter. */
+export function parseBookingListQuery(query: unknown): BookingListQueryDto {
   const source = requireRecord(query);
   const issues: BookingRequestIssue[] = [];
   rejectUnknownFields(source, LIST_FIELDS, issues);
-
   const filters: {
-    arrivalDate?: string;
-    status?: BookingStatus;
-    reference?: string;
+    q?: string; from?: string; to?: string; filter?: BookingListFilter;
+    arrivalDate?: string; status?: BookingStatus; reference?: string;
   } = {};
 
-  if (hasOwn(source, "arrivalDate")) {
-    const raw = optionalString(
-      source,
-      "arrivalDate",
-      DATE_RULE,
-      issues,
-    );
-
-    if (raw !== undefined && raw.trim().length > 0) {
-      if (!isCanonicalDate(raw)) {
-        issues.push({ field: "arrivalDate", rule: DATE_RULE });
-      } else {
-        filters.arrivalDate = raw;
-      }
+  const text = (key: string, rule: string, maximum: number): string | undefined => {
+    const raw = optionalString(source, key, rule, issues);
+    if (raw === undefined || raw.trim() === "") return undefined;
+    const value = raw.trim();
+    if ([...value].length > maximum || /[\u0000-\u001f\u007f]/.test(value)) {
+      issues.push({ field: key, rule }); return undefined;
     }
+    return value;
+  };
+  const date = (key: string): string | undefined => {
+    const raw = optionalString(source, key, DATE_RULE, issues);
+    if (raw === undefined || raw.trim() === "") return undefined;
+    if (!isCanonicalDate(raw)) { issues.push({ field: key, rule: DATE_RULE }); return undefined; }
+    return raw;
+  };
+
+  const q = text("q", SEARCH_RULE, 120); if (q) filters.q = q;
+  const from = date("from"); if (from) filters.from = from;
+  const to = date("to"); if (to) filters.to = to;
+  if (from && to && from > to) issues.push({ field: "to", rule: "The To date must be on or after the From date." });
+  const filter = text("filter", LIST_FILTER_RULE, 24);
+  if (filter) {
+    if (!(BOOKING_LIST_FILTERS as readonly string[]).includes(filter)) issues.push({ field: "filter", rule: LIST_FILTER_RULE });
+    else filters.filter = filter as BookingListFilter;
   }
 
-  if (hasOwn(source, "status")) {
-    const raw = optionalString(source, "status", STATUS_RULE, issues);
-
-    if (raw !== undefined && raw.trim().length > 0) {
-      if (!(BOOKING_STATUSES as readonly string[]).includes(raw)) {
-        issues.push({ field: "status", rule: STATUS_RULE });
-      } else {
-        filters.status = raw as BookingStatus;
-      }
-    }
+  const arrivalDate = date("arrivalDate"); if (arrivalDate) filters.arrivalDate = arrivalDate;
+  const status = text("status", STATUS_RULE, 24);
+  if (status) {
+    if (!(BOOKING_STATUSES as readonly string[]).includes(status)) issues.push({ field: "status", rule: STATUS_RULE });
+    else filters.status = status as BookingStatus;
   }
-
-  if (hasOwn(source, "reference")) {
-    const raw = optionalString(
-      source,
-      "reference",
-      REFERENCE_RULE,
-      issues,
-    );
-
-    if (raw !== undefined) {
-      const reference = raw.trim();
-      if (reference.length > 0) {
-        if ([...reference].length > 24) {
-          issues.push({ field: "reference", rule: REFERENCE_RULE });
-        } else {
-          filters.reference = reference;
-        }
-      }
-    }
-  }
-
+  const reference = text("reference", REFERENCE_RULE, 24); if (reference) filters.reference = reference;
   throwIfInvalid(issues);
   return Object.freeze(filters);
 }
-
 /** Parses the advance Booking form with a strict field allowlist. */
 export function parseCreateAdvanceBookingDto(
   body: unknown,
@@ -547,9 +603,11 @@ export function parseCreateAdvanceBookingDto(
   validateStayDates(arrivalDate, departureDate, issues);
   validateOccupantTotal(adultCount, childCount, issues);
   validateAdultsPerRoom(roomIds, adultCount, issues);
+  const money = parseMoneyFields(source, issues);
   throwIfInvalid(issues);
 
   return Object.freeze({
+    ...money,
     guestId: guestId as string,
     roomIds,
     arrivalDate: arrivalDate as string,
@@ -601,9 +659,11 @@ export function parseCreateWalkInBookingDto(
 
   validateOccupantTotal(adultCount, childCount, issues);
   validateAdultsPerRoom(roomIds, adultCount, issues);
+  const money = parseMoneyFields(source, issues);
   throwIfInvalid(issues);
 
   return Object.freeze({
+    ...money,
     guestId: guestId as string,
     roomIds,
     departureDate: departureDate as string,

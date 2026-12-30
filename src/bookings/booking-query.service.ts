@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Brackets, Repository } from "typeorm";
 
 import { CancellationPolicy } from "../cancellation-policies/cancellation-policy.entity";
 import { Guest } from "../guests/guest.entity";
@@ -12,8 +12,13 @@ import { Room } from "../rooms/room.entity";
 import { isCanonicalDate, isRoomUuid } from "../rooms/room-validation";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
 import { BOOKING_STATUSES, Booking, BookingStatus } from "./booking.entity";
+import { BookingListFilter } from "./booking.dto";
 
 export interface BookingListFilters {
+  readonly q?: string;
+  readonly from?: string;
+  readonly to?: string;
+  readonly filter?: BookingListFilter;
   readonly arrivalDate?: string;
   readonly status?: BookingStatus;
   readonly reference?: string;
@@ -72,6 +77,18 @@ function resolveBookingId(value: unknown): string {
 }
 
 function validateListFilters(filters: BookingListFilters): void {
+  if (filters.from !== undefined && !isCanonicalDate(filters.from)) {
+    throw new BookingQueryValidationError("from", "must be a real calendar date in YYYY-MM-DD form");
+  }
+  if (filters.to !== undefined && !isCanonicalDate(filters.to)) {
+    throw new BookingQueryValidationError("to", "must be a real calendar date in YYYY-MM-DD form");
+  }
+  if (filters.from !== undefined && filters.to !== undefined && filters.from > filters.to) {
+    throw new BookingQueryValidationError("to", "must be on or after from");
+  }
+  if (filters.q !== undefined && ([...filters.q].length > 120 || /[\u0000-\u001f\u007f]/.test(filters.q))) {
+    throw new BookingQueryValidationError("q", "must be at most 120 characters without control characters");
+  }
   if (
     filters.arrivalDate !== undefined &&
     !isCanonicalDate(filters.arrivalDate)
@@ -134,6 +151,7 @@ export class BookingQueryService {
 
   async listBookings(
     filters: BookingListFilters = {},
+    businessDate?: string,
   ): Promise<Booking[]> {
     validateListFilters(filters);
 
@@ -141,9 +159,24 @@ export class BookingQueryService {
       .createQueryBuilder("booking")
       .leftJoinAndSelect("booking.guest", "guest")
       .leftJoinAndSelect("booking.room", "room")
-      .orderBy("booking.arrivalDate", "ASC")
+      .addSelect("CASE booking.status WHEN 'checked_in' THEN 0 WHEN 'confirmed' THEN 1 WHEN 'checked_out' THEN 2 WHEN 'no_show' THEN 3 ELSE 4 END", "booking_rank")
+      .orderBy("booking_rank", "ASC")
+      .addOrderBy("booking.arrivalDate", "ASC")
       .addOrderBy("booking.bookingReference", "ASC")
       .addOrderBy("booking.id", "ASC");
+
+    if (filters.q?.trim()) {
+      const escaped = filters.q.trim().replace(/[!%_]/g, "!$&");
+      const pattern = `%${escaped}%`;
+      query.andWhere(new Brackets((where) => {
+        where.where("booking.bookingReference LIKE :pattern ESCAPE '!'", { pattern })
+          .orWhere("guest.fullName LIKE :pattern ESCAPE '!'", { pattern })
+          .orWhere("guest.phone LIKE :pattern ESCAPE '!'", { pattern })
+          .orWhere("room.roomNumber LIKE :pattern ESCAPE '!'", { pattern });
+      }));
+    }
+    if (filters.from !== undefined) query.andWhere("booking.departureDate > :from", { from: filters.from });
+    if (filters.to !== undefined) query.andWhere("booking.arrivalDate <= :to", { to: filters.to });
 
     if (filters.arrivalDate !== undefined) {
       query.andWhere("booking.arrivalDate = :arrivalDate", {
@@ -166,6 +199,18 @@ export class BookingQueryService {
       });
     }
 
+    if (filters.filter && filters.filter !== "all") {
+      if (!businessDate) throw new BookingQueryValidationError("filter", "requires the business date");
+      switch (filters.filter) {
+        case "arriving_today": query.andWhere("booking.arrivalDate = :businessDate", { businessDate }).andWhere("booking.status NOT IN (:...closedArrival)", { closedArrival: ["cancelled", "no_show"] }); break;
+        case "departing_today": query.andWhere("((booking.departureDate = :businessDate AND booking.status IN (:...departureStatuses)) OR (booking.departureDate < :businessDate AND booking.status = 'checked_in'))", { businessDate, departureStatuses: ["checked_in", "checked_out"] }); break;
+        case "staying": query.andWhere("booking.status = 'checked_in'"); break;
+        case "upcoming": query.andWhere("booking.status = 'confirmed'").andWhere("booking.departureDate > :businessDate", { businessDate }); break;
+        case "checked_out": query.andWhere("booking.status = 'checked_out'"); break;
+        case "cancelled": query.andWhere("booking.status = 'cancelled'"); break;
+        case "no_show": query.andWhere("booking.status = 'no_show'"); break;
+      }
+    }
     return query.getMany();
   }
 
