@@ -15,7 +15,10 @@ import {
 } from "./auth/admin-path-authorization.middleware";
 import { SessionRecord } from "./auth/session-record.entity";
 import { SessionService } from "./auth/session.service";
-import { registerSessionMiddleware } from "./auth/session.middleware";
+import {
+  getRequestSession,
+  registerSessionMiddleware,
+} from "./auth/session.middleware";
 import { createHiddenLoginMiddleware, readLoginPaths } from "./auth/hidden-login";
 import { AppModule } from "./app.module";
 import { configureCommonHttp } from "./common/http/common-http.setup";
@@ -119,26 +122,6 @@ async function bootstrap(): Promise<void> {
 
   configureTransportSecurity(app, validated.config);
   configureCommonHttp(app);
-
-  // Keep the public root independent of authentication, private sign-in paths,
-  // sessions, and application views. Common security headers still apply.
-  app.use((request: Request, response: Response, next: NextFunction) => {
-    if (
-      (request.method !== "GET" && request.method !== "HEAD") ||
-      request.path !== "/"
-    ) {
-      next();
-      return;
-    }
-
-    response
-      .status(200)
-      .type("html")
-      .send(
-        '<!doctype html><html><body bgcolor="#ffffff" text="#000000"><small>Hello World</small></body></html>',
-      );
-  });
-
   configureDesktopOnly(app, validated.config);
 
   configureHandlebarsViews(app, {
@@ -164,6 +147,27 @@ async function bootstrap(): Promise<void> {
     sessionService,
     validated.config,
   );
+
+  // Anonymous visitors get the public landing page. A resolved session keeps
+  // the original authenticated root dashboard and post-login destination.
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (
+      (request.method !== "GET" && request.method !== "HEAD") ||
+      request.path !== "/" ||
+      getRequestSession(request) !== null
+    ) {
+      next();
+      return;
+    }
+
+    response
+      .status(200)
+      .type("html")
+      .send(
+        '<!doctype html><html><body bgcolor="#ffffff" text="#000000"><small>Hello World</small></body></html>',
+      );
+  });
+
   if (loginPaths !== null) {
     app.use(
       createHiddenLoginMiddleware(
