@@ -4,6 +4,7 @@ import "./config/load-env";
 
 import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
+import type { NextFunction, Request, Response } from "express";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DataSource } from "typeorm";
@@ -118,6 +119,26 @@ async function bootstrap(): Promise<void> {
 
   configureTransportSecurity(app, validated.config);
   configureCommonHttp(app);
+
+  // Keep the public root independent of authentication, private sign-in paths,
+  // sessions, and application views. Common security headers still apply.
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (
+      (request.method !== "GET" && request.method !== "HEAD") ||
+      request.path !== "/"
+    ) {
+      next();
+      return;
+    }
+
+    response
+      .status(200)
+      .type("html")
+      .send(
+        '<!doctype html><html><body bgcolor="#ffffff" text="#000000"><small>Hello World</small></body></html>',
+      );
+  });
+
   configureDesktopOnly(app, validated.config);
 
   configureHandlebarsViews(app, {
