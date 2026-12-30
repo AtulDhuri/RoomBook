@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { mergeMap, Observable } from "rxjs";
+import { paginate } from "../common/pagination";
 import type { HomePageModel } from "../home/home.controller";
 import type { RoomListPageModel } from "../rooms/rooms.controller";
 import { StaffRole } from "../staff/staff-account.entity";
@@ -64,9 +65,16 @@ export class RoomStatusInterceptor implements NestInterceptor {
           value === "all"
             ? rooms
             : rooms.filter((room) => room.occupancy.state === value);
+        const paginated = paginate(matching(selected), model.paginationRequest, {
+          basePath: "/rooms",
+          query: { status: selected },
+          label: "Rooms",
+        });
+        const { paginationRequest: _paginationRequest, ...page } = model;
         return {
-          ...model,
-          rooms: matching(selected),
+          ...page,
+          rooms: paginated.items,
+          pagination: paginated.pagination,
           hasAnyRooms: rooms.length > 0,
           statusFilters: ROOM_FILTERS.map((filter) => ({
             ...filter,

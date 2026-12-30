@@ -35,7 +35,6 @@
   <div class="booking-secondary-action"><a href="/bookings/availability">Check room availability</a></div>
 
   {{#if bookings}}
-    <p class="booking-result-count">Showing {{resultCount}} {{#if (eq resultCount 1)}}booking{{else}}bookings{{/if}}</p>
     <div class="booking-table-wrap">
       <table class="booking-table">
         <caption class="visually-hidden">Bookings</caption>
@@ -85,6 +84,7 @@
         </tbody>
       </table>
     </div>
+    {{> pagination}}
   {{else}}
     <div class="booking-empty-card">
       <span class="empty-ic ic-calendar" aria-hidden="true"></span>

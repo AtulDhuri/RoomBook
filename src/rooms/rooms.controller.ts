@@ -19,6 +19,11 @@ import { navigationForSession } from "../auth/navigation-policy";
 import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
 import { getRequestId } from "../common/http/request-id";
+import {
+  PaginationRequest,
+  PaginationViewModel,
+  parsePagination,
+} from "../common/pagination";
 import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
 import {
   FeedbackViewModel,
@@ -85,6 +90,8 @@ interface RoomLayoutModel {
 export interface RoomListPageModel extends RoomLayoutModel {
   readonly pageTitle: string;
   readonly rooms: readonly RoomView[];
+  readonly paginationRequest: PaginationRequest;
+  readonly pagination?: PaginationViewModel;
   readonly feedback?: FeedbackViewModel;
 }
 
@@ -155,13 +162,15 @@ export class RoomsController {
   @UseInterceptors(RoomStatusInterceptor)
   async list(
     @Req() request: Request,
-    @Query("notice") notice?: unknown,
+    @Query() query: Readonly<Record<string, unknown>>,
   ): Promise<RoomListPageModel> {
     const rooms = await this.rooms.listRooms();
+    const notice = query.notice;
     const model: RoomListPageModel = {
       ...this.layoutModel(request, ROOM_BASE_PATH),
       pageTitle: "Rooms",
       rooms,
+      paginationRequest: parsePagination(query),
     };
 
     if (isRoomNotice(notice)) {

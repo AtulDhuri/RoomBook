@@ -18,6 +18,12 @@ import { navigationForSession } from "../auth/navigation-policy";
 import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
 import { getRequestId } from "../common/http/request-id";
+import {
+  paginate,
+  PaginationViewModel,
+  parsePagination,
+  withoutPagination,
+} from "../common/pagination";
 import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
 import {
   FeedbackViewModel,
@@ -82,6 +88,7 @@ export interface GuestListPageModel extends GuestLayoutModel {
   readonly guests: readonly GuestSummaryView[];
   readonly search: string;
   readonly resultCount: number;
+  readonly pagination: PaginationViewModel;
   readonly feedback?: FeedbackViewModel;
 }
 
@@ -152,15 +159,23 @@ export class GuestsController {
     @Req() request: Request,
     @Query() query: Record<string, unknown>,
   ): Promise<GuestListPageModel> {
-    const search = firstQueryValue(query?.q ?? query?.search);
-    const guests =
-      search.trim().length === 0
+    const rawQuery = query ?? {};
+    const paginationRequest = parsePagination(rawQuery);
+    const listQuery = withoutPagination(rawQuery, "page");
+    const search = firstQueryValue(listQuery.q ?? listQuery.search).trim();
+    const guestRows =
+      search.length === 0
         ? await this.guests.listGuests()
         : await this.guests.searchGuests(search);
+    const page = paginate(guestRows, paginationRequest, {
+      basePath: GUEST_BASE_PATH,
+      query: search ? { q: search } : {},
+      label: "Guests pagination",
+    });
 
     const summarized = this.guestSummaries
-      ? await this.guestSummaries.list(guests)
-      : guests.map((guest) => ({
+      ? await this.guestSummaries.list(page.items)
+      : page.items.map((guest) => ({
           ...guest, initials: "", bookingCount: 0,
           currentStatusKind: "none" as const, currentStatusText: "No stays yet",
           currentRoomNumber: "", currentDate: "",
@@ -171,7 +186,8 @@ export class GuestsController {
       pageTitle: "Guests",
       guests: summarized,
       search,
-      resultCount: summarized.length,
+      resultCount: page.pagination.totalItems,
+      pagination: page.pagination,
     };
 
     const notice = query?.notice;

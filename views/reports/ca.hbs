@@ -1,38 +1,101 @@
-<section class="page-section" aria-labelledby="ca-title">
-  <div class="page-heading">
-    <div><h1 id="ca-title">CA Reports</h1><p>Issued-invoice sales and actual payment collections.</p></div>
-    <a class="button button-primary" href="/reports/ca/download?{{downloadQuery}}">Download Excel</a>
-  </div>
+<section class="ca-report-page" aria-labelledby="ca-title">
+  <header class="ca-report-head">
+    <div>
+      <h1 id="ca-title">CA Reports</h1>
+      <p class="page-intro">Review issued-invoice sales, tax, collections, and outstanding balances.</p>
+    </div>
+    <a class="button button-primary" href="/reports/ca/download?{{downloadQuery}}">Download complete Excel report</a>
+  </header>
 
-  <form method="get" action="/reports/ca" class="filter-form">
-    <fieldset>
-      <legend>Date range</legend>
-      <div class="form-field"><label for="from">From Date</label><input id="from" name="from" type="date"></div>
-      <div class="form-field"><label for="to">To Date</label><input id="to" name="to" type="date"></div>
-    </fieldset>
-    <p><strong>Or choose one:</strong></p>
-    <div class="form-field"><label for="month">Month</label><input id="month" name="month" type="month"></div>
-    <div class="form-field"><label for="fy">Indian Financial Year</label><input id="fy" name="fy" type="text" inputmode="numeric" placeholder="2026-27" pattern="[0-9]{4}-[0-9]{2}"></div>
-    <button class="button button-secondary" type="submit">Generate Report</button>
+  <form method="get" action="/reports/ca" class="form-region ca-report-filters" aria-labelledby="ca-filter-title">
+    <h2 id="ca-filter-title" class="form-region-title">Report period</h2>
+    <p class="field-help">Choose a date range, a month, or one Indian financial year.</p>
+    <div class="ca-filter-grid">
+      <div class="form-field">
+        <label class="field-label" for="from">From date</label>
+        <input id="from" name="from" type="date" value="{{filters.from}}">
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="to">To date</label>
+        <input id="to" name="to" type="date" value="{{filters.to}}">
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="month">Month</label>
+        <input id="month" name="month" type="month" value="{{filters.month}}">
+      </div>
+      <div class="form-field">
+        <label class="field-label" for="fy">Indian financial year</label>
+        <input id="fy" name="fy" type="text" inputmode="numeric" value="{{filters.fy}}" placeholder="2026-27" pattern="[0-9]{4}-[0-9]{2}">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Generate report</button>
+      <a class="button button-secondary" href="/reports/ca">Current financial year</a>
+    </div>
   </form>
 
-  <p><strong>Report period:</strong> {{period.label}}</p>
-  <div class="stats-grid">
-    <article class="stat-card"><span>Total Invoiced Sales</span><strong>{{formatInr report.totals.sales}}</strong></article>
-    <article class="stat-card"><span>Taxable Sales</span><strong>{{formatInr report.totals.taxable}}</strong></article>
-    <article class="stat-card"><span>CGST</span><strong>{{formatInr report.totals.cgst}}</strong></article>
-    <article class="stat-card"><span>SGST</span><strong>{{formatInr report.totals.sgst}}</strong></article>
-    <article class="stat-card"><span>IGST</span><strong>{{formatInr report.totals.igst}}</strong></article>
-    <article class="stat-card"><span>Total Collections</span><strong>{{formatInr report.totals.collections}}</strong></article>
-    <article class="stat-card"><span>Outstanding Amount</span><strong>{{formatInr report.totals.outstanding}}</strong></article>
-    <article class="stat-card"><span>Refunds</span><strong>{{#if report.totals.refunds}}{{formatInr report.totals.refunds}}{{else}}Not recorded{{/if}}</strong></article>
-  </div>
+  <section class="ca-report-summary" aria-labelledby="ca-summary-title">
+    <div class="section-head">
+      <div>
+        <h2 id="ca-summary-title">Summary</h2>
+        <p class="page-intro">{{period.label}}</p>
+      </div>
+    </div>
+    <div class="stats ca-report-stats">
+      <article class="stat stat-total"><span class="stat-label">Total invoiced sales</span><strong class="stat-value stat-money">{{formatInr report.totals.sales}}</strong></article>
+      <article class="stat stat-available"><span class="stat-label">Taxable sales</span><strong class="stat-value stat-money">{{formatInr report.totals.taxable}}</strong></article>
+      <article class="stat stat-in"><span class="stat-label">CGST</span><strong class="stat-value stat-money">{{formatInr report.totals.cgst}}</strong></article>
+      <article class="stat stat-in"><span class="stat-label">SGST</span><strong class="stat-value stat-money">{{formatInr report.totals.sgst}}</strong></article>
+      <article class="stat stat-reserved"><span class="stat-label">IGST</span><strong class="stat-value stat-money">{{formatInr report.totals.igst}}</strong></article>
+      <article class="stat stat-pay"><span class="stat-label">Collections</span><strong class="stat-value stat-money">{{formatInr report.totals.collections}}</strong></article>
+      <article class="stat stat-out"><span class="stat-label">Outstanding</span><strong class="stat-value stat-money">{{formatInr report.totals.outstanding}}</strong></article>
+      <article class="stat"><span class="stat-label">Refunds</span><strong class="stat-value stat-money">{{#if report.totals.refunds}}{{formatInr report.totals.refunds}}{{else}}Not recorded{{/if}}</strong></article>
+    </div>
+  </section>
 
-  <h2>Issued invoices</h2>
-  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Guest</th><th>SAC Code</th><th class="num">Taxable</th><th class="num">Tax</th><th class="num">Total</th></tr></thead><tbody>
-    {{#each report.invoices}}<tr><td>{{formatDate invoiceDate}}</td><td>{{invoiceNumber}}</td><td>{{snapshot.guest.name}}</td><td>{{snapshot.sac}}</td><td class="num">{{formatInr taxableTotal}}</td><td class="num">{{formatInr taxTotal}}</td><td class="num">{{formatInr grandTotal}}</td></tr>{{else}}<tr><td colspan="7">No issued invoices in this period.</td></tr>{{/each}}
-  </tbody></table></div>
+  <section class="ca-invoices" aria-labelledby="ca-invoices-title">
+    <div class="section-head">
+      <div>
+        <h2 id="ca-invoices-title">Issued invoices</h2>
+        <p class="page-intro">The totals above cover the complete period. This table shows 25 invoices per page.</p>
+      </div>
+    </div>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Issued invoices for {{period.label}}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Invoice</th>
+            <th scope="col">Guest</th>
+            <th scope="col">SAC code</th>
+            <th scope="col" class="num">Taxable</th>
+            <th scope="col" class="num">Tax</th>
+            <th scope="col" class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each invoices}}
+            <tr>
+              <td data-label="Date">{{formatDate invoiceDate}}</td>
+              <td data-label="Invoice"><strong>{{invoiceNumber}}</strong></td>
+              <td data-label="Guest">{{snapshot.guest.name}}</td>
+              <td data-label="SAC code">{{snapshot.sac}}</td>
+              <td data-label="Taxable" class="num">{{formatInr taxableTotal}}</td>
+              <td data-label="Tax" class="num">{{formatInr taxTotal}}</td>
+              <td data-label="Total" class="num"><strong>{{formatInr grandTotal}}</strong></td>
+            </tr>
+          {{else}}
+            <tr><td colspan="7">No issued invoices in this period.</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{> pagination pagination=pagination}}
+  </section>
 
-  <h2>Known limitations</h2>
-  <ul>{{#each report.limitations}}<li>{{this}}</li>{{/each}}</ul>
+  <section class="panel ca-limitations" aria-labelledby="ca-limitations-title">
+    <h2 id="ca-limitations-title">Known limitations</h2>
+    <ul>{{#each report.limitations}}<li>{{this}}</li>{{/each}}</ul>
+  </section>
 </section>

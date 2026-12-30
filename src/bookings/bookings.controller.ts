@@ -20,6 +20,12 @@ import { navigationForSession } from "../auth/navigation-policy";
 import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
 import { getRequestId } from "../common/http/request-id";
+import {
+  paginate,
+  PaginationViewModel,
+  parsePagination,
+  withoutPagination,
+} from "../common/pagination";
 import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
 import { NavigationItem } from "../common/views/view-models";
 import { CancellationPolicy } from "../cancellation-policies/cancellation-policy.entity";
@@ -160,6 +166,7 @@ export interface BookingListPageModel extends BookingLayoutModel {
   readonly filters: BookingListQueryDto;
   readonly filterOptions: readonly { value: string; label: string; count: number; active: boolean }[];
   readonly resultCount: number;
+  readonly pagination: PaginationViewModel;
   readonly isFiltered: boolean;
 }
 
@@ -385,18 +392,29 @@ export class BookingsController {
     @Req() request: Request,
     @Query() query: Record<string, unknown>,
   ): Promise<BookingListPageModel> {
-    const filters = parseBookingListQuery(query ?? {});
+    const rawQuery = query ?? {};
+    const paginationRequest = parsePagination(rawQuery);
+    const filters = parseBookingListQuery(
+      withoutPagination(rawQuery, "page"),
+    );
     const businessDate = await this.settings.getBusinessDate();
-    const [bookings, countRows] = await Promise.all([
+    const [selectedBookings, countRows] = await Promise.all([
       this.listBookings(filters, businessDate),
       this.listBookings({ ...filters, filter: "all" }, businessDate),
     ]);
-    const balances = bookings.length
-      ? await this.payments.projectBalances(bookings.map((booking) => booking.id))
+    const page = paginate(selectedBookings, paginationRequest, {
+      basePath: BOOKING_BASE_PATH,
+      query: { ...filters },
+      label: "Bookings pagination",
+    });
+    const balances = page.items.length
+      ? await this.payments.projectBalances(
+          page.items.map((booking) => booking.id),
+        )
       : [];
     const balanceById = new Map(balances.map((balance) => [balance.bookingId, balance]));
     const labels = new Map(BOOKING_STATUS_OPTIONS.map((option) => [option.value, option.label]));
-    const items: BookingListItem[] = bookings.map((booking) => {
+    const items: BookingListItem[] = page.items.map((booking) => {
       const balance = balanceById.get(booking.id)!;
       return {
         id: booking.id,
@@ -451,7 +469,8 @@ export class BookingsController {
         value, label, count: countRows.filter((booking) => matches(booking, value)).length,
         active: value === selected,
       })),
-      resultCount: items.length,
+      resultCount: page.pagination.totalItems,
+      pagination: page.pagination,
       isFiltered: Boolean(filters.q || filters.from || filters.to || filters.filter && filters.filter !== "all" || filters.arrivalDate || filters.status || filters.reference),
     };
   }

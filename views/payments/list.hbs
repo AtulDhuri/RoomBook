@@ -31,7 +31,7 @@
   </form>
 
   {{#if items}}
-    <p class="payment-result-count">Showing {{resultCount}} {{#if (eq resultCount 1)}}booking{{else}}bookings{{/if}}</p>
+    <p class="payment-result-count">{{resultCount}} {{#if (eq resultCount 1)}}booking matches{{else}}bookings match{{/if}}</p>
     <div class="payment-table-wrap">
       <table class="payment-table">
         <caption class="visually-hidden">Booking payment balances</caption>
@@ -55,6 +55,7 @@
         </tbody>
       </table>
     </div>
+    {{> pagination pagination=balancesPagination}}
   {{else}}
     <div class="payment-empty-card"><span class="empty-ic ic-rupee" aria-hidden="true"></span><h2>No bookings match</h2><p>Try a different guest, booking or payment filter.</p>{{#if isFiltered}}<a class="button button-secondary" href="/payments">Clear search and filters</a>{{/if}}</div>
   {{/if}}
@@ -72,6 +73,7 @@
       {{/each}}
       {{#if dailyPayments}}<li class="payment-day-total"><span>Collected for the day</span><strong>{{formatRupee dailyTotal}}</strong></li>{{/if}}
     </ul>
+    {{> pagination pagination=dailyPagination}}
   </section>
   <p class="payment-refund-note">Overpaid amounts are settled outside this application. Payment records remain append-only.</p>
 </section>

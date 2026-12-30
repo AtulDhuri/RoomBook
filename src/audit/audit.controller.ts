@@ -6,6 +6,12 @@ import { navigationForSession } from "../auth/navigation-policy";
 import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
 import {
+  paginate,
+  parsePagination,
+  withoutPagination,
+} from "../common/pagination";
+import type { PaginationViewModel } from "../common/pagination";
+import {
   DEFAULT_PRODUCT_NAME,
   formatDate,
 } from "../common/views/handlebars-view";
@@ -79,6 +85,7 @@ export interface AuditListPageModel extends AuditLayoutModel {
   readonly actionOptions: readonly AuditFilterOption[];
   readonly outcomeOptions: readonly AuditFilterOption[];
   readonly events: readonly AuditEventRow[];
+  readonly pagination: PaginationViewModel;
   readonly resultSummary: string;
   readonly hasFilters: boolean;
 }
@@ -432,6 +439,22 @@ function hasAuditFilters(filter: AuditEventFilter): boolean {
   );
 }
 
+function normalizedAuditFilterQuery(
+  filter: AuditEventFilter,
+): Record<string, string> {
+  return {
+    ...(filter.from !== undefined
+      ? { from: filter.from.toISOString().slice(0, 10) }
+      : {}),
+    ...(filter.to !== undefined
+      ? { to: filter.to.toISOString().slice(0, 10) }
+      : {}),
+    ...(filter.actor !== undefined ? { actor: filter.actor } : {}),
+    ...(filter.action !== undefined ? { action: filter.action } : {}),
+    ...(filter.outcome !== undefined ? { outcome: filter.outcome } : {}),
+  };
+}
+
 function resultSummary(
   eventCount: number,
   filtered: boolean,
@@ -483,10 +506,23 @@ export class AuditController {
       return this.queryEvents(query);
     }
 
-    const filter = AuditEventFilterDto.fromQuery(query);
-    const events = await this.audit.query(filter.toFilter());
+    const paginationRequest = parsePagination(query);
+    const filterQuery = withoutPagination(query, "page");
+    const filter = AuditEventFilterDto.fromQuery(filterQuery);
+    const normalizedFilter = filter.toFilter();
+    const events = await this.audit.query(normalizedFilter);
+    const eventPage = paginate(events, paginationRequest, {
+      basePath: AUDIT_BASE_PATH,
+      query: normalizedAuditFilterQuery(normalizedFilter),
+      label: "Activity log pagination",
+    });
 
-    return this.pageModel(request, filter, events);
+    return this.pageModel(
+      request,
+      normalizedFilter,
+      eventPage.items,
+      eventPage.pagination,
+    );
   }
 
   /** Alias for callers that name the route action after the resource. */
@@ -510,6 +546,7 @@ export class AuditController {
     request: Request,
     filter: AuditEventFilter,
     events: readonly AuditEventView[],
+    pagination: PaginationViewModel,
   ): AuditListPageModel {
     const session = getRequestSession(request);
     const csrfToken = this.csrfToken(session);
@@ -535,7 +572,8 @@ export class AuditController {
       actionOptions: AUDIT_ACTION_OPTIONS,
       outcomeOptions: AUDIT_OUTCOME_OPTIONS,
       events: events.map(toAuditEventRow),
-      resultSummary: resultSummary(events.length, filtered),
+      pagination,
+      resultSummary: resultSummary(pagination.totalItems, filtered),
       hasFilters: filtered,
     };
   }

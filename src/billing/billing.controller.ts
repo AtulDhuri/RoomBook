@@ -23,6 +23,7 @@ import { getRequestSession } from "../auth/session.middleware";
 import { BookingNightlyRate } from "../bookings/booking-nightly-rate.entity";
 import { parseBookingId } from "../bookings/booking.dto";
 import { Booking } from "../bookings/booking.entity";
+import { paginate, parsePagination } from "../common/pagination";
 import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
 import { Payment } from "../payments/payment.entity";
 import { PaymentService } from "../payments/payment.service";
@@ -113,11 +114,14 @@ export class BillingController {
   @Render("payments/list")
   async paymentList(
     @Req() request: Request,
-    @Query("q") requestedSearch?: unknown,
-    @Query("filter") requestedFilter?: unknown,
-    @Query("date") requestedDate?: unknown,
+    @Query() query: Readonly<Record<string, unknown>>,
   ) {
     const businessDate = await this.settings.getBusinessDate();
+    const requestedSearch = query.q;
+    const requestedFilter = query.filter;
+    const requestedDate = query.date;
+    const balancePage = parsePagination(query, "page", 25);
+    const dayPage = parsePagination(query, "dayPage", 25);
     const q = typeof requestedSearch === "string"
       ? requestedSearch.trim().slice(0, 120)
       : "";
@@ -194,6 +198,50 @@ export class BillingController {
       : await this.payments.find({ where: { paidAt: And(MoreThanOrEqual(todayStart), LessThan(todayEnd)) } });
     const paymentTotal = (rows: readonly Payment[]) =>
       rows.reduce((total, payment) => total + (parseFloat(payment.amount) || 0), 0).toFixed(2);
+    const dailyItems = dailyPayments.map((payment) => ({
+      bookingId: payment.bookingId,
+      bookingReference: payment.booking.bookingReference,
+      guestName: payment.booking.guest?.fullName ?? "-",
+      roomNumber: payment.booking.room?.roomNumber ?? "-",
+      method: METHOD_LABELS[payment.method],
+      reference: payment.externalReference,
+      amount: payment.amount,
+      paidAt: payment.paidAt,
+    }));
+    const filterOptions = [
+      { value: "due", label: "Balance Due", count: count("due"), active: filter === "due" },
+      { value: "paid", label: "Fully Paid", count: count("paid"), active: filter === "paid" },
+      { value: "overpaid", label: "Overpaid", count: count("overpaid"), active: filter === "overpaid" },
+      { value: "all", label: "All Bookings", count: count("all"), active: filter === "all" },
+    ];
+    const stats = {
+      collectedToday: paymentTotal(todayPayments),
+      collectedTodayCount: todayPayments.length,
+      balanceDue: sum("outstandingBalance"),
+      balanceDueCount: count("due"),
+      overpaid: sum("overpaymentAmount"),
+      overpaidCount: count("overpaid"),
+    };
+    const dailyTotal = paymentTotal(dailyPayments);
+    const canonicalQuery = {
+      q,
+      filter,
+      date,
+      page: String(balancePage.page),
+      dayPage: String(dayPage.page),
+    };
+    const paginatedBalances = paginate(items, balancePage, {
+      basePath: "/payments",
+      query: canonicalQuery,
+      pageParam: "page",
+      label: "Booking payment balances",
+    });
+    const paginatedDailyPayments = paginate(dailyItems, dayPage, {
+      basePath: "/payments",
+      query: canonicalQuery,
+      pageParam: "dayPage",
+      label: "Payments for selected date",
+    });
 
     return {
       ...this.layout(request, "/payments"),
@@ -204,33 +252,14 @@ export class BillingController {
       businessDate,
       isToday: date === businessDate,
       isFiltered: Boolean(q || filter !== "due"),
-      items,
+      items: paginatedBalances.items,
+      balancesPagination: paginatedBalances.pagination,
       resultCount: items.length,
-      filterOptions: [
-        { value: "due", label: "Balance Due", count: count("due"), active: filter === "due" },
-        { value: "paid", label: "Fully Paid", count: count("paid"), active: filter === "paid" },
-        { value: "overpaid", label: "Overpaid", count: count("overpaid"), active: filter === "overpaid" },
-        { value: "all", label: "All Bookings", count: count("all"), active: filter === "all" },
-      ],
-      stats: {
-        collectedToday: paymentTotal(todayPayments),
-        collectedTodayCount: todayPayments.length,
-        balanceDue: sum("outstandingBalance"),
-        balanceDueCount: count("due"),
-        overpaid: sum("overpaymentAmount"),
-        overpaidCount: count("overpaid"),
-      },
-      dailyTotal: paymentTotal(dailyPayments),
-      dailyPayments: dailyPayments.map((payment) => ({
-        bookingId: payment.bookingId,
-        bookingReference: payment.booking.bookingReference,
-        guestName: payment.booking.guest?.fullName ?? "-",
-        roomNumber: payment.booking.room?.roomNumber ?? "-",
-        method: METHOD_LABELS[payment.method],
-        reference: payment.externalReference,
-        amount: payment.amount,
-        paidAt: payment.paidAt,
-      })),
+      filterOptions,
+      stats,
+      dailyTotal,
+      dailyPayments: paginatedDailyPayments.items,
+      dailyPagination: paginatedDailyPayments.pagination,
     };
   }
 

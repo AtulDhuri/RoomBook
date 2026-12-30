@@ -20,7 +20,6 @@
   </form>
 
   {{#if guests}}
-    <p class="guest-result-count">Showing {{resultCount}} {{#if (eq resultCount 1)}}guest{{else}}guests{{/if}}</p>
     <div class="guest-table-wrap">
       <table class="guest-table">
         <caption class="visually-hidden">Guests</caption>
@@ -75,6 +74,7 @@
         </tbody>
       </table>
     </div>
+    {{> pagination}}
   {{else}}
     <div class="guest-empty-card">
       <span class="empty-ic ic-users" aria-hidden="true"></span>
