@@ -1147,3 +1147,14 @@ button[disabled] { opacity: 0.6; cursor: wait; }
   .ca-report-head .button { width: 100%; }
   .ca-filter-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Trial access ---------- */
+.trial-warning {
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  margin: 0; padding: 11px 18px;
+  color: #6b3d00; background: var(--amber-soft); border-bottom: 1px solid #e5b45b;
+  font-size: 14px; text-align: center;
+}
+.trial-warning strong { color: #573100; }
+.trial-expired-page { max-width: 38rem; margin: 0 auto; text-align: center; }
+.trial-renewal-note { color: var(--muted); }

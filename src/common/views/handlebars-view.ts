@@ -50,6 +50,7 @@ export const ERROR_PAGE_TITLES: Readonly<Record<string, string>> = {
   "413": "Details too large",
   "429": "Too many attempts",
   "500": "Something went wrong",
+  "trial-expired": "Renew access",
   generic: "Request problem",
 };
 

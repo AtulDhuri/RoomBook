@@ -38,11 +38,18 @@ PUBLIC_ORIGIN=https://bookings.example.com
 TRUST_PROXY=<the proxy's addresses or ranges>
 ADMIN_LOGIN_PATH=/<random private path>
 STAFF_LOGIN_PATH=/<random private path>
+# Current trial term; all Admin and Staff access stops at this instant.
+TRIAL_EXPIRES_AT=2027-01-30T23:59:59+05:30
 # Desktop-only release: phones see "Desktop Version Required". true lifts this.
 MOBILE_ACCESS_ENABLED=false
 ```
 
 `verify_ca` does not check the host name. Use it only with a CA that signs your database alone.
+
+The trial warning begins seven days before `TRIAL_EXPIRES_AT`. At expiry,
+existing sessions and both private login portals are blocked by the server and
+show the renewal screen. To renew access, set a later zoned ISO timestamp and
+restart the application; no database migration is required.
 
 Migrations (set only while migrating):
 

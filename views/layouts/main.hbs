@@ -58,6 +58,12 @@
             </div>
           </div>
         {{/if}}
+        {{#if trialWarning}}
+          <aside class="trial-warning" role="status" aria-label="Trial expiration warning">
+            <strong>Trial ending soon.</strong>
+            <span>{{trialWarning.text}}</span>
+          </aside>
+        {{/if}}
       {{/unless}}
 
       <main id="main-content" class="main-content" tabindex="-1">

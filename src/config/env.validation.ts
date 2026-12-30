@@ -37,6 +37,15 @@ const DEFAULT_LOGIN_ACCOUNT_IP_MAX_FAILURES = 5;
 const DEFAULT_LOGIN_IP_MAX_FAILURES = 20;
 const DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 900;
 
+/** Current client trial term. Operators can extend it with TRIAL_EXPIRES_AT. */
+export const DEFAULT_PRODUCTION_TRIAL_EXPIRES_AT =
+  "2027-01-30T23:59:59+05:30";
+export const TRIAL_WARNING_DAYS = 7;
+const TRIAL_WARNING_MILLISECONDS =
+  TRIAL_WARNING_DAYS * 24 * 60 * 60 * 1000;
+const ISO_TIMESTAMP_WITH_ZONE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
 export interface EnvironmentValidationIssue {
   readonly setting: string;
   readonly rule: string;
@@ -190,6 +199,42 @@ function parseNodeEnvironment(
     "must be one of development, test, production",
   );
   return undefined;
+}
+
+function parseTrial(
+  env: NodeJS.ProcessEnv,
+  nodeEnv: NodeEnvironment | undefined,
+  issues: EnvironmentValidationIssue[],
+): AppConfig["trial"] {
+  const supplied = env.TRIAL_EXPIRES_AT;
+  const value =
+    supplied === undefined && nodeEnv === "production"
+      ? DEFAULT_PRODUCTION_TRIAL_EXPIRES_AT
+      : supplied;
+
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (!ISO_TIMESTAMP_WITH_ZONE.test(value)) {
+    addIssue(
+      issues,
+      "TRIAL_EXPIRES_AT",
+      "must be an ISO 8601 timestamp with an explicit time zone",
+    );
+    return undefined;
+  }
+
+  const expiresAtMs = Date.parse(value);
+  if (!Number.isFinite(expiresAtMs)) {
+    addIssue(issues, "TRIAL_EXPIRES_AT", "must be a real date and time");
+    return undefined;
+  }
+
+  return Object.freeze({
+    expiresAtMs,
+    warningStartsAtMs: expiresAtMs - TRIAL_WARNING_MILLISECONDS,
+  });
 }
 
 function parseCookieSecure(
@@ -451,6 +496,7 @@ function checkProductionSecrets(
 function freezeConfig(config: AppConfig): AppConfig {
   Object.freeze(config.database);
   Object.freeze(config.databaseBackup);
+  if (config.trial !== undefined) Object.freeze(config.trial);
   Object.freeze(config.session);
   Object.freeze(config.loginRateLimit);
   return Object.freeze(config);
@@ -473,6 +519,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
       : parseNodeEnvironment(nodeEnvValue, issues);
 
   const port = readPort(env, "PORT", issues);
+  const trial = parseTrial(env, nodeEnv, issues);
 
   const database = {
     host: readNonEmpty(env, "DB_HOST", issues, true),
@@ -621,6 +668,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
       executablePath: databaseBackup.executablePath,
     },
     http,
+    trial,
     session: {
       secret: session.secret as string,
       idleTimeoutSeconds: session.idleTimeoutSeconds as number,

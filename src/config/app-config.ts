@@ -51,6 +51,11 @@ export interface AppConfig {
     readonly executablePath: string;
   };
   readonly http?: HttpConfig;
+  /** Optional outside production; production defaults to the current trial term. */
+  readonly trial?: {
+    readonly expiresAtMs: number;
+    readonly warningStartsAtMs: number;
+  };
   readonly session: {
     readonly secret: string;
     readonly idleTimeoutSeconds: number;

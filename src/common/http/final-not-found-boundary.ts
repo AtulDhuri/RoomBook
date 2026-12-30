@@ -53,6 +53,14 @@ export function createFinalNotFoundHandler(): RequestHandler {
       return;
     }
 
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      request.path !== "/"
+    ) {
+      response.redirect(302, "/");
+      return;
+    }
+
     renderSafeErrorPage(
       response,
       statusCode,

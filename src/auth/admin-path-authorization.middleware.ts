@@ -142,6 +142,16 @@ export function createAdminPathAuthorizationMiddleware(): RequestHandler {
       return;
     }
 
+    // Browser reads continue to Nest so registered routes use the global
+    // guards and unmatched routes can reach the terminal redirect to `/`.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      !prefersJson(request)
+    ) {
+      next();
+      return;
+    }
+
     const session = getRequestSession(request);
 
     if (!isAuthenticatedSession(session)) {

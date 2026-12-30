@@ -151,10 +151,12 @@ async function bootstrap(): Promise<void> {
   // Anonymous visitors get the public landing page. A resolved session keeps
   // the original authenticated root dashboard and post-login destination.
   app.use((request: Request, response: Response, next: NextFunction) => {
+    const signedIn = getRequestSession(request)?.account !== null &&
+      getRequestSession(request)?.account !== undefined;
     if (
       (request.method !== "GET" && request.method !== "HEAD") ||
       request.path !== "/" ||
-      getRequestSession(request) !== null
+      signedIn
     ) {
       next();
       return;

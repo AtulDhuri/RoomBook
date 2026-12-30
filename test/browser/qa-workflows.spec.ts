@@ -10,7 +10,9 @@ const inlineErrors = (page: any) => page.locator("[data-inline-error]");
 test.describe("sign-in and access", () => {
   test("private sign-in pages, hidden public addresses, and wrong-password messages", async ({ page }) => {
     for (const path of ["/", "/bookings", "/login", "/login/admin", "/login/staff"]) {
-      expect((await page.goto(url(path)))!.status(), path).toBe(404);
+      expect((await page.goto(url(path)))!.status(), path).toBe(200);
+      expect(new URL(page.url()).pathname, path).toBe("/");
+      await expect(page.getByText("Hello World", { exact: true })).toBeVisible();
     }
     await page.goto(url(info.adminPath));
     await expect(page.locator("h1")).toHaveText("Administrator sign in");
