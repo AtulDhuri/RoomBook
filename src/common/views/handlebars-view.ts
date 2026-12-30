@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import Handlebars = require("handlebars");
+import { create as createExpressHandlebars } from "express-handlebars";
 
 import {
   BOOTSTRAP_SCRIPT_PATH,
@@ -75,29 +76,6 @@ export type ExpressEngine = (
 ) => void;
 
 type CompileOptions = Parameters<typeof Handlebars.compile>[1];
-
-interface HbsEngineOptions {
-  compileOptions?: CompileOptions;
-  runtimeOptions?: Handlebars.RuntimeOptions;
-}
-
-interface HbsInstance {
-  handlebars: typeof Handlebars;
-  __express: ExpressEngine;
-}
-
-interface HbsModule {
-  create(
-    handlebars?: typeof Handlebars,
-    options?: HbsEngineOptions,
-  ): HbsInstance;
-}
-
-// The hbs package ships no type declarations. Its public create() API is the
-// only surface used here, so it is described locally instead of adding a
-// runtime dependency or a broad `any`.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const hbs = require("hbs") as HbsModule;
 
 const UNESCAPED_OUTPUT = /\{\{\{([\s\S]*?)\}\}\}|\{\{&([\s\S]*?)\}\}/g;
 
@@ -667,12 +645,12 @@ function withSafeErrorDefaults(
 }
 
 function createEngine(
-  hbsInstance: HbsInstance,
+  engine: ExpressEngine,
   viewsDirectory: string,
 ): ExpressEngine {
   return (filename, options, callback) => {
     withSafeErrorDefaults(viewsDirectory, filename, options);
-    hbsInstance.__express(filename, options, callback);
+    engine(filename, options, callback);
   };
 }
 
@@ -687,20 +665,27 @@ export function configureHandlebarsViews(
   const handlebars = createEscapedHandlebars();
   const layout =
     options.layout === undefined ? DEFAULT_LAYOUT : options.layout;
+  const defaultLayout =
+    layout === false ? false : layout.replace(/^layouts[\\/]/, "");
 
   registerViewPartials(handlebars, join(options.viewsDirectory, "partials"));
 
-  const hbsInstance = hbs.create(handlebars, {
+  const hbsInstance = createExpressHandlebars({
+    extname: ".hbs",
+    defaultLayout,
+    layoutsDir: join(options.viewsDirectory, "layouts"),
+    partialsDir: join(options.viewsDirectory, "partials"),
+    handlebars,
     runtimeOptions: {
       allowProtoMethodsByDefault: false,
       allowProtoPropertiesByDefault: false,
     },
   });
+  const engine = hbsInstance.engine.bind(hbsInstance) as ExpressEngine;
 
   app.set("views", options.viewsDirectory);
-  app.engine("hbs", createEngine(hbsInstance, options.viewsDirectory));
+  app.engine("hbs", createEngine(engine, options.viewsDirectory));
   app.set("view engine", "hbs");
-  app.set("view options", { layout });
 
   app.setLocal("productName", DEFAULT_PRODUCT_NAME);
   app.setLocal("assets", { ...VIEW_ASSETS });
