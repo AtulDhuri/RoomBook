@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, Repository } from "typeorm";
 
@@ -22,11 +16,7 @@ import { InventoryLockService } from "./inventory-lock.service";
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
 const UNKNOWN_SOURCE_IP = "unknown";
-const TERMINAL_BOOKING_STATUSES: readonly BookingStatus[] = [
-  "checked_out",
-  "cancelled",
-  "no_show",
-];
+const TERMINAL_BOOKING_STATUSES: readonly BookingStatus[] = ["checked_out", "cancelled", "no_show"];
 
 /** HTTP 400 for a malformed stay-transition request. */
 export class StayValidationError extends BadRequestException {
@@ -75,41 +65,29 @@ interface ResolvedStayActor {
 
 function resolveActor(context: BookingActorContext): ResolvedStayActor {
   const staffAccountId =
-    typeof context?.actorStaffAccountId === "string"
-      ? context.actorStaffAccountId.trim().toLowerCase()
-      : "";
+    typeof context?.actorStaffAccountId === "string" ? context.actorStaffAccountId.trim().toLowerCase() : "";
   const loginIdentifier =
-    typeof context?.actorLoginIdentifier === "string" &&
-    context.actorLoginIdentifier.trim().length > 0
-      ? context.actorLoginIdentifier
-          .trim()
-          .slice(0, MAX_ACTOR_LOGIN_LENGTH)
+    typeof context?.actorLoginIdentifier === "string" && context.actorLoginIdentifier.trim().length > 0
+      ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
       : null;
 
   if (staffAccountId.length === 0 || staffAccountId.length > 36) {
-    throw new StayValidationError([
-      { field: "actor", rule: "an authenticated staff account is required" },
-    ]);
+    throw new StayValidationError([{ field: "actor", rule: "an authenticated staff account is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: BookingActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
 function requireBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new StayValidationError([
-      { field: "bookingId", rule: "must be a valid identifier" },
-    ]);
+    throw new StayValidationError([{ field: "bookingId", rule: "must be a valid identifier" }]);
   }
 
   return value.toLowerCase();
@@ -147,10 +125,7 @@ export class StayService {
     private readonly serverClock: ServerClock,
   ) {}
 
-  async checkIn(
-    bookingId: string,
-    actorContext: BookingActorContext,
-  ): Promise<Booking> {
+  async checkIn(bookingId: string, actorContext: BookingActorContext): Promise<Booking> {
     const id = requireBookingId(bookingId);
     const actor = resolveActor(actorContext);
     const sourceIp = resolveSourceIp(actorContext);
@@ -158,90 +133,80 @@ export class StayService {
     const businessDate = await this.propertySettings.getBusinessDate();
     const roomId = await this.findRoomId(id);
 
-    return this.inventoryLocks.runWithInventoryLocks(
-      [roomId],
-      id,
-      async (manager) => {
-        const booking = await this.loadLockedBooking(manager, id, roomId);
-        assertNotTerminal(booking.status);
+    return this.inventoryLocks.runWithInventoryLocks([roomId], id, async (manager) => {
+      const booking = await this.loadLockedBooking(manager, id, roomId);
+      assertNotTerminal(booking.status);
 
-        if (booking.status !== "confirmed") {
-          throw new StayTransitionConflictError(
-            "STAY_CHECK_IN_STATUS_INVALID",
-            "Check-in is only allowed for a confirmed booking.",
-          );
-        }
-
-        const room = await manager.findOne(Room, {
-          where: { id: booking.roomId },
-        });
-
-        if (room === null) {
-          throw new StayBookingNotFoundError();
-        }
-        if (room.isActive !== true) {
-          throw new StayTransitionConflictError(
-            "STAY_ROOM_INACTIVE",
-            "The room is inactive, so check-in is not allowed.",
-          );
-        }
-        if (
-          businessDate < booking.arrivalDate ||
-          businessDate >= booking.departureDate
-        ) {
-          throw new StayTransitionConflictError(
-            "STAY_CHECK_IN_DATE_INVALID",
-            "Check-in is only allowed on or after the arrival date and before the departure date.",
-          );
-        }
-
-        const occupied = await manager.count(Booking, {
-          where: { roomId: booking.roomId, status: "checked_in" },
-        });
-        if (occupied > 0) {
-          throw new StayTransitionConflictError(
-            "STAY_ROOM_OCCUPIED",
-            "The last guest has not checked out of this room. Check them out first.",
-          );
-        }
-
-        const previousStatus = booking.status;
-        booking.status = "checked_in";
-        booking.checkedInAt = new Date(now.getTime());
-        booking.updatedByStaffAccountId = actor.staffAccountId;
-        booking.updatedAt = new Date(now.getTime());
-        await manager.save(booking);
-
-        await this.audit.record(
-          {
-            action: AuditAction.BookingCheckedIn,
-            outcome: AuditOutcome.Success,
-            sourceIp,
-            actorStaffAccountId: actor.staffAccountId,
-            actorLoginIdentifier: actor.loginIdentifier,
-            occurredAt: now,
-            metadata: {
-              bookingId: booking.id,
-              bookingReference: booking.bookingReference,
-              guestId: booking.guestId,
-              roomId: booking.roomId,
-              changedFields: ["status"],
-              previousBookingStatus: previousStatus,
-              newBookingStatus: "checked_in",
-            },
-          },
-          manager,
+      if (booking.status !== "confirmed") {
+        throw new StayTransitionConflictError(
+          "STAY_CHECK_IN_STATUS_INVALID",
+          "Check-in is only allowed for a confirmed booking.",
         );
+      }
 
-        return booking;
-      },
-    );
+      const room = await manager.findOne(Room, {
+        where: { id: booking.roomId },
+      });
+
+      if (room === null) {
+        throw new StayBookingNotFoundError();
+      }
+      if (room.isActive !== true) {
+        throw new StayTransitionConflictError(
+          "STAY_ROOM_INACTIVE",
+          "The room is inactive, so check-in is not allowed.",
+        );
+      }
+      if (businessDate < booking.arrivalDate || businessDate >= booking.departureDate) {
+        throw new StayTransitionConflictError(
+          "STAY_CHECK_IN_DATE_INVALID",
+          "Check-in is only allowed on or after the arrival date and before the departure date.",
+        );
+      }
+
+      const occupied = await manager.count(Booking, {
+        where: { roomId: booking.roomId, status: "checked_in" },
+      });
+      if (occupied > 0) {
+        throw new StayTransitionConflictError(
+          "STAY_ROOM_OCCUPIED",
+          "The last guest has not checked out of this room. Check them out first.",
+        );
+      }
+
+      const previousStatus = booking.status;
+      booking.status = "checked_in";
+      booking.checkedInAt = new Date(now.getTime());
+      booking.updatedByStaffAccountId = actor.staffAccountId;
+      booking.updatedAt = new Date(now.getTime());
+      await manager.save(booking);
+
+      await this.audit.record(
+        {
+          action: AuditAction.BookingCheckedIn,
+          outcome: AuditOutcome.Success,
+          sourceIp,
+          actorStaffAccountId: actor.staffAccountId,
+          actorLoginIdentifier: actor.loginIdentifier,
+          occurredAt: now,
+          metadata: {
+            bookingId: booking.id,
+            bookingReference: booking.bookingReference,
+            guestId: booking.guestId,
+            roomId: booking.roomId,
+            changedFields: ["status"],
+            previousBookingStatus: previousStatus,
+            newBookingStatus: "checked_in",
+          },
+        },
+        manager,
+      );
+
+      return booking;
+    });
   }
 
-  async checkOut(
-    bookingId: string,
-    actorContext: BookingActorContext,
-  ): Promise<Booking> {
+  async checkOut(bookingId: string, actorContext: BookingActorContext): Promise<Booking> {
     const id = requireBookingId(bookingId);
     const actor = resolveActor(actorContext);
     const sourceIp = resolveSourceIp(actorContext);
@@ -249,64 +214,61 @@ export class StayService {
     const businessDate = await this.propertySettings.getBusinessDate();
     const roomId = await this.findRoomId(id);
 
-    return this.inventoryLocks.runWithInventoryLocks(
-      [roomId],
-      id,
-      async (manager) => {
-        const booking = await this.loadLockedBooking(manager, id, roomId);
-        assertNotTerminal(booking.status);
+    return this.inventoryLocks.runWithInventoryLocks([roomId], id, async (manager) => {
+      const booking = await this.loadLockedBooking(manager, id, roomId);
+      assertNotTerminal(booking.status);
 
-        if (booking.status !== "checked_in") {
-          throw new StayTransitionConflictError(
-            "STAY_CHECK_OUT_STATUS_INVALID",
-            "Normal check-out is only allowed for a checked-in booking.",
-          );
-        }
-
-        if (businessDate < booking.departureDate) {
-          throw new StayTransitionConflictError(
-            "STAY_EARLY_CHECK_OUT_REQUIRED",
-            "Normal check-out is only allowed on the scheduled departure date. An earlier departure requires the early check-out operation.",
-          );
-        }
-        if (businessDate > booking.departureDate) {
-          throw new StayTransitionConflictError(
-            "STAY_EXTENSION_REQUIRED",
-            "Normal check-out is only allowed on the scheduled departure date. A later departure requires an extension.",
-          );
-        }
-
-        const previousStatus = booking.status;
-        booking.status = "checked_out";
-        booking.checkedOutAt = new Date(now.getTime());
-        booking.updatedByStaffAccountId = actor.staffAccountId;
-        booking.updatedAt = new Date(now.getTime());
-        await manager.save(booking);
-
-        await this.audit.record(
-          {
-            action: AuditAction.BookingCheckedOut,
-            outcome: AuditOutcome.Success,
-            sourceIp,
-            actorStaffAccountId: actor.staffAccountId,
-            actorLoginIdentifier: actor.loginIdentifier,
-            occurredAt: now,
-            metadata: {
-              bookingId: booking.id,
-              bookingReference: booking.bookingReference,
-              guestId: booking.guestId,
-              roomId: booking.roomId,
-              changedFields: ["status"],
-              previousBookingStatus: previousStatus,
-              newBookingStatus: "checked_out",
-            },
-          },
-          manager,
+      if (booking.status !== "checked_in") {
+        throw new StayTransitionConflictError(
+          "STAY_CHECK_OUT_STATUS_INVALID",
+          "Normal check-out is only allowed for a checked-in booking.",
         );
+      }
 
-        return booking;
-      },
-    );
+      if (businessDate < booking.departureDate) {
+        throw new StayTransitionConflictError(
+          "STAY_EARLY_CHECK_OUT_REQUIRED",
+          "Normal check-out is only allowed on the scheduled departure date. " +
+            "An earlier departure requires the early check-out operation.",
+        );
+      }
+      if (businessDate > booking.departureDate) {
+        throw new StayTransitionConflictError(
+          "STAY_EXTENSION_REQUIRED",
+          "Normal check-out is only allowed on the scheduled departure date. A later departure requires an extension.",
+        );
+      }
+
+      const previousStatus = booking.status;
+      booking.status = "checked_out";
+      booking.checkedOutAt = new Date(now.getTime());
+      booking.updatedByStaffAccountId = actor.staffAccountId;
+      booking.updatedAt = new Date(now.getTime());
+      await manager.save(booking);
+
+      await this.audit.record(
+        {
+          action: AuditAction.BookingCheckedOut,
+          outcome: AuditOutcome.Success,
+          sourceIp,
+          actorStaffAccountId: actor.staffAccountId,
+          actorLoginIdentifier: actor.loginIdentifier,
+          occurredAt: now,
+          metadata: {
+            bookingId: booking.id,
+            bookingReference: booking.bookingReference,
+            guestId: booking.guestId,
+            roomId: booking.roomId,
+            changedFields: ["status"],
+            previousBookingStatus: previousStatus,
+            newBookingStatus: "checked_out",
+          },
+        },
+        manager,
+      );
+
+      return booking;
+    });
   }
 
   private async findRoomId(bookingId: string): Promise<string> {
@@ -327,11 +289,7 @@ export class StayService {
    * same transaction and verifies the Room lock target still matches, so a
    * concurrent Room change cannot be processed under the wrong lock.
    */
-  private async loadLockedBooking(
-    manager: EntityManager,
-    bookingId: string,
-    lockedRoomId: string,
-  ): Promise<Booking> {
+  private async loadLockedBooking(manager: EntityManager, bookingId: string, lockedRoomId: string): Promise<Booking> {
     const booking = await manager.findOne(Booking, {
       where: { id: bookingId },
     });

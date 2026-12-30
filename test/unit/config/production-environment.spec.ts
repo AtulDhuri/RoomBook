@@ -32,11 +32,12 @@ describe("production configuration", () => {
     expect(config.http).toMatchObject({ host: "127.0.0.1", trustProxy: ["loopback"] });
   });
 
-  it.each([
-    "DB_PASSWORD", "DB_USERNAME", "SESSION_SECRET", "DB_HOST", "COOKIE_SECURE", "PUBLIC_ORIGIN",
-  ])("refuses to start without %s", (setting) => {
-    expect(rejected({ [setting]: undefined })).toContain(setting);
-  });
+  it.each(["DB_PASSWORD", "DB_USERNAME", "SESSION_SECRET", "DB_HOST", "COOKIE_SECURE", "PUBLIC_ORIGIN"])(
+    "refuses to start without %s",
+    (setting) => {
+      expect(rejected({ [setting]: undefined })).toContain(setting);
+    },
+  );
 
   it.each<[string, NodeJS.ProcessEnv]>([
     ["DB_USERNAME", { DB_USERNAME: "root" }],
@@ -55,7 +56,10 @@ describe("production configuration", () => {
     ["TRUST_PROXY", { TRUST_PROXY: "1" }],
     ["TRUST_PROXY", { TRUST_PROXY: "0.0.0.0/0" }],
     ["SESSION_ABSOLUTE_TIMEOUT_SECONDS", { SESSION_ABSOLUTE_TIMEOUT_SECONDS: "604800" }],
-    ["SESSION_IDLE_TIMEOUT_SECONDS", { SESSION_IDLE_TIMEOUT_SECONDS: "7200", SESSION_ABSOLUTE_TIMEOUT_SECONDS: "3600" }],
+    [
+      "SESSION_IDLE_TIMEOUT_SECONDS",
+      { SESSION_IDLE_TIMEOUT_SECONDS: "7200", SESSION_ABSOLUTE_TIMEOUT_SECONDS: "3600" },
+    ],
   ])("rejects an unsafe %s (%o)", (setting, changes) => {
     expect(rejected(changes)).toContain(setting);
   });
@@ -80,7 +84,10 @@ describe("production configuration", () => {
   it("takes the certificate authority from a variable as well as a file", () => {
     const pem = "-----BEGIN CERTIFICATE-----\\nAAAA\\n-----END CERTIFICATE-----";
     const config = validateEnvironment({
-      ...production, DB_HOST: "db.internal", DB_SSL_MODE: "verify_ca", DB_SSL_CA_CERT: pem,
+      ...production,
+      DB_HOST: "db.internal",
+      DB_SSL_MODE: "verify_ca",
+      DB_SSL_CA_CERT: pem,
     });
     expect(config.database.sslCaCert).toBe("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----");
     expect(rejected({ DB_SSL_CA_CERT: "nonsense" })).toContain("DB_SSL_CA_CERT");
@@ -98,8 +105,14 @@ describe("production configuration", () => {
 
   it("leaves development behaviour unchanged", () => {
     const config = validateEnvironment({
-      ...production, NODE_ENV: "development", DB_USERNAME: "root", DB_PASSWORD: "x",
-      DB_SSL_MODE: undefined, COOKIE_SECURE: "false", PUBLIC_ORIGIN: undefined, TRUST_PROXY: undefined,
+      ...production,
+      NODE_ENV: "development",
+      DB_USERNAME: "root",
+      DB_PASSWORD: "x",
+      DB_SSL_MODE: undefined,
+      COOKIE_SECURE: "false",
+      PUBLIC_ORIGIN: undefined,
+      TRUST_PROXY: undefined,
     });
     expect(config.http).toMatchObject({ host: undefined, trustProxy: [] });
     expect(config.database.sslMode).toBe("disabled");

@@ -9,11 +9,7 @@
 
 export type NodeEnvironment = "development" | "test" | "production";
 
-export type DatabaseSslMode =
-  | "disabled"
-  | "required"
-  | "verify_ca"
-  | "verify_identity";
+export type DatabaseSslMode = "disabled" | "required" | "verify_ca" | "verify_identity";
 
 /** How browsers reach the application. */
 export interface HttpConfig {
@@ -75,8 +71,7 @@ export interface AppConfig {
  * The label is used as HKDF `info`, which binds the derived key to this
  * application and purpose without exposing the source secret.
  */
-export const SESSION_TOKEN_LOOKUP_CONTEXT_LABEL =
-  "room-booking-system/session-token-lookup/v1";
+export const SESSION_TOKEN_LOOKUP_CONTEXT_LABEL = "room-booking-system/session-token-lookup/v1";
 
 /** Required length of the Session_Token_Lookup_Key in bytes. */
 export const SESSION_TOKEN_LOOKUP_KEY_BYTES = 32;

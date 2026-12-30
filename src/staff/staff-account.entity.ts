@@ -1,9 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  PrimaryColumn,
-} from "typeorm";
+import { Column, Entity, Index, PrimaryColumn } from "typeorm";
 
 /** Phase 1 staff roles. No other role is valid in the persistence schema. */
 export enum StaffRole {

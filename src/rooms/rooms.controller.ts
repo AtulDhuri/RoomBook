@@ -1,58 +1,24 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Optional,
-  Param,
-  Post,
-  Query,
-  Render,
-  Req,
-  Res,
-  UseInterceptors,
-} from "@nestjs/common";
+import { Body, Controller, Get, Optional, Param, Post, Query, Render, Req, Res, UseInterceptors } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 import { CsrfProtected } from "../auth/csrf.guard";
 import { CsrfService } from "../auth/csrf.service";
-import { navigationForSession } from "../auth/navigation-policy";
+import { layoutForRequest } from "../auth/layout-view";
 import { Roles } from "../auth/permissions";
-import { getRequestSession } from "../auth/session.middleware";
-import { getRequestId } from "../common/http/request-id";
-import {
-  PaginationRequest,
-  PaginationViewModel,
-  parsePagination,
-} from "../common/pagination";
-import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
-import {
-  FeedbackViewModel,
-  FieldErrorViewModel,
-  NavigationItem,
-} from "../common/views/view-models";
+import { actorContextForRequest } from "../auth/request-context";
+import { PaginationRequest, PaginationViewModel, parsePagination } from "../common/pagination";
+import { FeedbackViewModel, FieldErrorViewModel, LayoutViewModel } from "../common/views/view-models";
 import { RoomStatusInterceptor } from "../dashboard/dashboard.interceptors";
 import { StaffRole } from "../staff/staff-account.entity";
-import {
-  parseCreateRoomDto,
-  parseRoomId,
-  parseRoomStatusDto,
-  parseUpdateRoomDto,
-} from "./room.dto";
+import { parseCreateRoomDto, parseRoomId, parseRoomStatusDto, parseUpdateRoomDto } from "./room.dto";
 import {
   parseCreateRoomPriceOverrideDto,
   parseDeleteRoomPriceOverrideDto,
   parseRoomPriceOverrideId,
   parseUpdateRoomPriceOverrideDto,
 } from "./room-price-override.dto";
-import {
-  RoomPriceOverrideService,
-  RoomPriceOverrideView,
-} from "./room-price-override.service";
-import {
-  RoomActorContext,
-  RoomService,
-  RoomView,
-} from "./room.service";
+import { RoomPriceOverrideService, RoomPriceOverrideView } from "./room-price-override.service";
+import { RoomService, RoomView } from "./room.service";
 
 /** Root-relative controller path. Every route is Administrator-only. */
 export const ROOM_ROUTE = "rooms";
@@ -79,15 +45,7 @@ export const ROOM_NOTICES = Object.freeze({
 
 export type RoomNotice = keyof typeof ROOM_NOTICES;
 
-interface RoomLayoutModel {
-  readonly productName: string;
-  readonly displayName: string;
-  readonly role: StaffRole;
-  readonly navigation: NavigationItem[];
-  readonly csrfToken?: string;
-}
-
-export interface RoomListPageModel extends RoomLayoutModel {
+export interface RoomListPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly rooms: readonly RoomView[];
   readonly paginationRequest: PaginationRequest;
@@ -95,7 +53,7 @@ export interface RoomListPageModel extends RoomLayoutModel {
   readonly feedback?: FeedbackViewModel;
 }
 
-export interface RoomFormPageModel extends RoomLayoutModel {
+export interface RoomFormPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly room?: RoomView;
   readonly priceOverrides?: readonly RoomPriceOverrideView[];
@@ -107,8 +65,7 @@ export interface RoomFormPageModel extends RoomLayoutModel {
   };
 }
 
-export interface RoomPriceOverrideFormPageModel
-  extends RoomLayoutModel {
+export interface RoomPriceOverrideFormPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly room: RoomView;
   readonly override?: RoomPriceOverrideView;
@@ -120,23 +77,19 @@ export interface RoomPriceOverrideFormPageModel
   };
 }
 
-export interface RoomPriceOverrideDeletePageModel
-  extends RoomLayoutModel {
+export interface RoomPriceOverrideDeletePageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly room: RoomView;
   readonly override: RoomPriceOverrideView;
 }
 
-export interface RoomDeactivationPageModel extends RoomLayoutModel {
+export interface RoomDeactivationPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly room: RoomView;
 }
 
 function isRoomNotice(value: unknown): value is RoomNotice {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(ROOM_NOTICES, value)
-  );
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(ROOM_NOTICES, value);
 }
 
 /**
@@ -160,14 +113,11 @@ export class RoomsController {
   @Roles(StaffRole.Admin)
   @Render(ROOM_VIEWS.list)
   @UseInterceptors(RoomStatusInterceptor)
-  async list(
-    @Req() request: Request,
-    @Query() query: Readonly<Record<string, unknown>>,
-  ): Promise<RoomListPageModel> {
+  async list(@Req() request: Request, @Query() query: Readonly<Record<string, unknown>>): Promise<RoomListPageModel> {
     const rooms = await this.rooms.listRooms();
     const notice = query.notice;
     const model: RoomListPageModel = {
-      ...this.layoutModel(request, ROOM_BASE_PATH),
+      ...layoutForRequest(request, ROOM_BASE_PATH, this.csrf),
       pageTitle: "Rooms",
       rooms,
       paginationRequest: parsePagination(query),
@@ -191,7 +141,7 @@ export class RoomsController {
   @Render(ROOM_VIEWS.new)
   newRoom(@Req() request: Request): RoomFormPageModel {
     return {
-      ...this.layoutModel(request, `${ROOM_BASE_PATH}/new`),
+      ...layoutForRequest(request, `${ROOM_BASE_PATH}/new`, this.csrf),
       pageTitle: "Add room",
       form: {
         roomNumber: "",
@@ -205,11 +155,7 @@ export class RoomsController {
   @Post()
   @Roles(StaffRole.Admin)
   @CsrfProtected()
-  async create(
-    @Body() body: unknown,
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
+  async create(@Body() body: unknown, @Req() request: Request, @Res() response: Response): Promise<void> {
     const dto = parseCreateRoomDto(body);
 
     await this.rooms.createRoom(
@@ -219,7 +165,7 @@ export class RoomsController {
         capacity: dto.capacity,
         baseNightlyRate: dto.baseNightlyRate,
       },
-      this.actorContext(request),
+      actorContextForRequest(request),
     );
 
     this.redirect(response, "room-created");
@@ -228,18 +174,12 @@ export class RoomsController {
   @Get("/:id/edit")
   @Roles(StaffRole.Admin)
   @Render(ROOM_VIEWS.edit)
-  async edit(
-    @Param("id") rawId: string,
-    @Req() request: Request,
-  ): Promise<RoomFormPageModel> {
+  async edit(@Param("id") rawId: string, @Req() request: Request): Promise<RoomFormPageModel> {
     const roomId = parseRoomId(rawId);
     const room = await this.rooms.getRoom(roomId);
 
     return {
-      ...this.layoutModel(
-        request,
-        `${ROOM_BASE_PATH}/${room.id}/edit`,
-      ),
+      ...layoutForRequest(request, `${ROOM_BASE_PATH}/${room.id}/edit`, this.csrf),
       pageTitle: "Edit room",
       room,
       priceOverrides: await this.overrideService().list(roomId),
@@ -255,18 +195,12 @@ export class RoomsController {
   @Get("/:id/prices/new")
   @Roles(StaffRole.Admin)
   @Render(ROOM_VIEWS.priceNew)
-  async newPriceOverride(
-    @Param("id") rawId: string,
-    @Req() request: Request,
-  ): Promise<RoomPriceOverrideFormPageModel> {
+  async newPriceOverride(@Param("id") rawId: string, @Req() request: Request): Promise<RoomPriceOverrideFormPageModel> {
     const roomId = parseRoomId(rawId);
     const room = await this.rooms.getRoom(roomId);
 
     return {
-      ...this.layoutModel(
-        request,
-        `${ROOM_BASE_PATH}/${room.id}/edit`,
-      ),
+      ...layoutForRequest(request, `${ROOM_BASE_PATH}/${room.id}/edit`, this.csrf),
       pageTitle: "Add price override",
       room,
       form: {
@@ -296,7 +230,7 @@ export class RoomsController {
         endDate: dto.endDate,
         nightlyRate: dto.nightlyRate,
       },
-      this.actorContext(request),
+      actorContextForRequest(request),
     );
 
     this.redirectToRoomEdit(response, roomId);
@@ -313,16 +247,10 @@ export class RoomsController {
     const roomId = parseRoomId(rawId);
     const overrideId = parseRoomPriceOverrideId(rawOverrideId);
     const room = await this.rooms.getRoom(roomId);
-    const override = await this.overrideService().get(
-      roomId,
-      overrideId,
-    );
+    const override = await this.overrideService().get(roomId, overrideId);
 
     return {
-      ...this.layoutModel(
-        request,
-        `${ROOM_BASE_PATH}/${room.id}/edit`,
-      ),
+      ...layoutForRequest(request, `${ROOM_BASE_PATH}/${room.id}/edit`, this.csrf),
       pageTitle: "Edit price override",
       room,
       override,
@@ -352,17 +280,11 @@ export class RoomsController {
       roomId,
       overrideId,
       {
-        ...(dto.startDate !== undefined
-          ? { startDate: dto.startDate }
-          : {}),
-        ...(dto.endDate !== undefined
-          ? { endDate: dto.endDate }
-          : {}),
-        ...(dto.nightlyRate !== undefined
-          ? { nightlyRate: dto.nightlyRate }
-          : {}),
+        ...(dto.startDate !== undefined ? { startDate: dto.startDate } : {}),
+        ...(dto.endDate !== undefined ? { endDate: dto.endDate } : {}),
+        ...(dto.nightlyRate !== undefined ? { nightlyRate: dto.nightlyRate } : {}),
       },
-      this.actorContext(request),
+      actorContextForRequest(request),
     );
 
     this.redirectToRoomEdit(response, roomId);
@@ -379,16 +301,10 @@ export class RoomsController {
     const roomId = parseRoomId(rawId);
     const overrideId = parseRoomPriceOverrideId(rawOverrideId);
     const room = await this.rooms.getRoom(roomId);
-    const override = await this.overrideService().get(
-      roomId,
-      overrideId,
-    );
+    const override = await this.overrideService().get(roomId, overrideId);
 
     return {
-      ...this.layoutModel(
-        request,
-        `${ROOM_BASE_PATH}/${room.id}/edit`,
-      ),
+      ...layoutForRequest(request, `${ROOM_BASE_PATH}/${room.id}/edit`, this.csrf),
       pageTitle: "Remove price override",
       room,
       override,
@@ -409,11 +325,7 @@ export class RoomsController {
     const overrideId = parseRoomPriceOverrideId(rawOverrideId);
     parseDeleteRoomPriceOverrideDto(body);
 
-    await this.overrideService().remove(
-      roomId,
-      overrideId,
-      this.actorContext(request),
-    );
+    await this.overrideService().remove(roomId, overrideId, actorContextForRequest(request));
 
     this.redirectToRoomEdit(response, roomId);
   }
@@ -421,18 +333,12 @@ export class RoomsController {
   @Get("/:id/deactivate")
   @Roles(StaffRole.Admin)
   @Render(ROOM_VIEWS.deactivate)
-  async deactivate(
-    @Param("id") rawId: string,
-    @Req() request: Request,
-  ): Promise<RoomDeactivationPageModel> {
+  async deactivate(@Param("id") rawId: string, @Req() request: Request): Promise<RoomDeactivationPageModel> {
     const roomId = parseRoomId(rawId);
     const room = await this.rooms.getRoom(roomId);
 
     return {
-      ...this.layoutModel(
-        request,
-        `${ROOM_BASE_PATH}/${room.id}/edit`,
-      ),
+      ...layoutForRequest(request, `${ROOM_BASE_PATH}/${room.id}/edit`, this.csrf),
       pageTitle: "Deactivate room",
       room,
     };
@@ -453,18 +359,12 @@ export class RoomsController {
     await this.rooms.updateRoom(
       roomId,
       {
-        ...(dto.roomNumber !== undefined
-          ? { roomNumber: dto.roomNumber }
-          : {}),
+        ...(dto.roomNumber !== undefined ? { roomNumber: dto.roomNumber } : {}),
         ...(dto.roomType !== undefined ? { roomType: dto.roomType } : {}),
-        ...(dto.capacity !== undefined
-          ? { capacity: dto.capacity }
-          : {}),
-        ...(dto.baseNightlyRate !== undefined
-          ? { baseNightlyRate: dto.baseNightlyRate }
-          : {}),
+        ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
+        ...(dto.baseNightlyRate !== undefined ? { baseNightlyRate: dto.baseNightlyRate } : {}),
       },
-      this.actorContext(request),
+      actorContextForRequest(request),
     );
 
     this.redirect(response, "room-updated");
@@ -481,84 +381,25 @@ export class RoomsController {
   ): Promise<void> {
     const roomId = parseRoomId(rawId);
     const dto = parseRoomStatusDto(body);
-    const room = await this.rooms.setRoomStatus(
-      roomId,
-      dto.status,
-      this.actorContext(request),
-    );
+    const room = await this.rooms.setRoomStatus(roomId, dto.status, actorContextForRequest(request));
 
-    this.redirect(
-      response,
-      room.isActive ? "room-reactivated" : "room-deactivated",
-    );
+    this.redirect(response, room.isActive ? "room-reactivated" : "room-deactivated");
   }
 
   private overrideService(): RoomPriceOverrideService {
     if (this.priceOverrides === undefined) {
-      throw new Error(
-        "Room price-override service is not available.",
-      );
+      throw new Error("Room price-override service is not available.");
     }
 
     return this.priceOverrides;
   }
 
-  private actorContext(request: Request): RoomActorContext {
-    const session = getRequestSession(request);
-
-    return {
-      actorStaffAccountId: session?.staffAccountId ?? null,
-      actorLoginIdentifier: null,
-      sourceIp:
-        request.ip ?? request.socket?.remoteAddress ?? "unknown",
-      requestId: getRequestId(request),
-    };
-  }
-
-  private layoutModel(
-    request: Request,
-    currentPath: string,
-  ): RoomLayoutModel {
-    const session = getRequestSession(request);
-    const csrfToken = this.csrfToken(request);
-
-    return {
-      productName: DEFAULT_PRODUCT_NAME,
-      displayName: session?.account?.displayName ?? "",
-      role: session?.account?.role ?? StaffRole.Staff,
-      navigation: navigationForSession(session, currentPath),
-      ...(csrfToken !== undefined ? { csrfToken } : {}),
-    };
-  }
-
-  private csrfToken(request: Request): string | undefined {
-    const session = getRequestSession(request);
-    if (session === null) {
-      return undefined;
-    }
-
-    try {
-      return this.csrf.createToken(session);
-    } catch {
-      return undefined;
-    }
-  }
-
   private redirect(response: Response, notice: RoomNotice): void {
-    response.redirect(
-      303,
-      `${ROOM_BASE_PATH}?notice=${encodeURIComponent(notice)}`,
-    );
+    response.redirect(303, `${ROOM_BASE_PATH}?notice=${encodeURIComponent(notice)}`);
   }
 
-  private redirectToRoomEdit(
-    response: Response,
-    roomId: string,
-  ): void {
-    response.redirect(
-      303,
-      `${ROOM_BASE_PATH}/${roomId}/edit`,
-    );
+  private redirectToRoomEdit(response: Response, roomId: string): void {
+    response.redirect(303, `${ROOM_BASE_PATH}/${roomId}/edit`);
   }
 }
 

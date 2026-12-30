@@ -1,9 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-} from "typeorm";
+import { Column, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 
 /** Rate-limit bucket dimensions: one login/IP pair or one source IP. */
 export enum LoginRateLimitScope {
@@ -12,11 +7,7 @@ export enum LoginRateLimitScope {
 }
 
 @Entity({ name: "login_rate_limit_buckets", engine: "InnoDB" })
-@Index(
-  "UQ_login_rate_limit_buckets_scope_scope_key_hash",
-  ["scope", "scopeKeyHash"],
-  { unique: true },
-)
+@Index("UQ_login_rate_limit_buckets_scope_scope_key_hash", ["scope", "scopeKeyHash"], { unique: true })
 export class LoginRateLimitBucket {
   @PrimaryGeneratedColumn({ type: "bigint", unsigned: true })
   id!: string;

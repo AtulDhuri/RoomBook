@@ -30,10 +30,7 @@ export interface ExactMoneyValue {
  * into minor units. Returns null when the text is malformed or the value
  * exceeds `maxMinorUnits`.
  */
-export function parseMinorUnits(
-  value: unknown,
-  maxMinorUnits: number = MAX_DECIMAL_12_2_MINOR_UNITS,
-): number | null {
+export function parseMinorUnits(value: unknown, maxMinorUnits: number = MAX_DECIMAL_12_2_MINOR_UNITS): number | null {
   if (typeof value !== "string") {
     return null;
   }
@@ -53,11 +50,7 @@ export function parseMinorUnits(
   const fraction = Number((match[2] ?? "").padEnd(2, "0"));
   const minorUnits = majorUnits * 100 + fraction;
 
-  if (
-    !Number.isSafeInteger(minorUnits) ||
-    minorUnits < 0 ||
-    minorUnits > maxMinorUnits
-  ) {
+  if (!Number.isSafeInteger(minorUnits) || minorUnits < 0 || minorUnits > maxMinorUnits) {
     return null;
   }
 
@@ -129,10 +122,7 @@ export function parsePercentageBasisPoints(value: unknown): number | null {
  * `floor((totalMinorUnits * basisPoints + 5,000) / 10,000)` using BigInt,
  * which rounds half up to one minor unit. The result is not capped.
  */
-export function percentageChargeMinorUnits(
-  totalMinorUnits: number,
-  basisPoints: number,
-): number {
+export function percentageChargeMinorUnits(totalMinorUnits: number, basisPoints: number): number {
   if (
     !Number.isSafeInteger(totalMinorUnits) ||
     totalMinorUnits < 0 ||
@@ -143,9 +133,7 @@ export function percentageChargeMinorUnits(
   }
 
   const rounded =
-    (BigInt(totalMinorUnits) * BigInt(basisPoints) +
-      HALF_BASIS_POINT_DENOMINATOR) /
-    BASIS_POINTS_DENOMINATOR;
+    (BigInt(totalMinorUnits) * BigInt(basisPoints) + HALF_BASIS_POINT_DENOMINATOR) / BASIS_POINTS_DENOMINATOR;
   const result = Number(rounded);
 
   if (!Number.isSafeInteger(result)) {
@@ -156,10 +144,7 @@ export function percentageChargeMinorUnits(
 }
 
 /** Caps a charge at the accommodation total. */
-export function capChargeMinorUnits(
-  chargeMinorUnits: number,
-  totalMinorUnits: number,
-): number {
+export function capChargeMinorUnits(chargeMinorUnits: number, totalMinorUnits: number): number {
   return Math.min(chargeMinorUnits, totalMinorUnits);
 }
 

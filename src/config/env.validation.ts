@@ -13,11 +13,7 @@ import {
   ValidatedEnvironment,
 } from "./app-config";
 
-const NODE_ENVIRONMENTS: readonly NodeEnvironment[] = [
-  "development",
-  "test",
-  "production",
-];
+const NODE_ENVIRONMENTS: readonly NodeEnvironment[] = ["development", "test", "production"];
 
 /**
  * Decimal-string allowlist for positive integers.
@@ -38,13 +34,10 @@ const DEFAULT_LOGIN_IP_MAX_FAILURES = 20;
 const DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 900;
 
 /** Current client trial term. Operators can extend it with TRIAL_EXPIRES_AT. */
-export const DEFAULT_PRODUCTION_TRIAL_EXPIRES_AT =
-  "2027-01-30T23:59:59+05:30";
+export const DEFAULT_PRODUCTION_TRIAL_EXPIRES_AT = "2027-01-30T23:59:59+05:30";
 export const TRIAL_WARNING_DAYS = 7;
-const TRIAL_WARNING_MILLISECONDS =
-  TRIAL_WARNING_DAYS * 24 * 60 * 60 * 1000;
-const ISO_TIMESTAMP_WITH_ZONE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/;
+const TRIAL_WARNING_MILLISECONDS = TRIAL_WARNING_DAYS * 24 * 60 * 60 * 1000;
+const ISO_TIMESTAMP_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 export interface EnvironmentValidationIssue {
   readonly setting: string;
@@ -61,9 +54,7 @@ export class EnvironmentValidationError extends Error {
   readonly issues: readonly EnvironmentValidationIssue[];
 
   constructor(issues: readonly EnvironmentValidationIssue[]) {
-    const detail = issues
-      .map((issue) => `${issue.setting}: ${issue.rule}`)
-      .join("; ");
+    const detail = issues.map((issue) => `${issue.setting}: ${issue.rule}`).join("; ");
 
     super(`Environment configuration is invalid. ${detail}`);
     this.name = "EnvironmentValidationError";
@@ -71,11 +62,7 @@ export class EnvironmentValidationError extends Error {
   }
 }
 
-function addIssue(
-  issues: EnvironmentValidationIssue[],
-  setting: string,
-  rule: string,
-): void {
+function addIssue(issues: EnvironmentValidationIssue[], setting: string, rule: string): void {
   issues.push({ setting, rule });
 }
 
@@ -114,9 +101,7 @@ function readNonEmpty(
     return undefined;
   }
 
-  const isEmpty = rejectWhitespaceOnly
-    ? value.trim().length === 0
-    : value.length === 0;
+  const isEmpty = rejectWhitespaceOnly ? value.trim().length === 0 : value.length === 0;
 
   if (isEmpty) {
     addIssue(issues, setting, "must be a non-empty string");
@@ -126,11 +111,7 @@ function readNonEmpty(
   return value;
 }
 
-function readPort(
-  env: NodeJS.ProcessEnv,
-  setting: string,
-  issues: EnvironmentValidationIssue[],
-): number | undefined {
+function readPort(env: NodeJS.ProcessEnv, setting: string, issues: EnvironmentValidationIssue[]): number | undefined {
   return readPositiveInteger(env, setting, issues, undefined, MAX_TCP_PORT);
 }
 
@@ -158,11 +139,7 @@ function readPositiveInteger(
   }
 
   if (!POSITIVE_DECIMAL_INTEGER.test(value)) {
-    addIssue(
-      issues,
-      setting,
-      "must be a positive integer in canonical decimal notation",
-    );
+    addIssue(issues, setting, "must be a positive integer in canonical decimal notation");
     return undefined;
   }
 
@@ -174,30 +151,19 @@ function readPositiveInteger(
   }
 
   if (maximum !== undefined && parsed > maximum) {
-    addIssue(
-      issues,
-      setting,
-      `must be an integer from 1 through ${maximum}`,
-    );
+    addIssue(issues, setting, `must be an integer from 1 through ${maximum}`);
     return undefined;
   }
 
   return parsed;
 }
 
-function parseNodeEnvironment(
-  value: string,
-  issues: EnvironmentValidationIssue[],
-): NodeEnvironment | undefined {
+function parseNodeEnvironment(value: string, issues: EnvironmentValidationIssue[]): NodeEnvironment | undefined {
   if ((NODE_ENVIRONMENTS as readonly string[]).includes(value)) {
     return value as NodeEnvironment;
   }
 
-  addIssue(
-    issues,
-    "NODE_ENV",
-    "must be one of development, test, production",
-  );
+  addIssue(issues, "NODE_ENV", "must be one of development, test, production");
   return undefined;
 }
 
@@ -207,21 +173,14 @@ function parseTrial(
   issues: EnvironmentValidationIssue[],
 ): AppConfig["trial"] {
   const supplied = env.TRIAL_EXPIRES_AT;
-  const value =
-    supplied === undefined && nodeEnv === "production"
-      ? DEFAULT_PRODUCTION_TRIAL_EXPIRES_AT
-      : supplied;
+  const value = supplied === undefined && nodeEnv === "production" ? DEFAULT_PRODUCTION_TRIAL_EXPIRES_AT : supplied;
 
   if (value === undefined) {
     return undefined;
   }
 
   if (!ISO_TIMESTAMP_WITH_ZONE.test(value)) {
-    addIssue(
-      issues,
-      "TRIAL_EXPIRES_AT",
-      "must be an ISO 8601 timestamp with an explicit time zone",
-    );
+    addIssue(issues, "TRIAL_EXPIRES_AT", "must be an ISO 8601 timestamp with an explicit time zone");
     return undefined;
   }
 
@@ -254,11 +213,7 @@ function parseCookieSecure(
 
   if (value === "false") {
     if (nodeEnv === "production") {
-      addIssue(
-        issues,
-        "COOKIE_SECURE",
-        "must be true when NODE_ENV=production",
-      );
+      addIssue(issues, "COOKIE_SECURE", "must be true when NODE_ENV=production");
       return undefined;
     }
 
@@ -280,10 +235,7 @@ function validateSessionSecret(
     return undefined;
   }
 
-  if (
-    nodeEnv === "production" &&
-    Buffer.byteLength(secret, "utf8") < MIN_PRODUCTION_SESSION_SECRET_BYTES
-  ) {
+  if (nodeEnv === "production" && Buffer.byteLength(secret, "utf8") < MIN_PRODUCTION_SESSION_SECRET_BYTES) {
     addIssue(
       issues,
       "SESSION_SECRET",
@@ -295,21 +247,13 @@ function validateSessionSecret(
   return secret;
 }
 
-const SSL_MODES: readonly DatabaseSslMode[] = [
-  "disabled",
-  "required",
-  "verify_ca",
-  "verify_identity",
-];
+const SSL_MODES: readonly DatabaseSslMode[] = ["disabled", "required", "verify_ca", "verify_identity"];
 const PROXY_NAMES = ["loopback", "linklocal", "uniquelocal"];
 const MIN_PRODUCTION_DB_PASSWORD_LENGTH = 16;
 const MAX_PRODUCTION_SESSION_SECONDS = 86_400;
 const PLACEHOLDER = /REPLACE_|CHANGE_?ME/i;
 
-function readOptional(
-  env: NodeJS.ProcessEnv,
-  setting: string,
-): string | undefined {
+function readOptional(env: NodeJS.ProcessEnv, setting: string): string | undefined {
   const value = env[setting]?.trim();
   return value === undefined || value === "" ? undefined : value;
 }
@@ -330,10 +274,7 @@ function isLoopbackHost(host: string): boolean {
   return host === "localhost" || host === "::1" || /^127\./.test(host);
 }
 
-function parseSslMode(
-  env: NodeJS.ProcessEnv,
-  issues: EnvironmentValidationIssue[],
-): DatabaseSslMode {
+function parseSslMode(env: NodeJS.ProcessEnv, issues: EnvironmentValidationIssue[]): DatabaseSslMode {
   const value = readOptional(env, "DB_SSL_MODE") ?? "disabled";
   if (!(SSL_MODES as readonly string[]).includes(value)) {
     addIssue(issues, "DB_SSL_MODE", `must be one of ${SSL_MODES.join(", ")}`);
@@ -352,27 +293,16 @@ function isProxyEntry(entry: string): boolean {
     return false;
   }
   // A /0 range would trust every client's forwarded headers.
-  return (
-    prefix === undefined ||
-    (/^[1-9][0-9]*$/.test(prefix) && Number(prefix) <= (family === 4 ? 32 : 128))
-  );
+  return prefix === undefined || (/^[1-9][0-9]*$/.test(prefix) && Number(prefix) <= (family === 4 ? 32 : 128));
 }
 
-function parseHttp(
-  env: NodeJS.ProcessEnv,
-  production: boolean,
-  issues: EnvironmentValidationIssue[],
-): HttpConfig {
+function parseHttp(env: NodeJS.ProcessEnv, production: boolean, issues: EnvironmentValidationIssue[]): HttpConfig {
   const trustProxy = (readOptional(env, "TRUST_PROXY") ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry !== "");
   if (!trustProxy.every(isProxyEntry)) {
-    addIssue(
-      issues,
-      "TRUST_PROXY",
-      "must list proxy IP addresses, CIDR ranges, or loopback/linklocal/uniquelocal",
-    );
+    addIssue(issues, "TRUST_PROXY", "must list proxy IP addresses, CIDR ranges, or loopback/linklocal/uniquelocal");
   }
 
   const tlsCertPath = readFilePath(env, "TLS_CERT_PATH", issues);
@@ -410,9 +340,7 @@ function parseHttp(
 
   // Behind a proxy on the same machine, the plain port stays private. A proxy
   // on another machine must be able to reach it.
-  const localProxyOnly = trustProxy.every(
-    (entry) => entry === "loopback" || isLoopbackHost(entry.split("/")[0]),
-  );
+  const localProxyOnly = trustProxy.every((entry) => entry === "loopback" || isLoopbackHost(entry.split("/")[0]));
 
   const mobileAccess = readOptional(env, "MOBILE_ACCESS_ENABLED") ?? "false";
   if (mobileAccess !== "true" && mobileAccess !== "false") {
@@ -423,9 +351,7 @@ function parseHttp(
     mobileAccessEnabled: mobileAccess === "true",
     host:
       readOptional(env, "LISTEN_HOST") ??
-      (production && tlsCertPath === undefined && localProxyOnly
-        ? "127.0.0.1"
-        : undefined),
+      (production && tlsCertPath === undefined && localProxyOnly ? "127.0.0.1" : undefined),
     trustProxy: Object.freeze(trustProxy),
     publicOrigin,
     tlsCertPath,
@@ -458,11 +384,7 @@ function checkProductionSecrets(
   }
 
   const password = env.DB_PASSWORD;
-  if (
-    password !== undefined &&
-    (password.length < MIN_PRODUCTION_DB_PASSWORD_LENGTH ||
-      PLACEHOLDER.test(password))
-  ) {
+  if (password !== undefined && (password.length < MIN_PRODUCTION_DB_PASSWORD_LENGTH || PLACEHOLDER.test(password))) {
     addIssue(
       issues,
       "DB_PASSWORD",
@@ -471,10 +393,7 @@ function checkProductionSecrets(
   }
 
   const secret = env.SESSION_SECRET;
-  if (
-    secret !== undefined &&
-    (PLACEHOLDER.test(secret) || new Set(secret).size < 10)
-  ) {
+  if (secret !== undefined && (PLACEHOLDER.test(secret) || new Set(secret).size < 10)) {
     addIssue(issues, "SESSION_SECRET", "must be random key material in production");
   }
 
@@ -485,11 +404,7 @@ function checkProductionSecrets(
       addIssue(issues, "DB_SSL_MODE", "must not be disabled in production");
     }
   } else if (sslMode === "required" && !isLoopbackHost(host)) {
-    addIssue(
-      issues,
-      "DB_SSL_MODE",
-      "must be verify_ca or verify_identity for a database on another host",
-    );
+    addIssue(issues, "DB_SSL_MODE", "must be verify_ca or verify_identity for a database on another host");
   }
 }
 
@@ -513,10 +428,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
   const issues: EnvironmentValidationIssue[] = [];
 
   const nodeEnvValue = readRequired(env, "NODE_ENV", issues);
-  const nodeEnv =
-    nodeEnvValue === undefined
-      ? undefined
-      : parseNodeEnvironment(nodeEnvValue, issues);
+  const nodeEnv = nodeEnvValue === undefined ? undefined : parseNodeEnvironment(nodeEnvValue, issues);
 
   const port = readPort(env, "PORT", issues);
   const trial = parseTrial(env, nodeEnv, issues);
@@ -565,11 +477,9 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
   const databaseBackup = {
     username: suppliedBackupUser ?? database.username,
     password: suppliedBackupPassword ?? database.password,
-    executablePath: suppliedDumpPath ?? (
-      process.platform === "win32"
-        ? "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe"
-        : "mysqldump"
-    ),
+    executablePath:
+      suppliedDumpPath ??
+      (process.platform === "win32" ? "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe" : "mysqldump"),
   };
 
   const session = {
@@ -596,12 +506,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
       issues,
       DEFAULT_LOGIN_ACCOUNT_IP_MAX_FAILURES,
     ),
-    ipMaxFailures: readPositiveInteger(
-      env,
-      "LOGIN_IP_MAX_FAILURES",
-      issues,
-      DEFAULT_LOGIN_IP_MAX_FAILURES,
-    ),
+    ipMaxFailures: readPositiveInteger(env, "LOGIN_IP_MAX_FAILURES", issues, DEFAULT_LOGIN_IP_MAX_FAILURES),
     windowSeconds: readPositiveInteger(
       env,
       "LOGIN_RATE_LIMIT_WINDOW_SECONDS",
@@ -616,8 +521,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
     checkProductionSecrets(env, sslMode, issues);
     if (
       suppliedBackupPassword !== undefined &&
-      (suppliedBackupPassword.length < MIN_PRODUCTION_DB_PASSWORD_LENGTH ||
-        PLACEHOLDER.test(suppliedBackupPassword))
+      (suppliedBackupPassword.length < MIN_PRODUCTION_DB_PASSWORD_LENGTH || PLACEHOLDER.test(suppliedBackupPassword))
     ) {
       addIssue(
         issues,
@@ -634,11 +538,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
       );
     }
     if (idle !== undefined && absolute !== undefined && idle > absolute) {
-      addIssue(
-        issues,
-        "SESSION_IDLE_TIMEOUT_SECONDS",
-        "must not exceed SESSION_ABSOLUTE_TIMEOUT_SECONDS",
-      );
+      addIssue(issues, "SESSION_IDLE_TIMEOUT_SECONDS", "must not exceed SESSION_ABSOLUTE_TIMEOUT_SECONDS");
     }
   }
 
@@ -695,16 +595,9 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): AppConfig {
  *
  * Only this derived key may be supplied to session-token lookup hashing.
  */
-export function deriveSessionTokenLookupKey(
-  validatedSessionSecret: string,
-): SessionTokenLookupKey {
-  if (
-    typeof validatedSessionSecret !== "string" ||
-    validatedSessionSecret.length === 0
-  ) {
-    throw new TypeError(
-      "A validated non-empty session secret is required to derive the session token lookup key.",
-    );
+export function deriveSessionTokenLookupKey(validatedSessionSecret: string): SessionTokenLookupKey {
+  if (typeof validatedSessionSecret !== "string" || validatedSessionSecret.length === 0) {
+    throw new TypeError("A validated non-empty session secret is required to derive the session token lookup key.");
   }
 
   const derived = hkdfSync(
@@ -723,13 +616,9 @@ export function deriveSessionTokenLookupKey(
  * step. The raw secret is consumed only by the derivation for session code;
  * callers must pass only `sessionTokenLookupKey` to SessionService.
  */
-export function loadValidatedEnvironment(
-  env: NodeJS.ProcessEnv = process.env,
-): ValidatedEnvironment {
+export function loadValidatedEnvironment(env: NodeJS.ProcessEnv = process.env): ValidatedEnvironment {
   const config = validateEnvironment(env);
-  const sessionTokenLookupKey = deriveSessionTokenLookupKey(
-    config.session.secret,
-  );
+  const sessionTokenLookupKey = deriveSessionTokenLookupKey(config.session.secret);
 
   return Object.freeze({
     config,

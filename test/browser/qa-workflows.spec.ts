@@ -1,6 +1,22 @@
 import {
-  another, booking, button, chooseRoom, count, createBooking, createRoom, day, expect, info,
-  record, recordPayment, shot, signIn, sql, test, unique, url,
+  another,
+  booking,
+  button,
+  chooseRoom,
+  count,
+  createBooking,
+  createRoom,
+  day,
+  expect,
+  info,
+  record,
+  recordPayment,
+  shot,
+  signIn,
+  sql,
+  test,
+  unique,
+  url,
 } from "./qa-helpers";
 
 test.skip(!info, "start test/browser/qa-server.js first");
@@ -53,20 +69,37 @@ test.describe("sign-in and access", () => {
     await page.context().clearCookies();
     await signIn(page, who, "staff");
     await shot(page, "first-sign-in");
-    record("observations", { topic: "first sign-in lands on", text: new URL(page.url()).pathname + " | " + (await page.locator("h1").textContent()) });
+    record("observations", {
+      topic: "first sign-in lands on",
+      text: new URL(page.url()).pathname + " | " + (await page.locator("h1").textContent()),
+    });
     for (const path of ["/", "/bookings", "/guests"]) {
       expect((await page.goto(url(path)))!.status(), path).toBe(403);
     }
     await shot(page, "first-sign-in-blocked-page");
-    record("observations", { topic: "links offered on the blocked page", text: (await page.locator("a, button").allTextContents()).join(", ") });
+    record("observations", {
+      topic: "links offered on the blocked page",
+      text: (await page.locator("a, button").allTextContents()).join(", "),
+    });
   });
 
   for (const role of ["admin", "staff"] as const) {
     test(`every navigation link works for ${role}`, async ({ page }) => {
       if (role === "admin") await signIn(page);
       else await signIn(page, await ensureStaff(page), "staff");
-      const links = await page.locator(".site-navigation a").evaluateAll((all) => all.map((a) => [a.textContent!.trim(), a.getAttribute("href")!]));
-      const expected = ["Dashboard", ...(role === "admin" ? ["Rooms"] : []), "Bookings", "Guests", "Payments", ...(role === "admin" ? ["Settings", "Staff", "Cancellation policies", "Activity log"] : []), "Change password", "Sign out"];
+      const links = await page
+        .locator(".site-navigation a")
+        .evaluateAll((all) => all.map((a) => [a.textContent!.trim(), a.getAttribute("href")!]));
+      const expected = [
+        "Dashboard",
+        ...(role === "admin" ? ["Rooms"] : []),
+        "Bookings",
+        "Guests",
+        "Payments",
+        ...(role === "admin" ? ["Settings", "Staff", "Cancellation policies", "Activity log"] : []),
+        "Change password",
+        "Sign out",
+      ];
       expect(links.map(([label]) => label)).toEqual(expected);
       for (const [label, href] of links) {
         const link = page.locator(".site-navigation a", { hasText: label });
@@ -142,7 +175,12 @@ test.describe("booking to check-out", () => {
     await expect.poll(async () => (await booking(made.id)).status).toBe("checked_out");
     await page.goto(url(`/bookings/${made.id}/bill`));
     await expect(page.locator("main")).toContainText("1,000.00");
-    await page.evaluate(() => { (window as any).printed = 0; window.print = () => { (window as any).printed += 1; }; });
+    await page.evaluate(() => {
+      (window as any).printed = 0;
+      window.print = () => {
+        (window as any).printed += 1;
+      };
+    });
     await button(page, "Print or save as PDF").click();
     expect(await page.evaluate(() => (window as any).printed)).toBe(1);
     await shot(page, "bill-paid");
@@ -230,7 +268,9 @@ test.describe("booking to check-out", () => {
     await expect(saved).toHaveValue("No peanuts <b>please</b>");
     await saved.fill("Vegetarian breakfast");
     await button(page, /^Save note/).click();
-    await expect.poll(() => count("booking_food_notes", "booking_id = ? AND note_text = 'Vegetarian breakfast'", [made.id])).toBe(1);
+    await expect
+      .poll(() => count("booking_food_notes", "booking_id = ? AND note_text = 'Vegetarian breakfast'", [made.id]))
+      .toBe(1);
     await page.goto(url(`/bookings/${made.id}/food-notes`));
     await button(page, /^Remove note/).click();
     await expect.poll(() => count("booking_food_notes", "booking_id = ?", [made.id])).toBe(0);
@@ -308,13 +348,18 @@ test.describe("booking to check-out", () => {
     const made = await createBooking(page, [room], { walkIn: true, to: 1 });
     await sql("UPDATE bookings SET arrival_date = ?, departure_date = ? WHERE id = ?", [day(-3), day(-1), made.id]);
     await page.goto(url("/"));
-    await expect(page.locator("section[aria-labelledby=departures-title] .dash-row", { hasText: made.guest })).toContainText("Overdue since");
+    await expect(
+      page.locator("section[aria-labelledby=departures-title] .dash-row", { hasText: made.guest }),
+    ).toContainText("Overdue since");
     await shot(page, "overdue-dashboard");
     await page.goto(url(`/bookings/${made.id}/check-out`));
     await button(page, "Confirm check-out").click();
     await expect(inlineErrors(page).first()).toBeVisible();
     await shot(page, "overdue-checkout");
-    record("observations", { topic: "overdue check-out message", text: await inlineErrors(page).first().textContent() });
+    record("observations", {
+      topic: "overdue check-out message",
+      text: await inlineErrors(page).first().textContent(),
+    });
   });
 });
 
@@ -365,8 +410,12 @@ test.describe("duplicate submissions", () => {
     await fill(page, "50");
     await fill(tab, "50");
     await Promise.all([button(page, "Record payment").click(), button(tab, "Record payment").click()]);
-    await expect.poll(async () =>
-      (await warning.count()) + (await tab.getByRole("heading", { name: "Possible Duplicate Payment" }).count())).toBe(1);
+    await expect
+      .poll(
+        async () =>
+          (await warning.count()) + (await tab.getByRole("heading", { name: "Possible Duplicate Payment" }).count()),
+      )
+      .toBe(1);
     expect(await count("payments", "booking_id = ?", [made.id])).toBe(2);
   });
 
@@ -412,7 +461,11 @@ test.describe("same-day early check-out", () => {
     const room = await createRoom(page);
     const made = await createBooking(page, [room], { walkIn: true, to: 3 });
     await sql("UPDATE bookings SET arrival_date = ?, departure_date = ? WHERE id = ?", [day(-2), day(1), made.id]);
-    await sql("UPDATE booking_nightly_rates SET stay_date = DATE_SUB(stay_date, INTERVAL 2 DAY) WHERE booking_id = ? ORDER BY stay_date", [made.id]);
+    await sql(
+      "UPDATE booking_nightly_rates SET stay_date = DATE_SUB(stay_date, INTERVAL 2 DAY) " +
+        "WHERE booking_id = ? ORDER BY stay_date",
+      [made.id],
+    );
     await page.goto(url(`/bookings/${made.id}/early-check-out`));
     await expect(page.locator(".form-alert")).toHaveCount(0);
     await button(page, "Confirm early check-out").click();

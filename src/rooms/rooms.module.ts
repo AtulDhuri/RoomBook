@@ -23,18 +23,9 @@ import { PricingService } from "./pricing.service";
  * EntityManager.
  */
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Room, RoomPriceOverride, AuditEvent]),
-    DashboardModule,
-  ],
+  imports: [TypeOrmModule.forFeature([Room, RoomPriceOverride, AuditEvent]), DashboardModule],
   controllers: [RoomsController],
-  providers: [
-    RoomService,
-    RoomPriceOverrideService,
-    PricingService,
-    AuditService,
-    CsrfService,
-  ],
+  providers: [RoomService, RoomPriceOverrideService, PricingService, AuditService, CsrfService],
   exports: [RoomService, RoomPriceOverrideService, PricingService],
 })
 export class RoomsModule {

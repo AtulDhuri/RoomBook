@@ -6,12 +6,21 @@
   <p>Here is what needs your attention today.</p>
 </div>
 
-<section class="landing-actions" aria-labelledby="landing-actions-title">
+<section
+  class="landing-actions"
+  aria-labelledby="landing-actions-title"
+>
   <h2 id="landing-actions-title">Quick actions</h2>
   <div class="form-actions">
-    <a class="button button-primary" href="{{primaryAction.href}}">{{primaryAction.label}}</a>
+    <a
+      class="button button-primary"
+      href="{{primaryAction.href}}"
+    >{{primaryAction.label}}</a>
     {{#each secondaryActions}}
-      <a class="button button-secondary" href="{{href}}">{{label}}</a>
+      <a
+        class="button button-secondary"
+        href="{{href}}"
+      >{{label}}</a>
     {{/each}}
   </div>
 </section>

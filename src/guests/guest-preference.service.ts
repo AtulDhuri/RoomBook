@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 
@@ -112,8 +108,7 @@ interface ResolvedActor {
 }
 
 const CATEGORY_RULE = "must be general, dietary, room, or other";
-const DETAILS_RULE =
-  "must contain 1 through 1000 characters after trimming and no disallowed control characters";
+const DETAILS_RULE = "must contain 1 through 1000 characters after trimming and no disallowed control characters";
 const GUEST_ID_RULE = "must be a valid guest identifier";
 const PREFERENCE_ID_RULE = "must be a valid preference identifier";
 const UNKNOWN_SOURCE_IP = "unknown";
@@ -130,9 +125,7 @@ function isNonEmptyString(value: unknown): value is string {
 
 function resolveGuestId(guestId: string): string {
   if (!isGuestPreferenceUuid(guestId)) {
-    throw new GuestPreferenceValidationError([
-      { field: "guestId", rule: GUEST_ID_RULE },
-    ]);
+    throw new GuestPreferenceValidationError([{ field: "guestId", rule: GUEST_ID_RULE }]);
   }
 
   return guestId.toLowerCase();
@@ -140,20 +133,14 @@ function resolveGuestId(guestId: string): string {
 
 function resolvePreferenceId(preferenceId: string): string {
   if (!isGuestPreferenceUuid(preferenceId)) {
-    throw new GuestPreferenceValidationError([
-      { field: "preferenceId", rule: PREFERENCE_ID_RULE },
-    ]);
+    throw new GuestPreferenceValidationError([{ field: "preferenceId", rule: PREFERENCE_ID_RULE }]);
   }
 
   return preferenceId.toLowerCase();
 }
 
-function validateCreateCommand(
-  command: CreateGuestPreferenceCommand,
-): ValidatedCreatePreference {
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+function validateCreateCommand(command: CreateGuestPreferenceCommand): ValidatedCreatePreference {
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
   const issues: GuestPreferenceFieldIssue[] = [];
 
   if (!isGuestPreferenceCategory(source.category)) {
@@ -175,12 +162,8 @@ function validateCreateCommand(
   };
 }
 
-function validateUpdateCommand(
-  command: UpdateGuestPreferenceCommand,
-): ValidatedUpdatePreference {
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+function validateUpdateCommand(command: UpdateGuestPreferenceCommand): ValidatedUpdatePreference {
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
   const issues: GuestPreferenceFieldIssue[] = [];
 
   const hasCategory = source.category !== undefined;
@@ -213,37 +196,26 @@ function validateUpdateCommand(
 }
 
 function resolveActor(context: GuestPreferenceActorContext): ResolvedActor {
-  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId)
-    ? context.actorStaffAccountId.trim()
-    : null;
-  const loginIdentifier = isNonEmptyString(
-    context?.actorLoginIdentifier,
-  )
+  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId) ? context.actorStaffAccountId.trim() : null;
+  const loginIdentifier = isNonEmptyString(context?.actorLoginIdentifier)
     ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
     : null;
 
   if (staffAccountId === null && loginIdentifier === null) {
-    throw new GuestPreferenceValidationError([
-      { field: "actor", rule: "an authenticated actor is required" },
-    ]);
+    throw new GuestPreferenceValidationError([{ field: "actor", rule: "an authenticated actor is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: GuestPreferenceActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
-function toGuestPreferenceView(
-  preference: GuestPreference,
-): GuestPreferenceView {
+function toGuestPreferenceView(preference: GuestPreference): GuestPreferenceView {
   return Object.freeze({
     id: preference.id,
     guestId: preference.guestId,
@@ -254,10 +226,7 @@ function toGuestPreferenceView(
   });
 }
 
-async function lockGuestForUpdate(
-  manager: EntityManager,
-  guestId: string,
-): Promise<Guest | null> {
+async function lockGuestForUpdate(manager: EntityManager, guestId: string): Promise<Guest | null> {
   return manager.findOne(Guest, {
     where: { id: guestId },
     lock: { mode: "pessimistic_write" },
@@ -308,15 +277,10 @@ export class GuestPreferenceService {
       order: { category: "ASC", createdAt: "ASC", id: "ASC" },
     });
 
-    return preferences.map((preference) =>
-      toGuestPreferenceView(preference),
-    );
+    return preferences.map((preference) => toGuestPreferenceView(preference));
   }
 
-  async get(
-    guestId: string,
-    preferenceId: string,
-  ): Promise<GuestPreferenceView> {
+  async get(guestId: string, preferenceId: string): Promise<GuestPreferenceView> {
     const id = resolveGuestId(guestId);
     const targetId = resolvePreferenceId(preferenceId);
     await this.requireGuest(id);
@@ -398,22 +362,13 @@ export class GuestPreferenceService {
         throw new GuestPreferenceGuestNotFoundError();
       }
 
-      const preference = await findOwnedPreference(
-        manager,
-        id,
-        targetId,
-        true,
-      );
+      const preference = await findOwnedPreference(manager, id, targetId, true);
       if (preference === null) {
         throw new GuestPreferenceNotFoundError();
       }
 
-      const nextCategory = validated.hasCategory
-        ? validated.category
-        : preference.category;
-      const nextDetails = validated.hasDetails
-        ? validated.details
-        : preference.details;
+      const nextCategory = validated.hasCategory ? validated.category : preference.category;
+      const nextDetails = validated.hasDetails ? validated.details : preference.details;
 
       const changedFields: Array<"category" | "details"> = [];
       if (nextCategory !== preference.category) {
@@ -471,12 +426,7 @@ export class GuestPreferenceService {
         throw new GuestPreferenceGuestNotFoundError();
       }
 
-      const preference = await findOwnedPreference(
-        manager,
-        id,
-        targetId,
-        true,
-      );
+      const preference = await findOwnedPreference(manager, id, targetId, true);
       if (preference === null) {
         throw new GuestPreferenceNotFoundError();
       }
@@ -521,10 +471,7 @@ export class GuestPreferenceService {
     return this.list(guestId);
   }
 
-  async getPreference(
-    guestId: string,
-    preferenceId: string,
-  ): Promise<GuestPreferenceView> {
+  async getPreference(guestId: string, preferenceId: string): Promise<GuestPreferenceView> {
     return this.get(guestId, preferenceId);
   }
 

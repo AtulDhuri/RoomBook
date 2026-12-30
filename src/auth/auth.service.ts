@@ -6,18 +6,10 @@ import { AuditAction, AuditService } from "../audit/audit.service";
 import { AuditOutcome } from "../audit/audit-event.entity";
 import { StaffAccount, StaffRole } from "../staff/staff-account.entity";
 import { CsrfService } from "./csrf.service";
-import {
-  canonicalizeLoginIdentifier,
-  canonicalizeSourceIp,
-  LoginRateLimitService,
-} from "./login-rate-limit.service";
+import { canonicalizeLoginIdentifier, canonicalizeSourceIp, LoginRateLimitService } from "./login-rate-limit.service";
 import { PasswordService } from "./password.service";
 import { SessionMode, SessionRecord } from "./session-record.entity";
-import {
-  RequestContext,
-  SessionIssue,
-  SessionService,
-} from "./session.service";
+import { RequestContext, SessionIssue, SessionService } from "./session.service";
 
 /** Pre-authentication state and credentials supplied to login. */
 export interface LoginCommand {
@@ -127,15 +119,8 @@ export class PasswordChangeNotPermittedError extends Error {
 
 export interface AuthService {
   login(input: LoginCommand, context: RequestContext): Promise<LoginResult>;
-  logout(
-    sessionId: string,
-    context: RequestContext,
-    actor?: LogoutActor,
-  ): Promise<void>;
-  changePassword(
-    input: PasswordChangeCommand,
-    context: RequestContext,
-  ): Promise<PasswordChangeResult>;
+  logout(sessionId: string, context: RequestContext, actor?: LogoutActor): Promise<void>;
+  changePassword(input: PasswordChangeCommand, context: RequestContext): Promise<PasswordChangeResult>;
 }
 
 const UNKNOWN_LOGIN_IDENTIFIER = "(unknown)";
@@ -166,10 +151,7 @@ export class AuthService implements AuthService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async login(
-    input: LoginCommand,
-    context: RequestContext,
-  ): Promise<LoginResult> {
+  async login(input: LoginCommand, context: RequestContext): Promise<LoginResult> {
     const normalizedLogin = this.normalizeLogin(input.loginIdentifier);
     const sourceIp = this.sourceIp(context);
 
@@ -200,10 +182,7 @@ export class AuthService implements AuthService {
     if (account === null) {
       await this.passwords.verifyDummy(input.password);
     } else {
-      passwordMatches = await this.passwords.verify(
-        account.passwordHash,
-        input.password,
-      );
+      passwordMatches = await this.passwords.verify(account.passwordHash, input.password);
     }
 
     if (
@@ -214,9 +193,7 @@ export class AuthService implements AuthService {
       // same timing, throttling, and audit result as a wrong password.
       account.role !== input.requiredRole
     ) {
-      const failureDecision = await this.loginRateLimit.checkAndRecordFailure(
-        { normalizedLogin, sourceIp },
-      );
+      const failureDecision = await this.loginRateLimit.checkAndRecordFailure({ normalizedLogin, sourceIp });
 
       await this.audit.record({
         action: AuditAction.LoginFailure,
@@ -238,10 +215,7 @@ export class AuthService implements AuthService {
 
     // Success clears only this login/IP pair; IP-wide records for other
     // identifiers remain intact.
-    await this.loginRateLimit.clearAccountIpFailures(
-      normalizedLogin,
-      sourceIp,
-    );
+    await this.loginRateLimit.clearAccountIpFailures(normalizedLogin, sourceIp);
 
     const restricted = account.mustChangePassword === true;
     const session = await this.sessions.rotateToStaffSession(
@@ -277,11 +251,7 @@ export class AuthService implements AuthService {
     };
   }
 
-  async logout(
-    sessionId: string,
-    context: RequestContext,
-    actor?: LogoutActor,
-  ): Promise<void> {
+  async logout(sessionId: string, context: RequestContext, actor?: LogoutActor): Promise<void> {
     const sourceIp = this.sourceIp(context);
 
     // The design's logout contract carries the session identifier. Resolve
@@ -294,18 +264,10 @@ export class AuthService implements AuthService {
 
     await this.sessions.revokeCurrent(sessionId, context);
 
-    const actorStaffAccountId =
-      actor?.staffAccountId ?? session?.staffAccountId ?? null;
-    const actorLoginIdentifier =
-      actor?.loginIdentifier ??
-      session?.staffAccount?.loginIdentifier ??
-      null;
+    const actorStaffAccountId = actor?.staffAccountId ?? session?.staffAccountId ?? null;
+    const actorLoginIdentifier = actor?.loginIdentifier ?? session?.staffAccount?.loginIdentifier ?? null;
 
-    if (
-      actorStaffAccountId === null &&
-      (actorLoginIdentifier === null ||
-        actorLoginIdentifier.trim().length === 0)
-    ) {
+    if (actorStaffAccountId === null && (actorLoginIdentifier === null || actorLoginIdentifier.trim().length === 0)) {
       // Anonymous or already-removed sessions have no staff actor. The
       // revocation above is still idempotent.
       return;
@@ -320,10 +282,7 @@ export class AuthService implements AuthService {
     });
   }
 
-  async changePassword(
-    input: PasswordChangeCommand,
-    context: RequestContext,
-  ): Promise<PasswordChangeResult> {
+  async changePassword(input: PasswordChangeCommand, context: RequestContext): Promise<PasswordChangeResult> {
     const sourceIp = this.sourceIp(context);
     const account = await this.staffAccounts.findOne({
       where: { id: input.accountId },
@@ -333,10 +292,7 @@ export class AuthService implements AuthService {
       throw new PasswordChangeNotPermittedError();
     }
 
-    const currentPasswordMatches = await this.passwords.verify(
-      account.passwordHash,
-      input.currentPassword,
-    );
+    const currentPasswordMatches = await this.passwords.verify(account.passwordHash, input.currentPassword);
 
     if (!currentPasswordMatches) {
       // No credential or session write occurs on this path.
@@ -372,69 +328,65 @@ export class AuthService implements AuthService {
     const restricted = this.isRestrictedSession(input, account);
     const changedAt = new Date();
 
-    const transactionResult = await this.dataSource.transaction(
-      async (manager) => {
-        await manager.update(
-          StaffAccount,
-          { id: account.id },
-          {
-            passwordHash: replacementHash,
-            mustChangePassword: false,
-            passwordChangedAt: changedAt,
-            updatedAt: changedAt,
-          },
-        );
+    const transactionResult = await this.dataSource.transaction(async (manager) => {
+      await manager.update(
+        StaffAccount,
+        { id: account.id },
+        {
+          passwordHash: replacementHash,
+          mustChangePassword: false,
+          passwordChangedAt: changedAt,
+          updatedAt: changedAt,
+        },
+      );
 
-        let replacementSession: SessionIssue | null = null;
+      let replacementSession: SessionIssue | null = null;
 
-        if (restricted) {
-          // Rotating with a non-canonical placeholder is intentional when
-          // the caller has no raw token: the old restricted row is then
-          // revoked by revokeOtherSessions because its id differs from the
-          // new full session's id.
-          replacementSession = await this.sessions.rotateToStaffSession(
-            typeof input.currentSessionToken === "string"
-              ? input.currentSessionToken
-              : "",
-            account.id,
-            false,
-            context,
-            manager,
-          );
-
-          await this.sessions.revokeOtherSessions(
-            account.id,
-            replacementSession.sessionId,
-            PASSWORD_CHANGE_REVOCATION_REASON,
-            manager,
-          );
-        } else {
-          await this.sessions.revokeOtherSessions(
-            account.id,
-            input.sessionId,
-            PASSWORD_CHANGE_REVOCATION_REASON,
-            manager,
-          );
-        }
-
-        await this.audit.record(
-          {
-            action: AuditAction.PasswordChangeSuccess,
-            outcome: AuditOutcome.Success,
-            sourceIp,
-            actorStaffAccountId: account.id,
-            actorLoginIdentifier: account.loginIdentifier,
-            occurredAt: changedAt,
-            metadata: {
-              changedFields: ["password", "mustChangePassword"],
-            },
-          },
+      if (restricted) {
+        // Rotating with a non-canonical placeholder is intentional when
+        // the caller has no raw token: the old restricted row is then
+        // revoked by revokeOtherSessions because its id differs from the
+        // new full session's id.
+        replacementSession = await this.sessions.rotateToStaffSession(
+          typeof input.currentSessionToken === "string" ? input.currentSessionToken : "",
+          account.id,
+          false,
+          context,
           manager,
         );
 
-        return { replacementSession, restricted };
-      },
-    );
+        await this.sessions.revokeOtherSessions(
+          account.id,
+          replacementSession.sessionId,
+          PASSWORD_CHANGE_REVOCATION_REASON,
+          manager,
+        );
+      } else {
+        await this.sessions.revokeOtherSessions(
+          account.id,
+          input.sessionId,
+          PASSWORD_CHANGE_REVOCATION_REASON,
+          manager,
+        );
+      }
+
+      await this.audit.record(
+        {
+          action: AuditAction.PasswordChangeSuccess,
+          outcome: AuditOutcome.Success,
+          sourceIp,
+          actorStaffAccountId: account.id,
+          actorLoginIdentifier: account.loginIdentifier,
+          occurredAt: changedAt,
+          metadata: {
+            changedFields: ["password", "mustChangePassword"],
+          },
+        },
+        manager,
+      );
+
+      return { replacementSession, restricted };
+    });
 
     const csrfToken =
       transactionResult.replacementSession === null
@@ -449,29 +401,21 @@ export class AuthService implements AuthService {
   }
 
   private normalizeLogin(loginIdentifier: string): string {
-    return canonicalizeLoginIdentifier(
-      typeof loginIdentifier === "string" ? loginIdentifier : "",
-    );
+    return canonicalizeLoginIdentifier(typeof loginIdentifier === "string" ? loginIdentifier : "");
   }
 
   private sourceIp(context: RequestContext): string {
-    const supplied =
-      typeof context?.sourceIp === "string" ? context.sourceIp : "";
+    const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
     const canonical = canonicalizeSourceIp(supplied);
 
     return canonical.length > 0 ? canonical : UNKNOWN_SOURCE_IP;
   }
 
   private auditLoginIdentifier(normalizedLogin: string): string {
-    return normalizedLogin.length > 0
-      ? normalizedLogin
-      : UNKNOWN_LOGIN_IDENTIFIER;
+    return normalizedLogin.length > 0 ? normalizedLogin : UNKNOWN_LOGIN_IDENTIFIER;
   }
 
-  private isRestrictedSession(
-    input: PasswordChangeCommand,
-    account: StaffAccount,
-  ): boolean {
+  private isRestrictedSession(input: PasswordChangeCommand, account: StaffAccount): boolean {
     if (input.sessionMode !== undefined) {
       return input.sessionMode === SessionMode.Restricted;
     }
@@ -485,10 +429,7 @@ export class AuthService implements AuthService {
     return account.mustChangePassword === true;
   }
 
-  private async recordRateLimitAudit(
-    normalizedLogin: string,
-    sourceIp: string,
-  ): Promise<void> {
+  private async recordRateLimitAudit(normalizedLogin: string, sourceIp: string): Promise<void> {
     await this.audit.record({
       action: AuditAction.LoginRateLimited,
       outcome: AuditOutcome.Failure,

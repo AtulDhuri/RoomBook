@@ -1,0 +1,57 @@
+<section
+  class="payment-day panel"
+  id="payments-day"
+  aria-labelledby="payment-day-title"
+>
+  <header class="payment-day-head">
+    <h2 id="payment-day-title"><span
+  class="panel-ic ic-calendar"
+  aria-hidden="true"
+></span>Payments on
+    {{#if isToday}}today{{else}}{{formatDate date}}{{/if}}</h2>
+    <form
+      method="get"
+      action="/payments"
+    ><input
+  type="hidden"
+  name="filter"
+  value="{{filter}}"
+><input
+  type="hidden"
+  name="q"
+  value="{{q}}"
+><label
+  class="visually-hidden"
+  for="payment-day-date"
+>Payment date</label><input
+  id="payment-day-date"
+  name="date"
+  type="date"
+  value="{{date}}"
+  max="{{businessDate}}"
+><button
+  class="button button-secondary"
+  type="submit"
+>Show</button></form>
+  </header>
+  <ul class="dash-list">
+    {{#each dailyPayments}}
+      <li class="dash-row"><span
+  class="payment-check"
+  aria-hidden="true"
+>✓</span><div class="dash-main"><a
+        href="/bookings/{{bookingId}}">{{guestName}}</a><small>{{bookingReference}} · Room {{roomNumber}} ·
+      {{method}}{{#if reference}} · {{reference}}{{/if}}</small></div><strong
+        class="t-green">+{{formatRupee amount}}</strong></li>
+    {{else}}
+      <li class="dash-empty"><span
+  class="empty-ic ic-rupee"
+  aria-hidden="true"
+></span><strong>No payments on this
+      date</strong>Pick another date to see its payments.</li>
+    {{/each}}
+    {{#if dailyPayments}}<li class="payment-day-total"><span>Collected for the
+    day</span><strong>{{formatRupee dailyTotal}}</strong></li>{{/if}}
+  </ul>
+  {{> pagination pagination=dailyPagination}}
+</section>

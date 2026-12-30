@@ -2,10 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { EntityManager, Repository } from "typeorm";
 
-import {
-  BOOKING_STATUSES,
-  BookingStatus,
-} from "../bookings/booking.entity";
+import { BOOKING_STATUSES, BookingStatus } from "../bookings/booking.entity";
 import { isCanonicalDate } from "../rooms/room-validation";
 import { StaffRole } from "../staff/staff-account.entity";
 import { AuditEvent, AuditOutcome } from "./audit-event.entity";
@@ -317,14 +314,10 @@ export type LogoutAuditCommand = AuditCommand & {
   readonly action: AuditAction.Logout | Extract<AuditActionValue, "logout">;
 };
 export type RateLimitAuditCommand = AuditCommand & {
-  readonly action:
-    | AuditAction.LoginRateLimited
-    | Extract<AuditActionValue, "login_rate_limited">;
+  readonly action: AuditAction.LoginRateLimited | Extract<AuditActionValue, "login_rate_limited">;
 };
 export type PasswordChangeAuditCommand = AuditCommand & {
-  readonly action:
-    | AuditAction.PasswordChange
-    | Extract<AuditActionValue, "password_change">;
+  readonly action: AuditAction.PasswordChange | Extract<AuditActionValue, "password_change">;
 };
 export type StaffAccountAuditCommand = AuditCommand & {
   readonly action:
@@ -345,14 +338,10 @@ export type StaffAccountAuditCommand = AuditCommand & {
       >;
 };
 export type SessionRevocationAuditCommand = AuditCommand & {
-  readonly action:
-    | AuditAction.SessionRevoked
-    | Extract<AuditActionValue, "session_revoked">;
+  readonly action: AuditAction.SessionRevoked | Extract<AuditActionValue, "session_revoked">;
 };
 export type CsrfRejectionAuditCommand = AuditCommand & {
-  readonly action:
-    | AuditAction.CsrfRejected
-    | Extract<AuditActionValue, "csrf_rejected">;
+  readonly action: AuditAction.CsrfRejected | Extract<AuditActionValue, "csrf_rejected">;
 };
 
 /** A transaction-scoped EntityManager, or an options object containing one. */
@@ -376,32 +365,20 @@ const AUDIT_OUTCOME_SET = new Set<string>(Object.values(AuditOutcome));
 const CHANGED_FIELD_SET = new Set<string>(AUDIT_CHANGED_FIELDS);
 
 /** True only for canonical, allowlisted audit action values. */
-export function isAuditActionValue(
-  value: unknown,
-): value is AuditActionValue {
+export function isAuditActionValue(value: unknown): value is AuditActionValue {
   return typeof value === "string" && AUDIT_ACTION_SET.has(value);
 }
 
 /** True only for allowlisted audit outcome values. */
-export function isAuditOutcomeValue(
-  value: unknown,
-): value is AuditOutcomeValue {
+export function isAuditOutcomeValue(value: unknown): value is AuditOutcomeValue {
   return typeof value === "string" && AUDIT_OUTCOME_SET.has(value);
 }
 const STAFF_ROLE_SET = new Set<string>(Object.values(StaffRole));
-const ACCOUNT_STATUS_SET = new Set<string>([
-  "active",
-  "deactivated",
-] satisfies readonly AuditAccountStatus[]);
+const ACCOUNT_STATUS_SET = new Set<string>(["active", "deactivated"] satisfies readonly AuditAccountStatus[]);
 const BOOKING_STATUS_SET = new Set<string>(BOOKING_STATUSES);
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001f\u007f]/;
 
-const RAW_BODY_CONTAINER_KEYS = [
-  "body",
-  "rawBody",
-  "requestBody",
-  "request",
-] as const;
+const RAW_BODY_CONTAINER_KEYS = ["body", "rawBody", "requestBody", "request"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -440,15 +417,11 @@ function sanitizeChangedFields(value: unknown): AuditChangedField[] {
 }
 
 function sanitizeRole(value: unknown): StaffRole | undefined {
-  return typeof value === "string" && STAFF_ROLE_SET.has(value)
-    ? (value as StaffRole)
-    : undefined;
+  return typeof value === "string" && STAFF_ROLE_SET.has(value) ? (value as StaffRole) : undefined;
 }
 
 function sanitizeStatus(value: unknown): AuditAccountStatus | undefined {
-  return typeof value === "string" && ACCOUNT_STATUS_SET.has(value)
-    ? (value as AuditAccountStatus)
-    : undefined;
+  return typeof value === "string" && ACCOUNT_STATUS_SET.has(value) ? (value as AuditAccountStatus) : undefined;
 }
 
 function sanitizeRoomId(value: unknown): string | undefined {
@@ -457,9 +430,7 @@ function sanitizeRoomId(value: unknown): string | undefined {
   }
 
   const trimmed = value.trim();
-  return trimmed.length > 0 && trimmed.length <= 36
-    ? trimmed
-    : undefined;
+  return trimmed.length > 0 && trimmed.length <= 36 ? trimmed : undefined;
 }
 
 function sanitizeOverrideId(value: unknown): string | undefined {
@@ -510,23 +481,15 @@ function sanitizeBookingReference(value: unknown): string | undefined {
   }
 
   const trimmed = value.trim();
-  return trimmed.length > 0 &&
-    trimmed.length <= 24 &&
-    !CONTROL_CHARACTER_PATTERN.test(trimmed)
-    ? trimmed
-    : undefined;
+  return trimmed.length > 0 && trimmed.length <= 24 && !CONTROL_CHARACTER_PATTERN.test(trimmed) ? trimmed : undefined;
 }
 
 function sanitizeCanonicalDate(value: unknown): string | undefined {
   return isCanonicalDate(value) ? value : undefined;
 }
 
-function sanitizeBookingStatus(
-  value: unknown,
-): BookingStatus | undefined {
-  return typeof value === "string" && BOOKING_STATUS_SET.has(value)
-    ? (value as BookingStatus)
-    : undefined;
+function sanitizeBookingStatus(value: unknown): BookingStatus | undefined {
+  return typeof value === "string" && BOOKING_STATUS_SET.has(value) ? (value as BookingStatus) : undefined;
 }
 
 /**
@@ -583,9 +546,7 @@ export function sanitizeAuditMetadata(input: unknown): AuditMetadata {
     metadata.bookingId = bookingId;
   }
 
-  const bookingReference = sanitizeBookingReference(
-    input.bookingReference,
-  );
+  const bookingReference = sanitizeBookingReference(input.bookingReference);
   if (bookingReference !== undefined) {
     metadata.bookingReference = bookingReference;
   }
@@ -646,9 +607,7 @@ export function sanitizeAuditMetadata(input: unknown): AuditMetadata {
   const reportFormat = sanitizeReportFormat(input.reportFormat);
   if (reportFormat !== undefined) metadata.reportFormat = reportFormat;
 
-  const previousArrivalDate = sanitizeCanonicalDate(
-    input.previousArrivalDate,
-  );
+  const previousArrivalDate = sanitizeCanonicalDate(input.previousArrivalDate);
   if (previousArrivalDate !== undefined) {
     metadata.previousArrivalDate = previousArrivalDate;
   }
@@ -658,23 +617,17 @@ export function sanitizeAuditMetadata(input: unknown): AuditMetadata {
     metadata.newArrivalDate = newArrivalDate;
   }
 
-  const previousDepartureDate = sanitizeCanonicalDate(
-    input.previousDepartureDate,
-  );
+  const previousDepartureDate = sanitizeCanonicalDate(input.previousDepartureDate);
   if (previousDepartureDate !== undefined) {
     metadata.previousDepartureDate = previousDepartureDate;
   }
 
-  const newDepartureDate = sanitizeCanonicalDate(
-    input.newDepartureDate,
-  );
+  const newDepartureDate = sanitizeCanonicalDate(input.newDepartureDate);
   if (newDepartureDate !== undefined) {
     metadata.newDepartureDate = newDepartureDate;
   }
 
-  const previousBookingStatus = sanitizeBookingStatus(
-    input.previousBookingStatus,
-  );
+  const previousBookingStatus = sanitizeBookingStatus(input.previousBookingStatus);
   if (previousBookingStatus !== undefined) {
     metadata.previousBookingStatus = previousBookingStatus;
   }
@@ -724,9 +677,7 @@ export function toAuditEventView(event: AuditEvent): AuditEventView {
     metadata: sanitizeAuditMetadata(event.metadata),
   };
 }
-  function resolveManagerRepository(
-  manager: unknown,
-): Repository<AuditEvent> | undefined {
+function resolveManagerRepository(manager: unknown): Repository<AuditEvent> | undefined {
   if (!isRecord(manager)) {
     return undefined;
   }
@@ -745,9 +696,7 @@ export function toAuditEventView(event: AuditEvent): AuditEventView {
     return {
       save: async (event: AuditEvent): Promise<AuditEvent> => {
         const result =
-          save.length >= 2
-            ? await save.call(receiver, AuditEvent, event)
-            : await save.call(receiver, event);
+          save.length >= 2 ? await save.call(receiver, AuditEvent, event) : await save.call(receiver, event);
         return (result ?? event) as AuditEvent;
       },
     } as unknown as Repository<AuditEvent>;
@@ -773,25 +722,19 @@ function resolveRepository(
     readonly manager?: EntityManager;
     readonly entityManager?: EntityManager;
   };
-  const managerRepository = resolveManagerRepository(
-    options.manager ?? options.entityManager,
-  );
+  const managerRepository = resolveManagerRepository(options.manager ?? options.entityManager);
 
   if (managerRepository !== undefined) {
     return managerRepository;
   }
 
-  throw new AuditValidationError(
-    "A valid EntityManager is required for transactional audit writes.",
-  );
+  throw new AuditValidationError("A valid EntityManager is required for transactional audit writes.");
 }
 
 function assertNotRawBody(command: Record<string, unknown>): void {
   for (const key of RAW_BODY_CONTAINER_KEYS) {
     if (Object.prototype.hasOwnProperty.call(command, key)) {
-      throw new AuditValidationError(
-        "Raw request bodies are not accepted as audit commands.",
-      );
+      throw new AuditValidationError("Raw request bodies are not accepted as audit commands.");
     }
   }
 }
@@ -811,27 +754,18 @@ export class AuditService {
     private readonly auditEvents: Repository<AuditEvent>,
   ) {}
 
-  async record(
-    command: AuditCommand,
-    context?: AuditWriteContext,
-  ): Promise<AuditEvent> {
+  async record(command: AuditCommand, context?: AuditWriteContext): Promise<AuditEvent> {
     if (!isRecord(command)) {
       throw new AuditValidationError("An audit command is required.");
     }
 
     assertNotRawBody(command as Record<string, unknown>);
 
-    if (
-      typeof command.action !== "string" ||
-      !AUDIT_ACTION_SET.has(command.action)
-    ) {
+    if (typeof command.action !== "string" || !AUDIT_ACTION_SET.has(command.action)) {
       throw new AuditValidationError("The audit action is not allowlisted.");
     }
 
-    if (
-      typeof command.outcome !== "string" ||
-      !AUDIT_OUTCOME_SET.has(command.outcome)
-    ) {
+    if (typeof command.outcome !== "string" || !AUDIT_OUTCOME_SET.has(command.outcome)) {
       throw new AuditValidationError("The audit outcome is not allowlisted.");
     }
 
@@ -839,29 +773,16 @@ export class AuditService {
       throw new AuditValidationError("A source IP address is required.");
     }
 
-    const actorStaffAccountId = isNonEmptyString(command.actorStaffAccountId)
-      ? command.actorStaffAccountId
-      : null;
-    const actorLoginIdentifier = isNonEmptyString(
-      command.actorLoginIdentifier,
-    )
-      ? command.actorLoginIdentifier
-      : null;
+    const actorStaffAccountId = isNonEmptyString(command.actorStaffAccountId) ? command.actorStaffAccountId : null;
+    const actorLoginIdentifier = isNonEmptyString(command.actorLoginIdentifier) ? command.actorLoginIdentifier : null;
 
-    if (
-      command.action !== AuditAction.CsrfRejected &&
-      actorStaffAccountId === null &&
-      actorLoginIdentifier === null
-    ) {
-      throw new AuditValidationError(
-        "An actor or attempted login identifier is required.",
-      );
+    if (command.action !== AuditAction.CsrfRejected && actorStaffAccountId === null && actorLoginIdentifier === null) {
+      throw new AuditValidationError("An actor or attempted login identifier is required.");
     }
 
     if (
       command.occurredAt !== undefined &&
-      (!(command.occurredAt instanceof Date) ||
-        Number.isNaN(command.occurredAt.getTime()))
+      (!(command.occurredAt instanceof Date) || Number.isNaN(command.occurredAt.getTime()))
     ) {
       throw new AuditValidationError("The audit timestamp is invalid.");
     }
@@ -887,9 +808,7 @@ export class AuditService {
    * actor criterion matches either stored actor column because audit events
    * may identify an account by UUID or an attempted login by identifier.
    */
-  async query(
-    filter: AuditEventFilter = {},
-  ): Promise<AuditEventView[]> {
+  async query(filter: AuditEventFilter = {}): Promise<AuditEventView[]> {
     const criteria = filter ?? {};
     const builder = this.auditEvents.createQueryBuilder("auditEvent");
 
@@ -906,10 +825,9 @@ export class AuditService {
     }
 
     if (criteria.actor !== undefined) {
-      builder.andWhere(
-        "(auditEvent.actorStaffAccountId = :actor OR auditEvent.actorLoginIdentifier = :actor)",
-        { actor: criteria.actor },
-      );
+      builder.andWhere("(auditEvent.actorStaffAccountId = :actor OR auditEvent.actorLoginIdentifier = :actor)", {
+        actor: criteria.actor,
+      });
     }
 
     if (criteria.action !== undefined) {
@@ -924,25 +842,19 @@ export class AuditService {
       });
     }
 
-    builder
-      .orderBy("auditEvent.occurredAt", "DESC")
-      .addOrderBy("auditEvent.id", "DESC");
+    builder.orderBy("auditEvent.occurredAt", "DESC").addOrderBy("auditEvent.id", "DESC");
 
     const events = await builder.getMany();
     return events.map((event) => toAuditEventView(event));
   }
 
   /** Alias used by callers that describe the operation as a search. */
-  async find(
-    filter: AuditEventFilter = {},
-  ): Promise<AuditEventView[]> {
+  async find(filter: AuditEventFilter = {}): Promise<AuditEventView[]> {
     return this.query(filter);
   }
 
   /** Alias used by list-oriented callers. */
-  async list(
-    filter: AuditEventFilter = {},
-  ): Promise<AuditEventView[]> {
+  async list(filter: AuditEventFilter = {}): Promise<AuditEventView[]> {
     return this.query(filter);
   }
 }

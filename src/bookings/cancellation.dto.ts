@@ -10,8 +10,7 @@ export interface CancellationRequestIssue {
 export const CANCELLATION_CONFIRM_VALUE = "yes";
 
 const BOOKING_ID_RULE = "Choose a valid booking.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const CONFIRM_RULE = "Confirm the action to continue.";
 
 /**
@@ -31,9 +30,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Rejects a malformed Booking route identifier before any lookup. */
 export function parseCancellationBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new CancellationValidationError([
-      { field: "id", rule: BOOKING_ID_RULE },
-    ]);
+    throw new CancellationValidationError([{ field: "id", rule: BOOKING_ID_RULE }]);
   }
 
   return value.toLowerCase();
@@ -43,28 +40,21 @@ export function parseCancellationBookingId(value: unknown): string {
  * Strict allowlist parse shared by the cancellation and no-show forms:
  * unknown fields are rejected and `confirm` must equal `yes` exactly.
  */
-export function parseCancellationConfirmation(
-  body: unknown,
-): CancellationConfirmationDto {
+export function parseCancellationConfirmation(body: unknown): CancellationConfirmationDto {
   if (!isRecord(body)) {
-    throw new CancellationValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new CancellationValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   const issues: CancellationRequestIssue[] = [];
   const hasUnknown =
-    Object.getOwnPropertyNames(body).some(
-      (key) => !CANCELLATION_FORM_FIELDS.has(key),
-    ) || Object.getOwnPropertySymbols(body).length > 0;
+    Object.getOwnPropertyNames(body).some((key) => !CANCELLATION_FORM_FIELDS.has(key)) ||
+    Object.getOwnPropertySymbols(body).length > 0;
 
   if (hasUnknown) {
     issues.push({ field: "form", rule: UNKNOWN_FIELD_RULE });
   }
 
-  const confirm = Object.prototype.hasOwnProperty.call(body, "confirm")
-    ? body.confirm
-    : undefined;
+  const confirm = Object.prototype.hasOwnProperty.call(body, "confirm") ? body.confirm : undefined;
 
   if (confirm !== CANCELLATION_CONFIRM_VALUE) {
     issues.push({ field: "confirm", rule: CONFIRM_RULE });

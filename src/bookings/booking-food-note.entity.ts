@@ -1,11 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 
 import { StaffAccount } from "../staff/staff-account.entity";
 import { Booking } from "./booking.entity";
@@ -70,8 +63,7 @@ export class BookingFoodNote {
   @JoinColumn({
     name: "created_by_staff_account_id",
     referencedColumnName: "id",
-    foreignKeyConstraintName:
-      "FK_booking_food_notes_created_by_staff_account_id",
+    foreignKeyConstraintName: "FK_booking_food_notes_created_by_staff_account_id",
   })
   createdByStaffAccount!: StaffAccount;
 

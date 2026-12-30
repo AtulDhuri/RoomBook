@@ -23,7 +23,11 @@ function log(directory, entry) {
 
 /** Backups of this database in a directory, newest first. */
 function listBackups(directory, database) {
-  return fs.readdirSync(directory).filter((name) => backupPattern(database).test(name)).sort().reverse();
+  return fs
+    .readdirSync(directory)
+    .filter((name) => backupPattern(database).test(name))
+    .sort()
+    .reverse();
 }
 
 /** Deletes old backups but always keeps the newest `keep`. */
@@ -42,12 +46,21 @@ function prune(directory, database, days, keep) {
 async function dump(database, publicKey, target) {
   const user = process.env.BACKUP_DB_USER || "room_booking_backup";
   await lib.withOptionFile(user, lib.required("BACKUP_DB_PASSWORD"), async (optionFile) => {
-    const child = spawn(process.env.MYSQLDUMP_PATH || "mysqldump", [
-      `--defaults-extra-file=${optionFile}`,
-      "--single-transaction", "--quick", "--hex-blob", "--triggers",
-      "--no-tablespaces", "--set-gtid-purged=OFF", "--default-character-set=utf8mb4",
-      database,
-    ], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(
+      process.env.MYSQLDUMP_PATH || "mysqldump",
+      [
+        `--defaults-extra-file=${optionFile}`,
+        "--single-transaction",
+        "--quick",
+        "--hex-blob",
+        "--triggers",
+        "--no-tablespaces",
+        "--set-gtid-purged=OFF",
+        "--default-character-set=utf8mb4",
+        database,
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
     let errors = "";
     child.stderr.on("data", (chunk) => (errors = (errors + chunk).slice(-2000)));
     const exit = new Promise((resolve) => {
@@ -57,12 +70,20 @@ async function dump(database, publicKey, target) {
     let tail = "";
     const watch = new PassThrough();
     watch.on("data", (chunk) => (tail = (tail + chunk.subarray(-200)).slice(-200)));
-    const written = pipeline(child.stdout, watch, createGzip(), encryptor(publicKey),
-      fs.createWriteStream(target, { mode: 0o600 }));
-    const [failure] = await Promise.all([exit, written.catch((error) => {
-      child.kill();
-      throw error;
-    })]);
+    const written = pipeline(
+      child.stdout,
+      watch,
+      createGzip(),
+      encryptor(publicKey),
+      fs.createWriteStream(target, { mode: 0o600 }),
+    );
+    const [failure] = await Promise.all([
+      exit,
+      written.catch((error) => {
+        child.kill();
+        throw error;
+      }),
+    ]);
     if (failure) throw new Error(failure);
     if (!tail.includes("-- Dump completed")) throw new Error("The dump is incomplete.");
   });
@@ -115,11 +136,19 @@ async function backup() {
     Object.assign(status, { bytes: fs.statSync(file).size, sha256: checksum });
 
     status.offsite = await copyOffsite(file, checksum);
-    status.removed = prune(directory, database,
-      lib.positive("BACKUP_RETENTION_DAYS", 14), lib.positive("BACKUP_KEEP_MIN", 7));
+    status.removed = prune(
+      directory,
+      database,
+      lib.positive("BACKUP_RETENTION_DAYS", 14),
+      lib.positive("BACKUP_KEEP_MIN", 7),
+    );
     if (process.env.BACKUP_OFFSITE_DIR) {
-      prune(process.env.BACKUP_OFFSITE_DIR, database,
-        lib.positive("BACKUP_OFFSITE_RETENTION_DAYS", 30), lib.positive("BACKUP_KEEP_MIN", 7));
+      prune(
+        process.env.BACKUP_OFFSITE_DIR,
+        database,
+        lib.positive("BACKUP_OFFSITE_RETENTION_DAYS", 30),
+        lib.positive("BACKUP_KEEP_MIN", 7),
+      );
     }
     status.ok = true;
     log(directory, { event: "backup_succeeded", ...status });

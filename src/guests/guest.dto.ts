@@ -70,19 +70,15 @@ export interface GuestStatusDto {
 }
 
 const FULL_NAME_RULE =
-  `Enter a full name of ${GUEST_FULL_NAME_MIN_CHARACTERS} to ${GUEST_FULL_NAME_MAX_CHARACTERS} characters.`;
-const PHONE_RULE =
-  "Enter a phone number with 10 to 12 digits.";
-const EMAIL_RULE =
-  `Enter one valid email address of at most ${GUEST_EMAIL_MAX_CHARACTERS} characters.`;
-const ADDRESS_RULE =
-  `Enter an address of at most ${GUEST_ADDRESS_MAX_CHARACTERS} characters.`;
+  `Enter a full name of ${GUEST_FULL_NAME_MIN_CHARACTERS} to ${GUEST_FULL_NAME_MAX_CHARACTERS} ` + "characters.";
+const PHONE_RULE = "Enter a phone number with 10 to 12 digits.";
+const EMAIL_RULE = `Enter one valid email address of at most ${GUEST_EMAIL_MAX_CHARACTERS} characters.`;
+const ADDRESS_RULE = `Enter an address of at most ${GUEST_ADDRESS_MAX_CHARACTERS} characters.`;
 const IDENTITY_REFERENCE_RULE =
-  `Enter an identity reference of at most ${GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS} characters.`;
+  `Enter an identity reference of at most ${GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS} ` + "characters.";
 const STATUS_RULE = `Choose ${GUEST_STATUSES.join(" or ")}.`;
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const UUID_RULE = "Choose a valid guest.";
 
 const CREATE_FIELDS = new Set([
@@ -98,12 +94,7 @@ const CREATE_FIELDS = new Set([
 
 const UPDATE_FIELDS = new Set(CREATE_FIELDS);
 
-const STATUS_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "status",
-]);
+const STATUS_FIELDS = new Set(["_csrf", "intent", "action", "status"]);
 
 const CREATE_ACTIONS = new Set(["create", "save"]);
 const UPDATE_ACTIONS = new Set(["save", "update"]);
@@ -147,9 +138,7 @@ function rejectUnknownFields(
 
 function requireFormBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new GuestRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new GuestRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -240,10 +229,7 @@ function parseOptionalText(
   return normalizeGuestOptionalText(raw);
 }
 
-function parseEmail(
-  source: Record<string, unknown>,
-  issues: GuestRequestIssue[],
-): string | null | undefined {
+function parseEmail(source: Record<string, unknown>, issues: GuestRequestIssue[]): string | null | undefined {
   if (!hasOwn(source, "email")) {
     return undefined;
   }
@@ -274,35 +260,18 @@ export function parseCreateGuestDto(body: unknown): CreateGuestDto {
   rejectUnknownFields(source, CREATE_FIELDS, issues);
   readAction(source, CREATE_ACTIONS, issues);
 
-  const rawFullName = readString(
-    source,
-    "fullName",
-    FULL_NAME_RULE,
-    issues,
-  );
+  const rawFullName = readString(source, "fullName", FULL_NAME_RULE, issues);
   const fullName = normalizeGuestFullName(rawFullName);
   if (rawFullName === undefined || !isGuestFullNameValid(fullName)) {
     issues.push({ field: "fullName", rule: FULL_NAME_RULE });
   }
 
-  const phone = parseOptionalText(
-    source,
-    "phone",
-    GUEST_PHONE_MAX_CHARACTERS,
-    PHONE_RULE,
-    issues,
-  );
+  const phone = parseOptionalText(source, "phone", GUEST_PHONE_MAX_CHARACTERS, PHONE_RULE, issues);
   if (phone && !isGuestPhoneValid(phone)) {
     issues.push({ field: "phone", rule: PHONE_RULE });
   }
   const email = parseEmail(source, issues);
-  const address = parseOptionalText(
-    source,
-    "address",
-    GUEST_ADDRESS_MAX_CHARACTERS,
-    ADDRESS_RULE,
-    issues,
-  );
+  const address = parseOptionalText(source, "address", GUEST_ADDRESS_MAX_CHARACTERS, ADDRESS_RULE, issues);
   const identityReference = parseOptionalText(
     source,
     "identityReference",
@@ -318,8 +287,7 @@ export function parseCreateGuestDto(body: unknown): CreateGuestDto {
     phone: phone === undefined ? null : phone,
     email: email === undefined ? null : email,
     address: address === undefined ? null : address,
-    identityReference:
-      identityReference === undefined ? null : identityReference,
+    identityReference: identityReference === undefined ? null : identityReference,
   });
 }
 
@@ -342,12 +310,7 @@ export function parseUpdateGuestDto(body: unknown): UpdateGuestDto {
   } = {};
 
   if (hasOwn(source, "fullName")) {
-    const rawFullName = readString(
-      source,
-      "fullName",
-      FULL_NAME_RULE,
-      issues,
-    );
+    const rawFullName = readString(source, "fullName", FULL_NAME_RULE, issues);
     const fullName = normalizeGuestFullName(rawFullName);
     if (rawFullName === undefined || !isGuestFullNameValid(fullName)) {
       issues.push({ field: "fullName", rule: FULL_NAME_RULE });
@@ -357,13 +320,7 @@ export function parseUpdateGuestDto(body: unknown): UpdateGuestDto {
   }
 
   if (hasOwn(source, "phone")) {
-    const phone = parseOptionalText(
-      source,
-      "phone",
-      GUEST_PHONE_MAX_CHARACTERS,
-      PHONE_RULE,
-      issues,
-    );
+    const phone = parseOptionalText(source, "phone", GUEST_PHONE_MAX_CHARACTERS, PHONE_RULE, issues);
     if (phone && !isGuestPhoneValid(phone)) {
       issues.push({ field: "phone", rule: PHONE_RULE });
     } else if (phone !== undefined) {
@@ -379,13 +336,7 @@ export function parseUpdateGuestDto(body: unknown): UpdateGuestDto {
   }
 
   if (hasOwn(source, "address")) {
-    const address = parseOptionalText(
-      source,
-      "address",
-      GUEST_ADDRESS_MAX_CHARACTERS,
-      ADDRESS_RULE,
-      issues,
-    );
+    const address = parseOptionalText(source, "address", GUEST_ADDRESS_MAX_CHARACTERS, ADDRESS_RULE, issues);
     if (address !== undefined) {
       dto.address = address;
     }
@@ -427,20 +378,11 @@ export function parseGuestStatusDto(body: unknown): GuestStatusDto {
   const issues: GuestRequestIssue[] = [];
   rejectUnknownFields(source, STATUS_FIELDS, issues);
 
-  const action = readAction(
-    source,
-    new Set(Object.keys(STATUS_ACTIONS)),
-    issues,
-  );
+  const action = readAction(source, new Set(Object.keys(STATUS_ACTIONS)), issues);
 
   let status: GuestStatus | undefined;
   if (hasOwn(source, "status")) {
-    const rawStatus = readString(
-      source,
-      "status",
-      STATUS_RULE,
-      issues,
-    );
+    const rawStatus = readString(source, "status", STATUS_RULE, issues);
     if (rawStatus !== undefined) {
       if (!isGuestStatus(rawStatus)) {
         issues.push({ field: "status", rule: STATUS_RULE });
@@ -474,9 +416,7 @@ export function parseGuestStatusDto(body: unknown): GuestStatusDto {
 /** Rejects malformed route identifiers before any service lookup or write. */
 export function parseGuestId(value: unknown): string {
   if (!isGuestUuid(value)) {
-    throw new GuestRequestValidationError([
-      { field: "id", rule: UUID_RULE },
-    ]);
+    throw new GuestRequestValidationError([{ field: "id", rule: UUID_RULE }]);
   }
 
   return value.toLowerCase();

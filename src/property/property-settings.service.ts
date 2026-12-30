@@ -11,7 +11,8 @@ export const PROPERTY_SETTINGS_SINGLETON_ID = 1;
 export class PropertySettingsUnavailableError extends Error {
   constructor() {
     super(
-      "Property settings are unavailable. Verify the additive Phase 2 migration completed and the singleton settings row exists.",
+      "Property settings are unavailable. Verify the additive Phase 2 migration completed " +
+        "and the singleton settings row exists.",
     );
     this.name = "PropertySettingsUnavailableError";
   }
@@ -40,10 +41,7 @@ export class PropertySettingsService {
    * the first is held, which exhausts the pool under concurrent writes.
    */
   async getSettings(manager?: EntityManager): Promise<PropertySettings> {
-    const repository =
-      manager === undefined
-        ? this.settingsRepository
-        : manager.getRepository(PropertySettings);
+    const repository = manager === undefined ? this.settingsRepository : manager.getRepository(PropertySettings);
     const settings = await repository.findOne({
       where: { id: PROPERTY_SETTINGS_SINGLETON_ID },
     });

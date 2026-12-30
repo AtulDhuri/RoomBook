@@ -1,24 +1,16 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager } from "typeorm";
 
 import { PropertySettingsService } from "../property/property-settings.service";
 import { Room } from "../rooms/room.entity";
 import { isCanonicalDate } from "../rooms/room-validation";
-import {
-  Booking,
-  INVENTORY_OCCUPYING_BOOKING_STATUSES,
-} from "./booking.entity";
+import { Booking, INVENTORY_OCCUPYING_BOOKING_STATUSES } from "./booking.entity";
 
 const MAX_STAY_NIGHTS = 366;
 const MAX_OCCUPANTS = 20;
 const MILLISECONDS_PER_DAY = 86_400_000;
-const CANONICAL_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** HTTP 400 for malformed availability dates or occupancy. */
 export class AvailabilityValidationError extends BadRequestException {
@@ -68,21 +60,14 @@ export interface LockedOverlapOptions {
 
 function requireCanonicalDate(value: unknown, field: string): string {
   if (!isCanonicalDate(value)) {
-    throw new AvailabilityValidationError(
-      field,
-      "must be a real calendar date in YYYY-MM-DD form",
-    );
+    throw new AvailabilityValidationError(field, "must be a real calendar date in YYYY-MM-DD form");
   }
 
   return value;
 }
 
 function canonicalDateAsUtc(value: string): number {
-  return Date.UTC(
-    Number(value.slice(0, 4)),
-    Number(value.slice(5, 7)) - 1,
-    Number(value.slice(8, 10)),
-  );
+  return Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
 }
 
 /**
@@ -91,45 +76,26 @@ function canonicalDateAsUtc(value: string): number {
  * Returns the Night count. Departures on or before arrival and stays longer
  * than 366 Nights are rejected with HTTP 400.
  */
-export function validateStayInterval(
-  arrivalDate: unknown,
-  departureDate: unknown,
-): number {
+export function validateStayInterval(arrivalDate: unknown, departureDate: unknown): number {
   const arrival = requireCanonicalDate(arrivalDate, "arrivalDate");
   const departure = requireCanonicalDate(departureDate, "departureDate");
 
   if (departure <= arrival) {
-    throw new AvailabilityValidationError(
-      "departureDate",
-      "must be after arrivalDate",
-    );
+    throw new AvailabilityValidationError("departureDate", "must be after arrivalDate");
   }
 
-  const nights =
-    (canonicalDateAsUtc(departure) - canonicalDateAsUtc(arrival)) /
-    MILLISECONDS_PER_DAY;
+  const nights = (canonicalDateAsUtc(departure) - canonicalDateAsUtc(arrival)) / MILLISECONDS_PER_DAY;
 
   if (!Number.isSafeInteger(nights) || nights > MAX_STAY_NIGHTS) {
-    throw new AvailabilityValidationError(
-      "departureDate",
-      "stay must not exceed 366 nights",
-    );
+    throw new AvailabilityValidationError("departureDate", "stay must not exceed 366 nights");
   }
 
   return nights;
 }
 
 function requireOccupants(value: unknown): number {
-  if (
-    typeof value !== "number" ||
-    !Number.isSafeInteger(value) ||
-    value < 1 ||
-    value > MAX_OCCUPANTS
-  ) {
-    throw new AvailabilityValidationError(
-      "occupants",
-      "must be a whole number from 1 through 20",
-    );
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1 || value > MAX_OCCUPANTS) {
+    throw new AvailabilityValidationError("occupants", "must be a whole number from 1 through 20");
   }
 
   return value;
@@ -137,10 +103,7 @@ function requireOccupants(value: unknown): number {
 
 function requireUuid(value: unknown, field: string): string {
   if (typeof value !== "string" || !CANONICAL_UUID.test(value)) {
-    throw new AvailabilityValidationError(
-      field,
-      "must be a valid identifier",
-    );
+    throw new AvailabilityValidationError(field, "must be a valid identifier");
   }
 
   return value.toLowerCase();
@@ -163,11 +126,7 @@ export class AvailabilityService {
     private readonly settings: PropertySettingsService,
   ) {}
 
-  async findAvailableRooms(
-    arrivalDate: string,
-    departureDate: string,
-    occupants: number,
-  ): Promise<AvailableRoom[]> {
+  async findAvailableRooms(arrivalDate: string, departureDate: string, occupants: number): Promise<AvailableRoom[]> {
     validateStayInterval(arrivalDate, departureDate);
     requireOccupants(occupants);
     const businessDate = await this.settings.getBusinessDate();
@@ -241,10 +200,7 @@ export class AvailabilityService {
 
     if (options.excludeBookingId !== undefined) {
       query.andWhere("booking.id <> :excludedBookingId", {
-        excludedBookingId: requireUuid(
-          options.excludeBookingId,
-          "excludeBookingId",
-        ),
+        excludedBookingId: requireUuid(options.excludeBookingId, "excludeBookingId"),
       });
     }
 
@@ -269,15 +225,11 @@ export class AvailabilityService {
     validateStayInterval(arrivalDate, departureDate);
 
     const excludedBookingId =
-      options.excludeBookingId === undefined
-        ? undefined
-        : requireUuid(options.excludeBookingId, "excludeBookingId");
+      options.excludeBookingId === undefined ? undefined : requireUuid(options.excludeBookingId, "excludeBookingId");
 
     const businessDate = await this.settings.getBusinessDate(options.manager);
 
-    const findConflicts = async (
-      manager: EntityManager,
-    ): Promise<Booking[]> => {
+    const findConflicts = async (manager: EntityManager): Promise<Booking[]> => {
       const room = await manager.findOne(Room, {
         where: { id },
         lock: { mode: "pessimistic_write" },

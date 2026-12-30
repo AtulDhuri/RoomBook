@@ -17,6 +17,11 @@ const restart = {
 module.exports = {
   apps: [
     { name: "room-booking", script: "dist/main.js", env: { APP_ENV_FILE: process.env.APP_ENV_FILE }, ...restart },
-    { name: "room-booking-backup", script: "ops/backup-scheduler.js", env: { OPS_ENV_FILE: process.env.OPS_ENV_FILE }, ...restart },
+    {
+      name: "room-booking-backup",
+      script: "ops/backup-scheduler.js",
+      env: { OPS_ENV_FILE: process.env.OPS_ENV_FILE },
+      ...restart,
+    },
   ],
 };

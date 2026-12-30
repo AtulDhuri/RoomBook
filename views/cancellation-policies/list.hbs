@@ -1,4 +1,7 @@
-<section class="cancellation-policies-page" aria-labelledby="cancellation-policies-title">
+<section
+  class="cancellation-policies-page"
+  aria-labelledby="cancellation-policies-title"
+>
   <header class="page-heading">
     <h1 id="cancellation-policies-title">{{pageTitle}}</h1>
     <p class="page-intro">{{pageIntro}}</p>
@@ -7,7 +10,10 @@
   {{> field-error-summary}}
 
   <div class="page-actions">
-    <a class="button button-primary" href="/cancellation-policies/new">Add cancellation policy</a>
+    <a
+      class="button button-primary"
+      href="/cancellation-policies/new"
+    >Add cancellation policy</a>
   </div>
 
   {{#if policies}}
@@ -27,43 +33,117 @@
         <tbody>
           {{#each policies}}
             <tr class="staff-record cancellation-policy-record">
-              <td class="staff-record-field" data-label="Policy name">
+              <td
+                class="staff-record-field"
+                data-label="Policy name"
+              >
                 <span class="staff-record-value">{{name}}</span>
               </td>
-              <td class="staff-record-field" data-label="Cancellation cutoff">
-                <span class="staff-record-value">{{cutoffDays}} {{#if (eq cutoffDays 1)}}day{{else}}days{{/if}} before arrival</span>
+              <td
+                class="staff-record-field"
+                data-label="Cancellation cutoff"
+              >
+                <span class="staff-record-value">{{cutoffDays}} {{#if (eq cutoffDays 1)}}day{{else}}days{{/if}} before
+                arrival</span>
               </td>
-              <td class="staff-record-field" data-label="Late charge">
+              <td
+                class="staff-record-field"
+                data-label="Late charge"
+              >
                 <span class="staff-record-value">{{lateChargeDisplay}}</span>
               </td>
-              <td class="staff-record-field" data-label="Default">
+              <td
+                class="staff-record-field"
+                data-label="Default"
+              >
                 <span class="staff-record-value">{{#if isDefault}}Default{{else}}Not default{{/if}}</span>
               </td>
-              <td class="staff-record-field" data-label="Status">
+              <td
+                class="staff-record-field"
+                data-label="Status"
+              >
                 <span class="staff-record-value">{{#if isActive}}Active{{else}}Deactivated{{/if}}</span>
               </td>
-              <td class="staff-record-field staff-record-actions" data-label="Actions">
-                <a class="button button-secondary staff-edit-link" href="/cancellation-policies/{{id}}/edit" aria-label="Edit cancellation policy {{name}}">Edit</a>
+              <td
+                class="staff-record-field staff-record-actions"
+                data-label="Actions"
+              >
+                <a
+                  class="button button-secondary staff-edit-link"
+                  href="/cancellation-policies/{{id}}/edit"
+                  aria-label="Edit cancellation policy {{name}}"
+                >Edit</a>
                 {{#if isActive}}
                   {{#unless isDefault}}
-                    <form class="inline-form" method="post" action="/cancellation-policies/{{id}}/default" aria-label="Make {{name}} the default policy">
+                    <form
+                      class="inline-form"
+                      method="post"
+                      action="/cancellation-policies/{{id}}/default"
+                      aria-label="Make {{name}} the default policy"
+                    >
                       {{> csrf-field token=../csrfToken}}
-                      <input type="hidden" name="action" value="default">
-                      <button type="submit" name="intent" value="default" class="button button-secondary">Make default</button>
+                      <input
+                        type="hidden"
+                        name="action"
+                        value="default"
+                      >
+                      <button
+                        type="submit"
+                        name="intent"
+                        value="default"
+                        class="button button-secondary"
+                      >Make
+                      default</button>
                     </form>
-                    <form class="inline-form" method="post" action="/cancellation-policies/{{id}}/status" aria-label="Deactivate {{name}}">
+                    <form
+                      class="inline-form"
+                      method="post"
+                      action="/cancellation-policies/{{id}}/status"
+                      aria-label="Deactivate {{name}}"
+                    >
                       {{> csrf-field token=../csrfToken}}
-                      <input type="hidden" name="action" value="deactivate">
-                      <input type="hidden" name="status" value="deactivated">
-                      <button type="submit" name="intent" value="deactivate" class="button button-secondary">Deactivate</button>
+                      <input
+                        type="hidden"
+                        name="action"
+                        value="deactivate"
+                      >
+                      <input
+                        type="hidden"
+                        name="status"
+                        value="deactivated"
+                      >
+                      <button
+                        type="submit"
+                        name="intent"
+                        value="deactivate"
+                        class="button button-secondary"
+                      >Deactivate</button>
                     </form>
                   {{/unless}}
                 {{else}}
-                  <form class="inline-form" method="post" action="/cancellation-policies/{{id}}/status" aria-label="Reactivate {{name}}">
+                  <form
+                    class="inline-form"
+                    method="post"
+                    action="/cancellation-policies/{{id}}/status"
+                    aria-label="Reactivate {{name}}"
+                  >
                     {{> csrf-field token=../csrfToken}}
-                    <input type="hidden" name="action" value="activate">
-                    <input type="hidden" name="status" value="active">
-                    <button type="submit" name="intent" value="activate" class="button button-secondary">Reactivate</button>
+                    <input
+                      type="hidden"
+                      name="action"
+                      value="activate"
+                    >
+                    <input
+                      type="hidden"
+                      name="status"
+                      value="active"
+                    >
+                    <button
+                      type="submit"
+                      name="intent"
+                      value="activate"
+                      class="button button-secondary"
+                    >Reactivate</button>
                   </form>
                 {{/if}}
               </td>

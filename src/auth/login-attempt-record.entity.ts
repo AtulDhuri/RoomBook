@@ -1,20 +1,8 @@
-import {
-  Column,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-} from "typeorm";
+import { Column, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 
 @Entity({ name: "login_attempt_records", engine: "InnoDB" })
-@Index("IDX_login_attempt_records_login_ip_attempted_at", [
-  "normalizedLogin",
-  "sourceIp",
-  "attemptedAt",
-])
-@Index("IDX_login_attempt_records_source_ip_attempted_at", [
-  "sourceIp",
-  "attemptedAt",
-])
+@Index("IDX_login_attempt_records_login_ip_attempted_at", ["normalizedLogin", "sourceIp", "attemptedAt"])
+@Index("IDX_login_attempt_records_source_ip_attempted_at", ["sourceIp", "attemptedAt"])
 export class LoginAttemptRecord {
   @PrimaryGeneratedColumn({ type: "bigint", unsigned: true })
   id!: string;

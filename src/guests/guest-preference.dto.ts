@@ -6,10 +6,7 @@ import {
   isGuestPreferenceUuid,
   normalizeGuestPreferenceDetails,
 } from "./guest-preference-validation";
-import {
-  GuestRequestIssue,
-  GuestRequestValidationError,
-} from "./guest.dto";
+import { GuestRequestIssue, GuestRequestValidationError } from "./guest.dto";
 
 export const GUEST_PREFERENCE_ACTIONS = Object.freeze({
   Create: "create",
@@ -42,19 +39,13 @@ export interface DeleteGuestPreferenceDto {
 
 const CATEGORY_RULE = "Choose general, dietary, room, or other.";
 const DETAILS_RULE =
-  `Enter preference details of 1 to ${GUEST_PREFERENCE_DETAILS_MAX_CHARACTERS} characters without disallowed control characters.`;
+  `Enter preference details of 1 to ${GUEST_PREFERENCE_DETAILS_MAX_CHARACTERS} characters ` +
+  "without disallowed control characters.";
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const UUID_RULE = "Choose a valid guest preference.";
 
-const CREATE_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "category",
-  "details",
-]);
+const CREATE_FIELDS = new Set(["_csrf", "intent", "action", "category", "details"]);
 
 const UPDATE_FIELDS = new Set(CREATE_FIELDS);
 
@@ -66,10 +57,7 @@ const CREATE_ACTIONS = new Set<string>([
   GUEST_PREFERENCE_ACTIONS.Save,
 ]);
 
-const UPDATE_ACTIONS = new Set<string>([
-  GUEST_PREFERENCE_ACTIONS.Save,
-  GUEST_PREFERENCE_ACTIONS.Update,
-]);
+const UPDATE_ACTIONS = new Set<string>([GUEST_PREFERENCE_ACTIONS.Save, GUEST_PREFERENCE_ACTIONS.Update]);
 
 const DELETE_ACTIONS = new Set<string>([
   GUEST_PREFERENCE_ACTIONS.Delete,
@@ -110,9 +98,7 @@ function rejectUnknownFields(
 
 function requireFormBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new GuestRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new GuestRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -186,20 +172,13 @@ function throwIfInvalid(issues: readonly GuestRequestIssue[]): void {
 }
 
 /** Parses the new-preference form with a strict field allowlist. */
-export function parseCreateGuestPreferenceDto(
-  body: unknown,
-): CreateGuestPreferenceDto {
+export function parseCreateGuestPreferenceDto(body: unknown): CreateGuestPreferenceDto {
   const source = requireFormBody(body);
   const issues: GuestRequestIssue[] = [];
   rejectUnknownFields(source, CREATE_FIELDS, issues);
   readAction(source, CREATE_ACTIONS, issues);
 
-  const rawCategory = readString(
-    source,
-    "category",
-    CATEGORY_RULE,
-    issues,
-  );
+  const rawCategory = readString(source, "category", CATEGORY_RULE, issues);
   if (rawCategory === undefined) {
     if (!hasOwn(source, "category")) {
       issues.push({ field: "category", rule: CATEGORY_RULE });
@@ -208,12 +187,7 @@ export function parseCreateGuestPreferenceDto(
     issues.push({ field: "category", rule: CATEGORY_RULE });
   }
 
-  const rawDetails = readString(
-    source,
-    "details",
-    DETAILS_RULE,
-    issues,
-  );
+  const rawDetails = readString(source, "details", DETAILS_RULE, issues);
   if (rawDetails === undefined) {
     if (!hasOwn(source, "details")) {
       issues.push({ field: "details", rule: DETAILS_RULE });
@@ -233,9 +207,7 @@ export function parseCreateGuestPreferenceDto(
 /**
  * Parses a preference edit. Omitted fields are preserved by the service.
  */
-export function parseUpdateGuestPreferenceDto(
-  body: unknown,
-): UpdateGuestPreferenceDto {
+export function parseUpdateGuestPreferenceDto(body: unknown): UpdateGuestPreferenceDto {
   const source = requireFormBody(body);
   const issues: GuestRequestIssue[] = [];
   rejectUnknownFields(source, UPDATE_FIELDS, issues);
@@ -247,12 +219,7 @@ export function parseUpdateGuestPreferenceDto(
   } = {};
 
   if (hasOwn(source, "category")) {
-    const rawCategory = readString(
-      source,
-      "category",
-      CATEGORY_RULE,
-      issues,
-    );
+    const rawCategory = readString(source, "category", CATEGORY_RULE, issues);
 
     if (rawCategory !== undefined) {
       if (!isGuestPreferenceCategory(rawCategory)) {
@@ -264,12 +231,7 @@ export function parseUpdateGuestPreferenceDto(
   }
 
   if (hasOwn(source, "details")) {
-    const rawDetails = readString(
-      source,
-      "details",
-      DETAILS_RULE,
-      issues,
-    );
+    const rawDetails = readString(source, "details", DETAILS_RULE, issues);
 
     if (rawDetails !== undefined) {
       if (!isGuestPreferenceDetailsValid(rawDetails)) {
@@ -292,9 +254,7 @@ export function parseUpdateGuestPreferenceDto(
 }
 
 /** Parses the remove form. Only explicit delete intents are accepted. */
-export function parseDeleteGuestPreferenceDto(
-  body: unknown,
-): DeleteGuestPreferenceDto {
+export function parseDeleteGuestPreferenceDto(body: unknown): DeleteGuestPreferenceDto {
   const source = requireFormBody(body);
   const issues: GuestRequestIssue[] = [];
   rejectUnknownFields(source, DELETE_FIELDS, issues);
@@ -314,9 +274,7 @@ export function parseDeleteGuestPreferenceDto(
 /** Rejects malformed preference route identifiers before service work. */
 export function parseGuestPreferenceId(value: unknown): string {
   if (!isGuestPreferenceUuid(value)) {
-    throw new GuestRequestValidationError([
-      { field: "preferenceId", rule: UUID_RULE },
-    ]);
+    throw new GuestRequestValidationError([{ field: "preferenceId", rule: UUID_RULE }]);
   }
 
   return value.toLowerCase();

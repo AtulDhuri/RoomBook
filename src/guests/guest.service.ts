@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 
@@ -130,17 +126,14 @@ interface ResolvedActor {
 }
 
 const FULL_NAME_RULE =
-  `must contain ${GUEST_FULL_NAME_MIN_CHARACTERS} through ${GUEST_FULL_NAME_MAX_CHARACTERS} characters after trimming`;
-const PHONE_RULE =
-  "must be a phone number with 10 to 12 digits";
-const EMAIL_RULE =
-  `must be one valid email address of at most ${GUEST_EMAIL_MAX_CHARACTERS} characters`;
-const ADDRESS_RULE =
-  `must contain at most ${GUEST_ADDRESS_MAX_CHARACTERS} characters after trimming`;
+  `must contain ${GUEST_FULL_NAME_MIN_CHARACTERS} through ${GUEST_FULL_NAME_MAX_CHARACTERS} characters ` +
+  "after trimming";
+const PHONE_RULE = "must be a phone number with 10 to 12 digits";
+const EMAIL_RULE = `must be one valid email address of at most ${GUEST_EMAIL_MAX_CHARACTERS} characters`;
+const ADDRESS_RULE = `must contain at most ${GUEST_ADDRESS_MAX_CHARACTERS} characters after trimming`;
 const IDENTITY_REFERENCE_RULE =
-  `must contain at most ${GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS} characters after trimming`;
-const SEARCH_RULE =
-  `must contain at most ${GUEST_SEARCH_MAX_CHARACTERS} characters and no control characters`;
+  `must contain at most ${GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS} characters ` + "after trimming";
+const SEARCH_RULE = `must contain at most ${GUEST_SEARCH_MAX_CHARACTERS} characters and no control characters`;
 const UNKNOWN_SOURCE_IP = "unknown";
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
@@ -153,13 +146,9 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function validateCreateCommand(
-  command: CreateGuestCommand,
-): ValidatedCreateGuest {
+function validateCreateCommand(command: CreateGuestCommand): ValidatedCreateGuest {
   const issues: GuestFieldIssue[] = [];
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
 
   const fullName = normalizeGuestFullName(source.fullName);
   if (!isGuestFullNameValid(fullName)) {
@@ -172,20 +161,10 @@ function validateCreateCommand(
   if (!isGuestEmailValid(source.email)) {
     issues.push({ field: "email", rule: EMAIL_RULE });
   }
-  if (
-    !isGuestOptionalTextValid(
-      source.address,
-      GUEST_ADDRESS_MAX_CHARACTERS,
-    )
-  ) {
+  if (!isGuestOptionalTextValid(source.address, GUEST_ADDRESS_MAX_CHARACTERS)) {
     issues.push({ field: "address", rule: ADDRESS_RULE });
   }
-  if (
-    !isGuestOptionalTextValid(
-      source.identityReference,
-      GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS,
-    )
-  ) {
+  if (!isGuestOptionalTextValid(source.identityReference, GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS)) {
     issues.push({
       field: "identityReference",
       rule: IDENTITY_REFERENCE_RULE,
@@ -201,19 +180,13 @@ function validateCreateCommand(
     phone: normalizeGuestOptionalText(source.phone),
     email: normalizeGuestOptionalText(source.email),
     address: normalizeGuestOptionalText(source.address),
-    identityReference: normalizeGuestOptionalText(
-      source.identityReference,
-    ),
+    identityReference: normalizeGuestOptionalText(source.identityReference),
   };
 }
 
-function validateUpdateCommand(
-  command: UpdateGuestCommand,
-): ValidatedUpdateGuest {
+function validateUpdateCommand(command: UpdateGuestCommand): ValidatedUpdateGuest {
   const issues: GuestFieldIssue[] = [];
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
 
   const hasFullName = source.fullName !== undefined;
   const fullName = normalizeGuestFullName(source.fullName);
@@ -222,10 +195,7 @@ function validateUpdateCommand(
   }
 
   const hasPhone = source.phone !== undefined;
-  if (
-    hasPhone &&
-    !isGuestPhoneValid(source.phone)
-  ) {
+  if (hasPhone && !isGuestPhoneValid(source.phone)) {
     issues.push({ field: "phone", rule: PHONE_RULE });
   }
 
@@ -235,23 +205,14 @@ function validateUpdateCommand(
   }
 
   const hasAddress = source.address !== undefined;
-  if (
-    hasAddress &&
-    !isGuestOptionalTextValid(
-      source.address,
-      GUEST_ADDRESS_MAX_CHARACTERS,
-    )
-  ) {
+  if (hasAddress && !isGuestOptionalTextValid(source.address, GUEST_ADDRESS_MAX_CHARACTERS)) {
     issues.push({ field: "address", rule: ADDRESS_RULE });
   }
 
   const hasIdentityReference = source.identityReference !== undefined;
   if (
     hasIdentityReference &&
-    !isGuestOptionalTextValid(
-      source.identityReference,
-      GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS,
-    )
+    !isGuestOptionalTextValid(source.identityReference, GUEST_IDENTITY_REFERENCE_MAX_CHARACTERS)
   ) {
     issues.push({
       field: "identityReference",
@@ -259,13 +220,7 @@ function validateUpdateCommand(
     });
   }
 
-  if (
-    !hasFullName &&
-    !hasPhone &&
-    !hasEmail &&
-    !hasAddress &&
-    !hasIdentityReference
-  ) {
+  if (!hasFullName && !hasPhone && !hasEmail && !hasAddress && !hasIdentityReference) {
     issues.push({
       field: "form",
       rule: "at least one guest detail must be supplied",
@@ -286,46 +241,33 @@ function validateUpdateCommand(
     hasAddress,
     address: normalizeGuestOptionalText(source.address),
     hasIdentityReference,
-    identityReference: normalizeGuestOptionalText(
-      source.identityReference,
-    ),
+    identityReference: normalizeGuestOptionalText(source.identityReference),
   };
 }
 
 function resolveActor(context: GuestActorContext): ResolvedActor {
-  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId)
-    ? context.actorStaffAccountId.trim()
-    : null;
-  const loginIdentifier = isNonEmptyString(
-    context?.actorLoginIdentifier,
-  )
+  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId) ? context.actorStaffAccountId.trim() : null;
+  const loginIdentifier = isNonEmptyString(context?.actorLoginIdentifier)
     ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
     : null;
 
   if (staffAccountId === null && loginIdentifier === null) {
-    throw new GuestValidationError([
-      { field: "actor", rule: "an authenticated actor is required" },
-    ]);
+    throw new GuestValidationError([{ field: "actor", rule: "an authenticated actor is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: GuestActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
 function resolveGuestId(guestId: string): string {
   if (!isGuestUuid(guestId)) {
-    throw new GuestValidationError([
-      { field: "id", rule: "must be a valid guest identifier" },
-    ]);
+    throw new GuestValidationError([{ field: "id", rule: "must be a valid guest identifier" }]);
   }
 
   return guestId.toLowerCase();
@@ -345,10 +287,7 @@ function toGuestView(guest: Guest): GuestView {
   });
 }
 
-async function lockGuestForUpdate(
-  manager: EntityManager,
-  guestId: string,
-): Promise<Guest | null> {
+async function lockGuestForUpdate(manager: EntityManager, guestId: string): Promise<Guest | null> {
   return manager.findOne(Guest, {
     where: { id: guestId },
     lock: { mode: "pessimistic_write" },
@@ -428,16 +367,10 @@ export class GuestService {
       return toGuestView(guest);
     };
 
-    return transaction === undefined
-      ? this.dataSource.transaction(create)
-      : create(transaction);
+    return transaction === undefined ? this.dataSource.transaction(create) : create(transaction);
   }
 
-  async updateGuest(
-    guestId: string,
-    command: UpdateGuestCommand,
-    context: GuestActorContext,
-  ): Promise<GuestView> {
+  async updateGuest(guestId: string, command: UpdateGuestCommand, context: GuestActorContext): Promise<GuestView> {
     const id = resolveGuestId(guestId);
     const validated = validateUpdateCommand(command);
     const actor = resolveActor(context);
@@ -449,14 +382,10 @@ export class GuestService {
         throw new GuestNotFoundError();
       }
 
-      const nextFullName = validated.hasFullName
-        ? validated.fullName
-        : guest.fullName;
+      const nextFullName = validated.hasFullName ? validated.fullName : guest.fullName;
       const nextPhone = validated.hasPhone ? validated.phone : guest.phone;
       const nextEmail = validated.hasEmail ? validated.email : guest.email;
-      const nextAddress = validated.hasAddress
-        ? validated.address
-        : guest.address;
+      const nextAddress = validated.hasAddress ? validated.address : guest.address;
       const nextIdentityReference = validated.hasIdentityReference
         ? validated.identityReference
         : guest.identityReference;
@@ -515,9 +444,7 @@ export class GuestService {
   ): Promise<GuestView> {
     const id = resolveGuestId(guestId);
     if (!isGuestStatus(status)) {
-      throw new GuestValidationError([
-        { field: "status", rule: "must be active or deactivated" },
-      ]);
+      throw new GuestValidationError([{ field: "status", rule: "must be active or deactivated" }]);
     }
 
     const actor = resolveActor(context);
@@ -542,9 +469,7 @@ export class GuestService {
 
       await this.audit.record(
         {
-          action: nextIsActive
-            ? AuditAction.GuestReactivated
-            : AuditAction.GuestDeactivated,
+          action: nextIsActive ? AuditAction.GuestReactivated : AuditAction.GuestDeactivated,
           outcome: AuditOutcome.Success,
           sourceIp,
           actorStaffAccountId: actor.staffAccountId,
@@ -576,9 +501,7 @@ export class GuestService {
    */
   async searchGuests(searchTerm: string): Promise<GuestView[]> {
     if (typeof searchTerm !== "string") {
-      throw new GuestValidationError([
-        { field: "search", rule: SEARCH_RULE },
-      ]);
+      throw new GuestValidationError([{ field: "search", rule: SEARCH_RULE }]);
     }
 
     const term = searchTerm.trim();
@@ -587,9 +510,7 @@ export class GuestService {
     }
 
     if (!isGuestSearchValid(term)) {
-      throw new GuestValidationError([
-        { field: "search", rule: SEARCH_RULE },
-      ]);
+      throw new GuestValidationError([{ field: "search", rule: SEARCH_RULE }]);
     }
 
     const pattern = `%${escapeLikePattern(term)}%`;
@@ -620,17 +541,11 @@ export class GuestService {
     return toGuestView(guest);
   }
 
-  async activateGuest(
-    guestId: string,
-    context: GuestActorContext,
-  ): Promise<GuestView> {
+  async activateGuest(guestId: string, context: GuestActorContext): Promise<GuestView> {
     return this.setGuestStatus(guestId, "active", context);
   }
 
-  async deactivateGuest(
-    guestId: string,
-    context: GuestActorContext,
-  ): Promise<GuestView> {
+  async deactivateGuest(guestId: string, context: GuestActorContext): Promise<GuestView> {
     return this.setGuestStatus(guestId, "deactivated", context);
   }
 
@@ -647,18 +562,11 @@ export class GuestService {
     return this.getGuest(guestId);
   }
 
-  async create(
-    command: CreateGuestCommand,
-    context: GuestActorContext,
-  ): Promise<GuestView> {
+  async create(command: CreateGuestCommand, context: GuestActorContext): Promise<GuestView> {
     return this.createGuest(command, context);
   }
 
-  async update(
-    guestId: string,
-    command: UpdateGuestCommand,
-    context: GuestActorContext,
-  ): Promise<GuestView> {
+  async update(guestId: string, command: UpdateGuestCommand, context: GuestActorContext): Promise<GuestView> {
     return this.updateGuest(guestId, command, context);
   }
 

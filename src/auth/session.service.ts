@@ -45,10 +45,7 @@ export function isCanonicalSessionToken(rawToken: unknown): rawToken is string {
 
   const decoded = Buffer.from(rawToken, "base64url");
 
-  return (
-    decoded.length === SESSION_TOKEN_BYTES &&
-    decoded.toString("base64url") === rawToken
-  );
+  return decoded.length === SESSION_TOKEN_BYTES && decoded.toString("base64url") === rawToken;
 }
 
 /**
@@ -113,16 +110,8 @@ export interface SessionService {
     manager?: EntityManager,
   ): Promise<SessionIssue>;
   resolve(rawToken: string, now: Date): Promise<ResolvedSession | null>;
-  revokeCurrent(
-    sessionId: string,
-    context: RequestContext,
-    manager?: EntityManager,
-  ): Promise<void>;
-  revokeAllForAccount(
-    accountId: string,
-    reason: string,
-    manager?: EntityManager,
-  ): Promise<void>;
+  revokeCurrent(sessionId: string, context: RequestContext, manager?: EntityManager): Promise<void>;
+  revokeAllForAccount(accountId: string, reason: string, manager?: EntityManager): Promise<void>;
   revokeOtherSessions(
     accountId: string,
     currentSessionId: string,
@@ -160,13 +149,8 @@ export class SessionService implements SessionService {
     @Inject(APP_CONFIG)
     config: AppConfig,
   ) {
-    if (
-      !Buffer.isBuffer(tokenLookupKey) ||
-      tokenLookupKey.length !== SESSION_TOKEN_BYTES
-    ) {
-      throw new TypeError(
-        "The injected session token lookup key must be exactly 32 bytes.",
-      );
+    if (!Buffer.isBuffer(tokenLookupKey) || tokenLookupKey.length !== SESSION_TOKEN_BYTES) {
+      throw new TypeError("The injected session token lookup key must be exactly 32 bytes.");
     }
 
     const { idleTimeoutSeconds, absoluteTimeoutSeconds } = config.session;
@@ -220,17 +204,16 @@ export class SessionService implements SessionService {
            WHERE mode = ? AND (revoked_at IS NOT NULL OR absolute_expires_at <= ? OR last_activity_at <= ?)`,
           [SessionMode.Anonymous, now, new Date(now.getTime() - this.idleTimeoutMs)],
         );
-        const [{ total }] = await manager.query(
-          "SELECT COUNT(*) AS total FROM session_records WHERE mode = ?",
-          [SessionMode.Anonymous],
-        );
+        const [{ total }] = await manager.query("SELECT COUNT(*) AS total FROM session_records WHERE mode = ?", [
+          SessionMode.Anonymous,
+        ]);
         // Leave room for the row about to be added.
         const excess = Number(total) - MAX_ANONYMOUS_SESSIONS + 1;
         if (excess > 0) {
-          await manager.query(
-            "DELETE FROM session_records WHERE mode = ? ORDER BY created_at LIMIT ?",
-            [SessionMode.Anonymous, excess],
-          );
+          await manager.query("DELETE FROM session_records WHERE mode = ? ORDER BY created_at LIMIT ?", [
+            SessionMode.Anonymous,
+            excess,
+          ]);
         }
       });
     } catch {
@@ -278,10 +261,7 @@ export class SessionService implements SessionService {
     );
   }
 
-  async resolve(
-    rawToken: string,
-    now: Date,
-  ): Promise<ResolvedSession | null> {
+  async resolve(rawToken: string, now: Date): Promise<ResolvedSession | null> {
     if (!this.isCanonicalRawToken(rawToken) || !this.isValidDate(now)) {
       return null;
     }
@@ -295,19 +275,12 @@ export class SessionService implements SessionService {
       return null;
     }
 
-    await this.sessions.update(
-      { id: session.id, revokedAt: IsNull() },
-      { lastActivityAt: now },
-    );
+    await this.sessions.update({ id: session.id, revokedAt: IsNull() }, { lastActivityAt: now });
 
     return this.toResolvedSession(session, now);
   }
 
-  async revokeCurrent(
-    sessionId: string,
-    context: RequestContext,
-    manager?: EntityManager,
-  ): Promise<void> {
+  async revokeCurrent(sessionId: string, context: RequestContext, manager?: EntityManager): Promise<void> {
     void context;
 
     await this.repository(manager).update(
@@ -319,11 +292,7 @@ export class SessionService implements SessionService {
     );
   }
 
-  async revokeAllForAccount(
-    accountId: string,
-    reason: string,
-    manager?: EntityManager,
-  ): Promise<void> {
+  async revokeAllForAccount(accountId: string, reason: string, manager?: EntityManager): Promise<void> {
     await this.repository(manager).update(
       { staffAccountId: accountId, revokedAt: IsNull() },
       {
@@ -352,10 +321,7 @@ export class SessionService implements SessionService {
     );
   }
 
-  private async issueSession(
-    attributes: NewSessionAttributes,
-    manager?: EntityManager,
-  ): Promise<SessionIssue> {
+  private async issueSession(attributes: NewSessionAttributes, manager?: EntityManager): Promise<SessionIssue> {
     const rawToken = randomBytes(SESSION_TOKEN_BYTES).toString("base64url");
     const session = new SessionRecord();
 
@@ -367,9 +333,7 @@ export class SessionService implements SessionService {
     session.mode = attributes.mode;
     session.createdAt = attributes.now;
     session.lastActivityAt = attributes.now;
-    session.absoluteExpiresAt = new Date(
-      attributes.now.getTime() + this.absoluteTimeoutMs,
-    );
+    session.absoluteExpiresAt = new Date(attributes.now.getTime() + this.absoluteTimeoutMs);
     session.revokedAt = null;
     session.revocationReason = null;
 
@@ -383,18 +347,14 @@ export class SessionService implements SessionService {
    * can commit atomically with the account change that requires them.
    */
   private repository(manager?: EntityManager): Repository<SessionRecord> {
-    return manager === undefined
-      ? this.sessions
-      : manager.getRepository(SessionRecord);
+    return manager === undefined ? this.sessions : manager.getRepository(SessionRecord);
   }
 
   /**
    * Computes the keyed lookup hash. There is deliberately no unkeyed fallback.
    */
   private hashToken(rawToken: string): Buffer {
-    return createHmac("sha256", this.tokenLookupKey)
-      .update(rawToken, "utf8")
-      .digest();
+    return createHmac("sha256", this.tokenLookupKey).update(rawToken, "utf8").digest();
   }
 
   private isCanonicalRawToken(rawToken: unknown): rawToken is string {
@@ -410,21 +370,14 @@ export class SessionService implements SessionService {
       return false;
     }
 
-    if (
-      !this.isValidDate(session.lastActivityAt) ||
-      !this.isValidDate(session.absoluteExpiresAt)
-    ) {
+    if (!this.isValidDate(session.lastActivityAt) || !this.isValidDate(session.absoluteExpiresAt)) {
       return false;
     }
 
     const nowMs = now.getTime();
-    const idleDeadlineMs =
-      session.lastActivityAt.getTime() + this.idleTimeoutMs;
+    const idleDeadlineMs = session.lastActivityAt.getTime() + this.idleTimeoutMs;
 
-    if (
-      nowMs >= idleDeadlineMs ||
-      nowMs >= session.absoluteExpiresAt.getTime()
-    ) {
+    if (nowMs >= idleDeadlineMs || nowMs >= session.absoluteExpiresAt.getTime()) {
       return false;
     }
 
@@ -432,10 +385,7 @@ export class SessionService implements SessionService {
       return session.staffAccountId === null;
     }
 
-    if (
-      session.mode !== SessionMode.Authenticated &&
-      session.mode !== SessionMode.Restricted
-    ) {
+    if (session.mode !== SessionMode.Authenticated && session.mode !== SessionMode.Restricted) {
       return false;
     }
 
@@ -448,10 +398,7 @@ export class SessionService implements SessionService {
   }
 
   private toIssue(rawToken: string, session: SessionRecord): SessionIssue {
-    const resolved = this.toResolvedSession(
-      session,
-      session.lastActivityAt,
-    );
+    const resolved = this.toResolvedSession(session, session.lastActivityAt);
 
     return {
       rawToken,
@@ -462,10 +409,7 @@ export class SessionService implements SessionService {
     };
   }
 
-  private toResolvedSession(
-    session: SessionRecord,
-    lastActivityAt: Date,
-  ): ResolvedSession {
+  private toResolvedSession(session: SessionRecord, lastActivityAt: Date): ResolvedSession {
     const account =
       session.staffAccount === null || session.staffAccount === undefined
         ? null
@@ -490,12 +434,8 @@ export class SessionService implements SessionService {
   }
 
   private normalizeReason(reason: string): string {
-    const normalized =
-      typeof reason === "string" ? reason.trim() : "";
+    const normalized = typeof reason === "string" ? reason.trim() : "";
 
-    return (normalized.length > 0 ? normalized : DEFAULT_REVOCATION_REASON).slice(
-      0,
-      MAX_REVOCATION_REASON_LENGTH,
-    );
+    return (normalized.length > 0 ? normalized : DEFAULT_REVOCATION_REASON).slice(0, MAX_REVOCATION_REASON_LENGTH);
   }
 }

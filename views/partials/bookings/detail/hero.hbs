@@ -1,0 +1,27 @@
+<div class="booking-hero">
+  <p class="booking-ref">
+    <span>Booking {{booking.bookingReference}}</span>
+    <span class="status-badge status-{{booking.status}}">
+      {{#if (eq booking.status "confirmed")}}Confirmed{{/if}}
+      {{#if (eq booking.status "checked_in")}}Checked in{{/if}}
+      {{#if (eq booking.status "checked_out")}}Checked out{{/if}}
+      {{#if (eq booking.status "cancelled")}}Cancelled{{/if}}
+      {{#if (eq booking.status "no_show")}}No show{{/if}}
+    </span>
+  </p>
+  <p class="booking-guest">{{#if booking.guest}}{{booking.guest.fullName}}{{else}}Guest not available{{/if}}</p>
+  <p class="booking-meta">
+    {{#if booking.room}}
+      Room
+      {{booking.room.roomNumber}}{{#if booking.room.roomType}} ({{booking.room.roomType}}){{/if}}
+    {{else}}
+      Room not available
+    {{/if}}
+  </p>
+  <dl class="booking-stay">
+    <div><dt>Arrival</dt><dd>{{formatDate booking.arrivalDate}}</dd></div>
+    <div><dt>Departure</dt><dd>{{formatDate booking.departureDate}}</dd></div>
+    <div><dt>Adults</dt><dd>{{booking.adultCount}}</dd></div>
+    <div><dt>Children</dt><dd>{{booking.childCount}}</dd></div>
+  </dl>
+</div>

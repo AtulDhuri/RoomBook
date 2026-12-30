@@ -1,9 +1,6 @@
 import { randomInt } from "node:crypto";
 
-import {
-  Injectable,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager } from "typeorm";
 
@@ -44,11 +41,7 @@ export function isBookingReferenceUniqueViolation(error: unknown): boolean {
     driverError?: unknown;
   };
 
-  if (
-    candidate.code === "ER_DUP_ENTRY" ||
-    candidate.errno === 1062 ||
-    candidate.sqlState === "23000"
-  ) {
+  if (candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062 || candidate.sqlState === "23000") {
     return true;
   }
 
@@ -63,10 +56,7 @@ function randomUppercaseSuffix(length: number): string {
   let suffix = "";
 
   for (let index = 0; index < length; index += 1) {
-    suffix +=
-      BOOKING_REFERENCE_SUFFIX_ALPHABET[
-        randomInt(BOOKING_REFERENCE_SUFFIX_ALPHABET.length)
-      ];
+    suffix += BOOKING_REFERENCE_SUFFIX_ALPHABET[randomInt(BOOKING_REFERENCE_SUFFIX_ALPHABET.length)];
   }
 
   return suffix;
@@ -95,11 +85,7 @@ export class BookingReferenceService {
   async generate(manager?: EntityManager): Promise<string> {
     const datePart = await this.businessDatePart(manager);
 
-    for (
-      let attempt = 0;
-      attempt < BOOKING_REFERENCE_GENERATION_ATTEMPTS;
-      attempt += 1
-    ) {
+    for (let attempt = 0; attempt < BOOKING_REFERENCE_GENERATION_ATTEMPTS; attempt += 1) {
       const reference = this.candidate(datePart);
 
       if (!(await this.isReferenceTaken(reference, manager))) {
@@ -122,17 +108,10 @@ export class BookingReferenceService {
    * The callback must use the supplied reference for the Booking insert; the
    * coordinator still owns transactions and all other booking writes.
    */
-  async withUniqueReference<T>(
-    operation: (reference: string) => Promise<T>,
-    manager?: EntityManager,
-  ): Promise<T> {
+  async withUniqueReference<T>(operation: (reference: string) => Promise<T>, manager?: EntityManager): Promise<T> {
     const datePart = await this.businessDatePart(manager);
 
-    for (
-      let attempt = 0;
-      attempt < BOOKING_REFERENCE_GENERATION_ATTEMPTS;
-      attempt += 1
-    ) {
+    for (let attempt = 0; attempt < BOOKING_REFERENCE_GENERATION_ATTEMPTS; attempt += 1) {
       try {
         return await operation(this.candidate(datePart));
       } catch (error) {
@@ -167,15 +146,11 @@ export class BookingReferenceService {
     return reference;
   }
 
-  private async isReferenceTaken(
-    reference: string,
-    manager?: EntityManager,
-  ): Promise<boolean> {
+  private async isReferenceTaken(reference: string, manager?: EntityManager): Promise<boolean> {
     const executor = manager ?? this.dataSource;
-    const rows: unknown[] = await executor.query(
-      "SELECT 1 FROM `bookings` WHERE `booking_reference` = ? LIMIT 1",
-      [reference],
-    );
+    const rows: unknown[] = await executor.query("SELECT 1 FROM `bookings` WHERE `booking_reference` = ? LIMIT 1", [
+      reference,
+    ]);
 
     return rows.length > 0;
   }

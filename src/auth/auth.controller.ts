@@ -13,11 +13,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { isAdministratorPath } from "./admin-path-authorization.middleware";
-import {
-  clearReturnState,
-  readReturnState,
-  SESSION_EXPIRED_MESSAGE,
-} from "./session-return";
+import { clearReturnState, readReturnState, SESSION_EXPIRED_MESSAGE } from "./session-return";
 import type { Request, Response } from "express";
 
 import { getRequestId } from "../common/http/request-id";
@@ -50,20 +46,9 @@ import { CsrfProtected } from "./csrf.guard";
 import { CsrfService } from "./csrf.service";
 import { navigationForSession } from "./navigation-policy";
 import { Authenticated, Public } from "./permissions";
-import {
-  SessionMode,
-} from "./session-record.entity";
-import {
-  clearSessionCookie,
-  getRequestSession,
-  parseSessionCookie,
-  setSessionCookie,
-} from "./session.middleware";
-import {
-  RequestContext,
-  ResolvedSession,
-  SessionService,
-} from "./session.service";
+import { SessionMode } from "./session-record.entity";
+import { clearSessionCookie, getRequestSession, parseSessionCookie, setSessionCookie } from "./session.middleware";
+import { RequestContext, ResolvedSession, SessionService } from "./session.service";
 
 /** Root-relative browser destinations for the authentication routes. */
 export const AUTH_ROUTES = Object.freeze({
@@ -110,8 +95,7 @@ const LOGIN_SCREENS = Object.freeze({
   }),
 } satisfies Record<string, LoginScreen>);
 
-export const INVALID_LOGIN_CREDENTIALS_MESSAGE =
-  "Invalid login credentials";
+export const INVALID_LOGIN_CREDENTIALS_MESSAGE = "Invalid login credentials";
 
 /** Generic HTTP 401. The message does not reveal account state. */
 export class InvalidLoginCredentialsException extends UnauthorizedException {
@@ -203,18 +187,11 @@ export interface PasswordPageModel extends AuthLayoutModel {
 }
 
 function isAuthNotice(value: unknown): value is AuthNotice {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(AUTH_NOTICES, value)
-  );
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(AUTH_NOTICES, value);
 }
 
 function sourceIp(request: Request): string {
-  return (
-    request.ip ??
-    request.socket?.remoteAddress ??
-    "unknown"
-  );
+  return request.ip ?? request.socket?.remoteAddress ?? "unknown";
 }
 
 /**
@@ -247,42 +224,28 @@ export class AuthController {
   @Get("login/admin")
   @Public()
   @Render(AUTH_VIEWS.login)
-  showAdminLogin(
-    @Req() request: Request,
-    @Res({ passthrough: true }) response?: Response,
-  ): Promise<LoginPageModel> {
+  showAdminLogin(@Req() request: Request, @Res({ passthrough: true }) response?: Response): Promise<LoginPageModel> {
     return this.loginForm(request, response, LOGIN_SCREENS.admin);
   }
 
   @Post("login/admin")
   @Public()
   @CsrfProtected()
-  adminLogin(
-    @Body() body: unknown,
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
+  adminLogin(@Body() body: unknown, @Req() request: Request, @Res() response: Response): Promise<void> {
     return this.performLogin(body, request, response, StaffRole.Admin);
   }
 
   @Get("login/staff")
   @Public()
   @Render(AUTH_VIEWS.login)
-  showStaffLogin(
-    @Req() request: Request,
-    @Res({ passthrough: true }) response?: Response,
-  ): Promise<LoginPageModel> {
+  showStaffLogin(@Req() request: Request, @Res({ passthrough: true }) response?: Response): Promise<LoginPageModel> {
     return this.loginForm(request, response, LOGIN_SCREENS.staff);
   }
 
   @Post("login/staff")
   @Public()
   @CsrfProtected()
-  staffLogin(
-    @Body() body: unknown,
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
+  staffLogin(@Body() body: unknown, @Req() request: Request, @Res() response: Response): Promise<void> {
     return this.performLogin(body, request, response, StaffRole.Staff);
   }
 
@@ -345,29 +308,17 @@ export class AuthController {
     }
 
     // Staff are never sent on to an Administrator page.
-    const allowed =
-      path !== null && (requiredRole === StaffRole.Admin || !isAdministratorPath(path));
+    const allowed = path !== null && (requiredRole === StaffRole.Admin || !isAdministratorPath(path));
     response.redirect(303, allowed ? path : AUTH_ROUTES.home);
   }
   @Get("logout")
   @Authenticated({ allowRestricted: true })
   @Render(AUTH_VIEWS.logout)
-  logoutForm(
-    @Req() request: Request,
-    @Res({ passthrough: true }) response?: Response,
-  ): LogoutPageModel {
+  logoutForm(@Req() request: Request, @Res({ passthrough: true }) response?: Response): LogoutPageModel {
     const session = getRequestSession(request);
     const model: LogoutPageModel = {
-      ...this.layoutModel(
-        request,
-        AUTH_ROUTES.logout,
-        "Sign out",
-        session,
-      ),
-      cancelHref:
-        session?.mode === SessionMode.Restricted
-          ? AUTH_ROUTES.password
-          : AUTH_ROUTES.home,
+      ...this.layoutModel(request, AUTH_ROUTES.logout, "Sign out", session),
+      cancelHref: session?.mode === SessionMode.Restricted ? AUTH_ROUTES.password : AUTH_ROUTES.home,
       cancelLabel: "Cancel",
     };
 
@@ -379,18 +330,11 @@ export class AuthController {
   @Post("logout")
   @Authenticated({ allowRestricted: true })
   @CsrfProtected()
-  async logout(
-    @Req() request: Request,
-    @Res() response: Response,
-    @Body() body: unknown = {},
-  ): Promise<void> {
+  async logout(@Req() request: Request, @Res() response: Response, @Body() body: unknown = {}): Promise<void> {
     const session = this.requireAuthenticatedSession(request);
     parseLogoutDto(body);
 
-    await this.auth.logout(
-      session.id,
-      this.requestContext(request),
-    );
+    await this.auth.logout(session.id, this.requestContext(request));
 
     this.clearSessionCookie(response);
     clearReturnState(request, response);
@@ -400,17 +344,9 @@ export class AuthController {
   @Get("account/password")
   @Authenticated({ allowRestricted: true })
   @Render(AUTH_VIEWS.password)
-  passwordForm(
-    @Req() request: Request,
-    @Res({ passthrough: true }) response?: Response,
-  ): PasswordPageModel {
+  passwordForm(@Req() request: Request, @Res({ passthrough: true }) response?: Response): PasswordPageModel {
     const session = getRequestSession(request);
-    const model = this.layoutModel(
-      request,
-      AUTH_ROUTES.password,
-      "Change password",
-      session,
-    );
+    const model = this.layoutModel(request, AUTH_ROUTES.password, "Change password", session);
 
     this.setCsrfLocal(response, model.csrfToken);
 
@@ -432,11 +368,7 @@ export class AuthController {
   @Post("account/password")
   @Authenticated({ allowRestricted: true })
   @CsrfProtected()
-  async changePassword(
-    @Body() body: unknown,
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
+  async changePassword(@Body() body: unknown, @Req() request: Request, @Res() response: Response): Promise<void> {
     const session = this.requireAuthenticatedSession(request);
     const dto: PasswordChangeDto = parsePasswordChangeDto(body);
 
@@ -477,19 +409,14 @@ export class AuthController {
     response.redirect(303, destination);
   }
 
-  private async sessionForLoginForm(
-    request: Request,
-    response: Response | undefined,
-  ): Promise<ResolvedSession> {
+  private async sessionForLoginForm(request: Request, response: Response | undefined): Promise<ResolvedSession> {
     const existing = getRequestSession(request);
 
     if (existing !== null) {
       return existing;
     }
 
-    const issue = await this.sessions.createAnonymous(
-      this.requestContext(request),
-    );
+    const issue = await this.sessions.createAnonymous(this.requestContext(request));
 
     if (response && typeof response.setHeader === "function") {
       setSessionCookie(response, issue.rawToken, this.config);
@@ -505,8 +432,7 @@ export class AuthController {
       session === null ||
       session.staffAccountId === null ||
       session.account === null ||
-      (session.mode !== SessionMode.Authenticated &&
-        session.mode !== SessionMode.Restricted)
+      (session.mode !== SessionMode.Authenticated && session.mode !== SessionMode.Restricted)
     ) {
       throw new ForbiddenException();
     }
@@ -551,10 +477,7 @@ export class AuthController {
     };
   }
 
-  private setCsrfLocal(
-    response: Response | undefined,
-    token: string,
-  ): void {
+  private setCsrfLocal(response: Response | undefined, token: string): void {
     if (response && response.locals) {
       response.locals.csrfToken = token;
     }

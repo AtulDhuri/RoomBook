@@ -9,8 +9,7 @@ import type { ResolvedSession } from "./session.service";
  * A route with no policy is protected and denied. Public routes must opt in
  * with @Public().
  */
-export const PERMISSION_METADATA_KEY =
-  "room-booking-system/route-permission";
+export const PERMISSION_METADATA_KEY = "room-booking-system/route-permission";
 
 /** Short alias for callers that name the metadata after its purpose. */
 export const PERMISSION_KEY = PERMISSION_METADATA_KEY;
@@ -35,14 +34,9 @@ export interface PermissionPolicy {
 
 export type Permission = PermissionPolicy;
 
-export const ALL_STAFF_ROLES: readonly StaffRole[] = Object.freeze([
-  StaffRole.Admin,
-  StaffRole.Staff,
-]);
+export const ALL_STAFF_ROLES: readonly StaffRole[] = Object.freeze([StaffRole.Admin, StaffRole.Staff]);
 
-export const ADMIN_ROLES: readonly StaffRole[] = Object.freeze([
-  StaffRole.Admin,
-]);
+export const ADMIN_ROLES: readonly StaffRole[] = Object.freeze([StaffRole.Admin]);
 
 /**
  * The single permission map used by guards and navigation.
@@ -109,18 +103,12 @@ export function Public(): CustomDecorator {
  * The optional restricted-session allowance must be explicit and is reserved
  * for the password-change and logout routes.
  */
-export function Authenticated(
-  options: AuthenticatedOptions | boolean = {},
-): CustomDecorator {
-  const allowRestricted =
-    options === true ||
-    (typeof options === "object" && options.allowRestricted === true);
+export function Authenticated(options: AuthenticatedOptions | boolean = {}): CustomDecorator {
+  const allowRestricted = options === true || (typeof options === "object" && options.allowRestricted === true);
 
   return SetMetadata(
     PERMISSION_METADATA_KEY,
-    allowRestricted
-      ? PERMISSION_MAP.restrictedSession
-      : PERMISSION_MAP.authenticated,
+    allowRestricted ? PERMISSION_MAP.restrictedSession : PERMISSION_MAP.authenticated,
   );
 }
 
@@ -132,13 +120,8 @@ export function Authenticated(
  * Both StaffRole enum values and the equivalent string literals are accepted
  * so route declarations can stay readable.
  */
-export function Roles(
-  ...roles: Array<RoleName | readonly RoleName[]>
-): CustomDecorator {
-  return SetMetadata(
-    PERMISSION_METADATA_KEY,
-    permissionForRoles(flattenRoles(roles)),
-  );
+export function Roles(...roles: Array<RoleName | readonly RoleName[]>): CustomDecorator {
+  return SetMetadata(PERMISSION_METADATA_KEY, permissionForRoles(flattenRoles(roles)));
 }
 
 /**
@@ -146,9 +129,7 @@ export function Roles(
  * the same objects as the navigation policy; custom role sets remain possible
  * without introducing a second permission matrix.
  */
-export function permissionForRoles(
-  roles: readonly RoleName[],
-): PermissionPolicy {
+export function permissionForRoles(roles: readonly RoleName[]): PermissionPolicy {
   const normalized: StaffRole[] = [];
 
   for (const role of roles) {
@@ -159,18 +140,11 @@ export function permissionForRoles(
     }
   }
 
-  if (
-    normalized.length === 1 &&
-    normalized[0] === StaffRole.Admin
-  ) {
+  if (normalized.length === 1 && normalized[0] === StaffRole.Admin) {
     return PERMISSION_MAP.admin;
   }
 
-  if (
-    normalized.length === 2 &&
-    normalized.includes(StaffRole.Admin) &&
-    normalized.includes(StaffRole.Staff)
-  ) {
+  if (normalized.length === 2 && normalized.includes(StaffRole.Admin) && normalized.includes(StaffRole.Staff)) {
     return PERMISSION_MAP.common;
   }
 
@@ -199,10 +173,7 @@ export interface PermissionSubject {
   readonly restricted: boolean;
 }
 
-export type PermissionDecision =
-  | "allow"
-  | "unauthenticated"
-  | "forbidden";
+export type PermissionDecision = "allow" | "unauthenticated" | "forbidden";
 
 /**
  * Evaluates a route policy for an authenticated subject.
@@ -232,25 +203,18 @@ export function evaluatePermissionForSubject(
   }
 
   if (permission.access === "authenticated") {
-    return permission.roles.length === 0 ||
-      permission.roles.includes(subject.role)
-      ? "allow"
-      : "forbidden";
+    return permission.roles.length === 0 || permission.roles.includes(subject.role) ? "allow" : "forbidden";
   }
 
   if (permission.access === "roles") {
-    return permission.roles.includes(subject.role)
-      ? "allow"
-      : "forbidden";
+    return permission.roles.includes(subject.role) ? "allow" : "forbidden";
   }
 
   return "forbidden";
 }
 
 /** Converts a resolved server-side session into an authorization subject. */
-export function permissionSubjectFromSession(
-  session: ResolvedSession | null | undefined,
-): PermissionSubject | null {
+export function permissionSubjectFromSession(session: ResolvedSession | null | undefined): PermissionSubject | null {
   if (!isAuthenticatedSession(session)) {
     return null;
   }
@@ -266,15 +230,10 @@ export function evaluatePermission(
   permission: PermissionPolicy | undefined,
   session: ResolvedSession | null | undefined,
 ): PermissionDecision {
-  return evaluatePermissionForSubject(
-    permission,
-    permissionSubjectFromSession(session),
-  );
+  return evaluatePermissionForSubject(permission, permissionSubjectFromSession(session));
 }
 
-function flattenRoles(
-  roles: readonly (RoleName | readonly RoleName[])[],
-): RoleName[] {
+function flattenRoles(roles: readonly (RoleName | readonly RoleName[])[]): RoleName[] {
   const flattened: RoleName[] = [];
 
   for (const entry of roles) {
@@ -288,9 +247,7 @@ function flattenRoles(
   return flattened;
 }
 
-function isAuthenticatedSession(
-  session: ResolvedSession | null | undefined,
-): session is ResolvedSession & {
+function isAuthenticatedSession(session: ResolvedSession | null | undefined): session is ResolvedSession & {
   account: NonNullable<ResolvedSession["account"]>;
 } {
   return (
@@ -299,7 +256,6 @@ function isAuthenticatedSession(
     (session.mode === "authenticated" || session.mode === "restricted") &&
     session.staffAccountId !== null &&
     session.account !== null &&
-    (session.account.role === StaffRole.Admin ||
-      session.account.role === StaffRole.Staff)
+    (session.account.role === StaffRole.Admin || session.account.role === StaffRole.Staff)
   );
 }

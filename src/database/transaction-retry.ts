@@ -21,18 +21,12 @@ export function isDeadlockError(error: unknown): boolean {
     driverError?: unknown;
   };
 
-  if (
-    candidate.code === "ER_LOCK_DEADLOCK" ||
-    candidate.errno === 1213 ||
-    candidate.sqlState === "40001"
-  ) {
+  if (candidate.code === "ER_LOCK_DEADLOCK" || candidate.errno === 1213 || candidate.sqlState === "40001") {
     return true;
   }
 
   return (
-    candidate.driverError !== undefined &&
-    candidate.driverError !== error &&
-    isDeadlockError(candidate.driverError)
+    candidate.driverError !== undefined && candidate.driverError !== error && isDeadlockError(candidate.driverError)
   );
 }
 

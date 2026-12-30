@@ -1,10 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 
 import { Guest } from "./guest.entity";
-import {
-  GUEST_PREFERENCE_CATEGORIES,
-  GuestPreferenceCategory,
-} from "./guest-preference-validation";
+import { GUEST_PREFERENCE_CATEGORIES, GuestPreferenceCategory } from "./guest-preference-validation";
 
 /**
  * Reusable categorized staff-entered note owned by one Guest.

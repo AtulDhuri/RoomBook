@@ -61,7 +61,12 @@ test("room creation, booking through the pickers, check-in and payment", async (
   await page.click('button[value="create"]');
   await page.waitForURL(/\/bookings\/(created|[0-9a-f-]{36})/);
 
-  if (page.url().includes("created")) await page.locator('a[href^="/bookings/"]').filter({ hasNotText: /back|list/i }).first().click();
+  if (page.url().includes("created"))
+    await page
+      .locator('a[href^="/bookings/"]')
+      .filter({ hasNotText: /back|list/i })
+      .first()
+      .click();
   await expect(page.locator(".booking-guest")).toContainText("Browser Guest");
   const id = /bookings\/([0-9a-f-]{36})/.exec(page.url())?.[1];
   expect(id).toBeTruthy();
@@ -98,34 +103,77 @@ test("room creation, booking through the pickers, check-in and payment", async (
 test("every screen fits the viewport, is labelled and has no script errors", async ({ page }) => {
   await signIn(page);
   await page.goto("/bookings");
-  const bookingPath = await page.locator('a[href^="/bookings/"]').evaluateAll((links) =>
-    links.map((a) => a.getAttribute("href") as string).find((href) => /^\/bookings\/[0-9a-f-]{36}$/.test(href)));
+  const bookingPath = await page
+    .locator('a[href^="/bookings/"]')
+    .evaluateAll((links) =>
+      links.map((a) => a.getAttribute("href") as string).find((href) => /^\/bookings\/[0-9a-f-]{36}$/.test(href)),
+    );
   await page.goto("/guests");
-  const guestPath = await page.locator('a[href^="/guests/"]').evaluateAll((links) =>
-    links.map((a) => a.getAttribute("href") as string).find((href) => /^\/guests\/[0-9a-f-]{36}$/.test(href)));
+  const guestPath = await page
+    .locator('a[href^="/guests/"]')
+    .evaluateAll((links) =>
+      links.map((a) => a.getAttribute("href") as string).find((href) => /^\/guests\/[0-9a-f-]{36}$/.test(href)),
+    );
   await page.goto("/rooms");
-  const roomPath = await page.locator('a[href*="/rooms/"]').evaluateAll((links) =>
-    links.map((a) => a.getAttribute("href") as string).find((href) => /[0-9a-f-]{36}\/edit$/.test(href)));
-  const paths = ["/", "/bookings", "/bookings/availability", "/bookings/new", "/bookings/walk-in", bookingPath,
-    `${bookingPath}/bill`, `${bookingPath}/payments/new`, `${bookingPath}/food-notes`, `${bookingPath}/extend`,
-    "/payments", "/guests", "/guests/new", guestPath, `${guestPath}/edit`, "/rooms", "/rooms/new", roomPath,
-    "/cancellation-policies", "/cancellation-policies/new", "/staff", "/staff/new", "/activity-log",
-    "/settings", "/account/password", "/logout", "/does-not-exist"];
+  const roomPath = await page
+    .locator('a[href*="/rooms/"]')
+    .evaluateAll((links) =>
+      links.map((a) => a.getAttribute("href") as string).find((href) => /[0-9a-f-]{36}\/edit$/.test(href)),
+    );
+  const paths = [
+    "/",
+    "/bookings",
+    "/bookings/availability",
+    "/bookings/new",
+    "/bookings/walk-in",
+    bookingPath,
+    `${bookingPath}/bill`,
+    `${bookingPath}/payments/new`,
+    `${bookingPath}/food-notes`,
+    `${bookingPath}/extend`,
+    "/payments",
+    "/guests",
+    "/guests/new",
+    guestPath,
+    `${guestPath}/edit`,
+    "/rooms",
+    "/rooms/new",
+    roomPath,
+    "/cancellation-policies",
+    "/cancellation-policies/new",
+    "/staff",
+    "/staff/new",
+    "/activity-log",
+    "/settings",
+    "/account/password",
+    "/logout",
+    "/does-not-exist",
+  ];
   const findings: string[] = [];
   const widths = test.info().project.name.startsWith("desktop") ? [1280, 768] : [375, 320];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of paths) {
-      if (!path || path.includes("undefined")) { findings.push(`could not resolve a link: ${path}`); continue; }
+      if (!path || path.includes("undefined")) {
+        findings.push(`could not resolve a link: ${path}`);
+        continue;
+      }
       await page.goto(path);
       const result = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        unlabelled: [...document.querySelectorAll<HTMLInputElement>("input:not([type=hidden]):not([type=submit]),select,textarea")]
-          .filter((el) => !el.labels?.length && !el.getAttribute("aria-label")).map((el) => el.name),
-        duplicateIds: [...document.querySelectorAll("[id]")].map((el) => el.id).filter((id, i, all) => all.indexOf(id) !== i),
+        unlabelled: [
+          ...document.querySelectorAll<HTMLInputElement>("input:not([type=hidden]):not([type=submit]),select,textarea"),
+        ]
+          .filter((el) => !el.labels?.length && !el.getAttribute("aria-label"))
+          .map((el) => el.name),
+        duplicateIds: [...document.querySelectorAll("[id]")]
+          .map((el) => el.id)
+          .filter((id, i, all) => all.indexOf(id) !== i),
         h1: document.querySelectorAll("h1").length,
         lang: document.documentElement.lang,
-        smallTargets: [...document.querySelectorAll<HTMLElement>("button,a.button")].filter((el) => el.offsetParent && el.getBoundingClientRect().height < 24).length,
+        smallTargets: [...document.querySelectorAll<HTMLElement>("button,a.button")].filter(
+          (el) => el.offsetParent && el.getBoundingClientRect().height < 24,
+        ).length,
       }));
       const bad = [
         result.overflow > 1 && `overflow ${result.overflow}px`,

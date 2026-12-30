@@ -1,0 +1,32 @@
+<section
+  class="panel"
+  aria-labelledby="room-status-title"
+>
+  <h3 id="room-status-title"><span
+  class="panel-ic ic-bed"
+  aria-hidden="true"
+></span>Room Status
+    <span class="legend"><span class="key is-available">Available</span><span
+        class="key is-reserved"
+      >Reserved</span><span class="key is-occupied">Occupied</span><span
+        class="key is-deactivated"
+      >Deactivated</span></span>
+  </h3>
+  <ul class="room-tiles">
+    {{#each rooms}}
+      <li class="room-tile is-{{occupancy.state}}">
+        <strong class="room-tile-number">{{roomNumber}}</strong>
+        <span class="status-badge status-{{occupancy.state}}">{{occupancy.label}}</span>
+        <small>
+          {{#if occupancy.bookingId}}
+            <a href="/bookings/{{occupancy.bookingId}}">{{occupancy.guestName}}</a>{{tileNote}}
+          {{else}}
+            {{tileNote}}
+          {{/if}}
+        </small>
+      </li>
+    {{else}}
+      <li class="dash-empty">No rooms yet.</li>
+    {{/each}}
+  </ul>
+</section>

@@ -11,10 +11,7 @@ import { applySafeErrorHeaders } from "./safe-error-renderer";
  * comes from a listed proxy, so a client cannot choose its own rate-limit
  * address or claim that a plain connection is encrypted.
  */
-export function configureTransportSecurity(
-  app: NestExpressApplication,
-  config: AppConfig,
-): void {
+export function configureTransportSecurity(app: NestExpressApplication, config: AppConfig): void {
   const trustProxy = config.http?.trustProxy ?? [];
   if (trustProxy.length > 0) {
     app.set("trust proxy", [...trustProxy]);

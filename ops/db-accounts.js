@@ -7,15 +7,25 @@ const lib = require("./lib");
 
 const ACCOUNTS = [
   // [label, user setting, default name, password setting, privileges, scope]
-  ["application", "APP_DB_USER", "room_booking_app", "APP_DB_PASSWORD",
-    "SELECT, INSERT, UPDATE, DELETE", "database"],
-  ["migration", "DB_MIGRATION_USERNAME", "room_booking_migrator", "DB_MIGRATION_PASSWORD",
-    "SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES", "database"],
-  ["backup", "BACKUP_DB_USER", "room_booking_backup", "BACKUP_DB_PASSWORD",
-    "SELECT, SHOW VIEW, TRIGGER", "database"],
-  ["restore test", "RESTORE_DB_USER", "room_booking_restore", "RESTORE_DB_PASSWORD",
+  ["application", "APP_DB_USER", "room_booking_app", "APP_DB_PASSWORD", "SELECT, INSERT, UPDATE, DELETE", "database"],
+  [
+    "migration",
+    "DB_MIGRATION_USERNAME",
+    "room_booking_migrator",
+    "DB_MIGRATION_PASSWORD",
+    "SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES",
+    "database",
+  ],
+  ["backup", "BACKUP_DB_USER", "room_booking_backup", "BACKUP_DB_PASSWORD", "SELECT, SHOW VIEW, TRIGGER", "database"],
+  [
+    "restore test",
+    "RESTORE_DB_USER",
+    "room_booking_restore",
+    "RESTORE_DB_PASSWORD",
     // What loading a dump and dropping the drill database need.
-    "SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES, LOCK TABLES, TRIGGER", "restore"],
+    "SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES, LOCK TABLES, TRIGGER",
+    "restore",
+  ],
 ];
 
 lib.main(async () => {
@@ -32,17 +42,22 @@ lib.main(async () => {
     throw new Error("DB_ACCOUNT_HOSTS is required for a database on another host: the application server's address.");
   }
   const hosts = (process.env.DB_ACCOUNT_HOSTS || "localhost,127.0.0.1")
-    .split(",").map((host) => host.trim()).filter(Boolean);
+    .split(",")
+    .map((host) => host.trim())
+    .filter(Boolean);
   // Some hosts give no fixed outgoing address; that needs an explicit choice.
   const anyHost = process.env.DB_ALLOW_ANY_HOST === "true";
   if (hosts.some((host) => !/^[A-Za-z0-9.:_/%-]+$/.test(host) || (host === "%" && !anyHost))) {
-    throw new Error("DB_ACCOUNT_HOSTS must list specific host names or addresses. For %, also set DB_ALLOW_ANY_HOST=true.");
+    throw new Error(
+      "DB_ACCOUNT_HOSTS must list specific host names or addresses. For %, also set DB_ALLOW_ANY_HOST=true.",
+    );
   }
   const requireSsl = process.env.DB_REQUIRE_SSL !== "false";
 
   // The restore account is only needed where restores are run.
-  const accounts = ACCOUNTS.filter(([label, , , passwordSetting]) =>
-    !apply || label !== "restore test" || process.env[passwordSetting]);
+  const accounts = ACCOUNTS.filter(
+    ([label, , , passwordSetting]) => !apply || label !== "restore test" || process.env[passwordSetting],
+  );
 
   let connection;
   if (apply) {
@@ -65,7 +80,9 @@ lib.main(async () => {
       const password = apply ? process.env[passwordSetting] : "";
       for (const host of hosts) {
         const account = `'${user}'@'${host}'`;
-        const create = `CREATE USER IF NOT EXISTS ${account} IDENTIFIED WITH caching_sha2_password BY ?${requireSsl ? " REQUIRE SSL" : ""}`;
+        const create =
+          `CREATE USER IF NOT EXISTS ${account} IDENTIFIED WITH caching_sha2_password BY ?` +
+          (requireSsl ? " REQUIRE SSL" : "");
         const grant = `GRANT ${privileges} ON ${scopes[scope]} TO ${account}`;
         if (!apply) {
           process.stdout.write(`-- ${label}\n${create.replace("?", "'<password>'")};\n${grant};\n`);

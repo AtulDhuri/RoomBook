@@ -1,7 +1,6 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-const TABLE_OPTIONS =
-  "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+const TABLE_OPTIONS = "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
 /**
  * Additive Phase 2 availability foundation migration.
@@ -13,9 +12,7 @@ const TABLE_OPTIONS =
  *
  * Requirements: 1.2, 1.3, 1.4, 4.1, 6.1, 6.4, 6.11, 8.3, 10.3.
  */
-export class Phase2AvailabilityFoundation1798267582681
-  implements MigrationInterface
-{
+export class Phase2AvailabilityFoundation1798267582681 implements MigrationInterface {
   name = "Phase2AvailabilityFoundation1798267582681";
 
   public async up(queryRunner: QueryRunner): Promise<void> {

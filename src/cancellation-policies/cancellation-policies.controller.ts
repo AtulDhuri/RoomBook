@@ -1,35 +1,14 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-  Render,
-  Req,
-  Res,
-} from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Query, Render, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 import { CsrfProtected } from "../auth/csrf.guard";
 import { CsrfService } from "../auth/csrf.service";
-import { navigationForSession } from "../auth/navigation-policy";
+import { layoutForRequest } from "../auth/layout-view";
 import { Roles } from "../auth/permissions";
-import { getRequestSession } from "../auth/session.middleware";
-import { getRequestId } from "../common/http/request-id";
-import {
-  paginate,
-  PaginationViewModel,
-  parsePagination,
-} from "../common/pagination";
-import {
-  DEFAULT_PRODUCT_NAME,
-  formatInrAmount,
-} from "../common/views/handlebars-view";
-import {
-  FeedbackViewModel,
-  NavigationItem,
-} from "../common/views/view-models";
+import { actorContextForRequest } from "../auth/request-context";
+import { paginate, PaginationViewModel, parsePagination } from "../common/pagination";
+import { formatInrAmount } from "../common/views/handlebars-view";
+import { FeedbackViewModel, LayoutViewModel } from "../common/views/view-models";
 import { StaffRole } from "../staff/staff-account.entity";
 import {
   parseCancellationPolicyDefaultDto,
@@ -38,17 +17,11 @@ import {
   parseCreateCancellationPolicyDto,
   parseUpdateCancellationPolicyDto,
 } from "./cancellation-policy.dto";
-import {
-  CancellationPolicyActorContext,
-  CancellationPolicyService,
-  CancellationPolicyView,
-} from "./cancellation-policy.service";
+import { CancellationPolicyService, CancellationPolicyView } from "./cancellation-policy.service";
 
 /** Root-relative controller path. Every route is Administrator-only. */
-export const CANCELLATION_POLICY_ROUTE =
-  "cancellation-policies";
-export const CANCELLATION_POLICY_BASE_PATH =
-  `/${CANCELLATION_POLICY_ROUTE}`;
+export const CANCELLATION_POLICY_ROUTE = "cancellation-policies";
+export const CANCELLATION_POLICY_BASE_PATH = `/${CANCELLATION_POLICY_ROUTE}`;
 
 export const CANCELLATION_POLICY_VIEWS = Object.freeze({
   list: "cancellation-policies/list",
@@ -64,16 +37,7 @@ export const CANCELLATION_POLICY_NOTICES = Object.freeze({
   "policy-default-changed": "Default cancellation policy changed.",
 } as const);
 
-export type CancellationPolicyNotice =
-  keyof typeof CANCELLATION_POLICY_NOTICES;
-
-interface CancellationPolicyLayoutModel {
-  readonly productName: string;
-  readonly displayName: string;
-  readonly role: StaffRole;
-  readonly navigation: NavigationItem[];
-  readonly csrfToken?: string;
-}
+export type CancellationPolicyNotice = keyof typeof CANCELLATION_POLICY_NOTICES;
 
 /** Safe, preformatted policy row. Every value is rendered as escaped text. */
 export interface CancellationPolicyRow {
@@ -86,8 +50,7 @@ export interface CancellationPolicyRow {
   readonly isActive: boolean;
 }
 
-export interface CancellationPolicyListPageModel
-  extends CancellationPolicyLayoutModel {
+export interface CancellationPolicyListPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly pageIntro: string;
   readonly policies: readonly CancellationPolicyRow[];
@@ -95,8 +58,7 @@ export interface CancellationPolicyListPageModel
   readonly feedback?: FeedbackViewModel;
 }
 
-export interface CancellationPolicyFormPageModel
-  extends CancellationPolicyLayoutModel {
+export interface CancellationPolicyFormPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly formAction: string;
   readonly submitLabel: string;
@@ -120,16 +82,8 @@ const LATE_CHARGE_TYPE_LABELS = Object.freeze({
   percent: "Percentage",
 });
 
-function isCancellationPolicyNotice(
-  value: unknown,
-): value is CancellationPolicyNotice {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(
-      CANCELLATION_POLICY_NOTICES,
-      value,
-    )
-  );
+function isCancellationPolicyNotice(value: unknown): value is CancellationPolicyNotice {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(CANCELLATION_POLICY_NOTICES, value);
 }
 
 function lateChargeDisplay(policy: CancellationPolicyView): string {
@@ -144,9 +98,7 @@ function lateChargeDisplay(policy: CancellationPolicyView): string {
   return `${policy.lateChargeValue}%`;
 }
 
-function toPolicyRow(
-  policy: CancellationPolicyView,
-): CancellationPolicyRow {
+function toPolicyRow(policy: CancellationPolicyView): CancellationPolicyRow {
   return Object.freeze({
     id: policy.id,
     name: policy.name,
@@ -187,10 +139,9 @@ export class CancellationPoliciesController {
     });
     const notice = query.notice;
     const model: CancellationPolicyListPageModel = {
-      ...this.layoutModel(request, CANCELLATION_POLICY_BASE_PATH),
+      ...layoutForRequest(request, CANCELLATION_POLICY_BASE_PATH, this.csrf),
       pageTitle: "Cancellation policies",
-      pageIntro:
-        "Set the whole-day cutoff and late charge used when a booking is cancelled after that cutoff.",
+      pageIntro: "Set the whole-day cutoff and late charge used when a booking is cancelled after that cutoff.",
       policies: paginated.items,
       pagination: paginated.pagination,
     };
@@ -211,14 +162,9 @@ export class CancellationPoliciesController {
   @Get("/new")
   @Roles(StaffRole.Admin)
   @Render(CANCELLATION_POLICY_VIEWS.form)
-  newPolicy(
-    @Req() request: Request,
-  ): CancellationPolicyFormPageModel {
+  newPolicy(@Req() request: Request): CancellationPolicyFormPageModel {
     return {
-      ...this.layoutModel(
-        request,
-        `${CANCELLATION_POLICY_BASE_PATH}/new`,
-      ),
+      ...layoutForRequest(request, `${CANCELLATION_POLICY_BASE_PATH}/new`, this.csrf),
       pageTitle: "Add cancellation policy",
       formAction: CANCELLATION_POLICY_BASE_PATH,
       submitLabel: "Add policy",
@@ -235,11 +181,7 @@ export class CancellationPoliciesController {
   @Post()
   @Roles(StaffRole.Admin)
   @CsrfProtected()
-  async create(
-    @Body() body: unknown,
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
+  async create(@Body() body: unknown, @Req() request: Request, @Res() response: Response): Promise<void> {
     const dto = parseCreateCancellationPolicyDto(body);
 
     await this.policies.create(
@@ -250,7 +192,7 @@ export class CancellationPoliciesController {
         lateChargeValue: dto.lateChargeValue,
         isDefault: dto.isDefault,
       },
-      this.actorContext(request),
+      actorContextForRequest(request),
     );
 
     this.redirect(response, "policy-created");
@@ -259,18 +201,12 @@ export class CancellationPoliciesController {
   @Get("/:id/edit")
   @Roles(StaffRole.Admin)
   @Render(CANCELLATION_POLICY_VIEWS.form)
-  async edit(
-    @Param("id") rawId: string,
-    @Req() request: Request,
-  ): Promise<CancellationPolicyFormPageModel> {
+  async edit(@Param("id") rawId: string, @Req() request: Request): Promise<CancellationPolicyFormPageModel> {
     const policyId = parseCancellationPolicyId(rawId);
     const policy = await this.policies.get(policyId);
 
     return {
-      ...this.layoutModel(
-        request,
-        `${CANCELLATION_POLICY_BASE_PATH}/${policy.id}/edit`,
-      ),
+      ...layoutForRequest(request, `${CANCELLATION_POLICY_BASE_PATH}/${policy.id}/edit`, this.csrf),
       pageTitle: "Edit cancellation policy",
       formAction: `${CANCELLATION_POLICY_BASE_PATH}/${policy.id}`,
       submitLabel: "Save changes",
@@ -301,17 +237,11 @@ export class CancellationPoliciesController {
       policyId,
       {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.cutoffDays !== undefined
-          ? { cutoffDays: dto.cutoffDays }
-          : {}),
-        ...(dto.lateChargeType !== undefined
-          ? { lateChargeType: dto.lateChargeType }
-          : {}),
-        ...(dto.lateChargeValue !== undefined
-          ? { lateChargeValue: dto.lateChargeValue }
-          : {}),
+        ...(dto.cutoffDays !== undefined ? { cutoffDays: dto.cutoffDays } : {}),
+        ...(dto.lateChargeType !== undefined ? { lateChargeType: dto.lateChargeType } : {}),
+        ...(dto.lateChargeValue !== undefined ? { lateChargeValue: dto.lateChargeValue } : {}),
       },
-      this.actorContext(request),
+      actorContextForRequest(request),
     );
 
     this.redirect(response, "policy-updated");
@@ -328,16 +258,9 @@ export class CancellationPoliciesController {
   ): Promise<void> {
     const policyId = parseCancellationPolicyId(rawId);
     const dto = parseCancellationPolicyStatusDto(body);
-    const policy = await this.policies.setStatus(
-      policyId,
-      dto.status,
-      this.actorContext(request),
-    );
+    const policy = await this.policies.setStatus(policyId, dto.status, actorContextForRequest(request));
 
-    this.redirect(
-      response,
-      policy.isActive ? "policy-reactivated" : "policy-deactivated",
-    );
+    this.redirect(response, policy.isActive ? "policy-reactivated" : "policy-deactivated");
   }
 
   @Post("/:id/default")
@@ -352,78 +275,22 @@ export class CancellationPoliciesController {
     const policyId = parseCancellationPolicyId(rawId);
     parseCancellationPolicyDefaultDto(body);
 
-    await this.policies.setDefault(
-      policyId,
-      this.actorContext(request),
-    );
+    await this.policies.setDefault(policyId, actorContextForRequest(request));
 
     this.redirect(response, "policy-default-changed");
   }
 
-  private typeOptions(
-    selected: string,
-  ): CancellationPolicyFormPageModel["lateChargeTypeOptions"] {
-    return (Object.keys(LATE_CHARGE_TYPE_LABELS) as Array<
-      keyof typeof LATE_CHARGE_TYPE_LABELS
-    >).map((value) => ({
+  private typeOptions(selected: string): CancellationPolicyFormPageModel["lateChargeTypeOptions"] {
+    return (Object.keys(LATE_CHARGE_TYPE_LABELS) as Array<keyof typeof LATE_CHARGE_TYPE_LABELS>).map((value) => ({
       value,
       label: LATE_CHARGE_TYPE_LABELS[value],
       selected: value === selected,
     }));
   }
 
-  private actorContext(request: Request): CancellationPolicyActorContext {
-    const session = getRequestSession(request);
-
-    return {
-      actorStaffAccountId: session?.staffAccountId ?? null,
-      actorLoginIdentifier: null,
-      sourceIp:
-        request.ip ?? request.socket?.remoteAddress ?? "unknown",
-      requestId: getRequestId(request),
-    };
-  }
-
-  private layoutModel(
-    request: Request,
-    currentPath: string,
-  ): CancellationPolicyLayoutModel {
-    const session = getRequestSession(request);
-    const csrfToken = this.csrfToken(request);
-
-    return {
-      productName: DEFAULT_PRODUCT_NAME,
-      displayName: session?.account?.displayName ?? "",
-      role: session?.account?.role ?? StaffRole.Staff,
-      navigation: navigationForSession(session, currentPath),
-      ...(csrfToken !== undefined ? { csrfToken } : {}),
-    };
-  }
-
-  private csrfToken(request: Request): string | undefined {
-    const session = getRequestSession(request);
-    if (session === null) {
-      return undefined;
-    }
-
-    try {
-      return this.csrf.createToken(session);
-    } catch {
-      return undefined;
-    }
-  }
-
-  private redirect(
-    response: Response,
-    notice: CancellationPolicyNotice,
-  ): void {
-    response.redirect(
-      303,
-      `${CANCELLATION_POLICY_BASE_PATH}?notice=${encodeURIComponent(notice)}`,
-    );
+  private redirect(response: Response, notice: CancellationPolicyNotice): void {
+    response.redirect(303, `${CANCELLATION_POLICY_BASE_PATH}?notice=${encodeURIComponent(notice)}`);
   }
 }
 
-export {
-  CancellationPoliciesController as CancellationPolicyController,
-};
+export { CancellationPoliciesController as CancellationPolicyController };

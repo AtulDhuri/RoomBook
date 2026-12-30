@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Brackets, Repository } from "typeorm";
 
@@ -67,10 +63,7 @@ export class BookingNotFoundError extends NotFoundException {
 
 function resolveBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new BookingQueryValidationError(
-      "id",
-      "must be a valid booking identifier",
-    );
+    throw new BookingQueryValidationError("id", "must be a valid booking identifier");
   }
 
   return value.toLowerCase();
@@ -89,39 +82,21 @@ function validateListFilters(filters: BookingListFilters): void {
   if (filters.q !== undefined && ([...filters.q].length > 120 || /[\u0000-\u001f\u007f]/.test(filters.q))) {
     throw new BookingQueryValidationError("q", "must be at most 120 characters without control characters");
   }
-  if (
-    filters.arrivalDate !== undefined &&
-    !isCanonicalDate(filters.arrivalDate)
-  ) {
-    throw new BookingQueryValidationError(
-      "arrivalDate",
-      "must be a real calendar date in YYYY-MM-DD form",
-    );
+  if (filters.arrivalDate !== undefined && !isCanonicalDate(filters.arrivalDate)) {
+    throw new BookingQueryValidationError("arrivalDate", "must be a real calendar date in YYYY-MM-DD form");
   }
 
-  if (
-    filters.status !== undefined &&
-    !(BOOKING_STATUSES as readonly string[]).includes(filters.status)
-  ) {
-    throw new BookingQueryValidationError(
-      "status",
-      `must be one of ${BOOKING_STATUSES.join(", ")}`,
-    );
+  if (filters.status !== undefined && !(BOOKING_STATUSES as readonly string[]).includes(filters.status)) {
+    throw new BookingQueryValidationError("status", `must be one of ${BOOKING_STATUSES.join(", ")}`);
   }
 
   if (filters.reference !== undefined) {
     if (typeof filters.reference !== "string") {
-      throw new BookingQueryValidationError(
-        "reference",
-        "must be a booking reference of at most 24 characters",
-      );
+      throw new BookingQueryValidationError("reference", "must be a booking reference of at most 24 characters");
     }
 
     if ([...filters.reference.trim()].length > 24) {
-      throw new BookingQueryValidationError(
-        "reference",
-        "must be a booking reference of at most 24 characters",
-      );
+      throw new BookingQueryValidationError("reference", "must be a booking reference of at most 24 characters");
     }
   }
 }
@@ -149,17 +124,18 @@ export class BookingQueryService {
     private readonly cancellationPolicies: Repository<CancellationPolicy>,
   ) {}
 
-  async listBookings(
-    filters: BookingListFilters = {},
-    businessDate?: string,
-  ): Promise<Booking[]> {
+  async listBookings(filters: BookingListFilters = {}, businessDate?: string): Promise<Booking[]> {
     validateListFilters(filters);
 
     const query = this.bookings
       .createQueryBuilder("booking")
       .leftJoinAndSelect("booking.guest", "guest")
       .leftJoinAndSelect("booking.room", "room")
-      .addSelect("CASE booking.status WHEN 'checked_in' THEN 0 WHEN 'confirmed' THEN 1 WHEN 'checked_out' THEN 2 WHEN 'no_show' THEN 3 ELSE 4 END", "booking_rank")
+      .addSelect(
+        "CASE booking.status WHEN 'checked_in' THEN 0 WHEN 'confirmed' THEN 1 " +
+          "WHEN 'checked_out' THEN 2 WHEN 'no_show' THEN 3 ELSE 4 END",
+        "booking_rank",
+      )
       .orderBy("booking_rank", "ASC")
       .addOrderBy("booking.arrivalDate", "ASC")
       .addOrderBy("booking.bookingReference", "ASC")
@@ -168,12 +144,15 @@ export class BookingQueryService {
     if (filters.q?.trim()) {
       const escaped = filters.q.trim().replace(/[!%_]/g, "!$&");
       const pattern = `%${escaped}%`;
-      query.andWhere(new Brackets((where) => {
-        where.where("booking.bookingReference LIKE :pattern ESCAPE '!'", { pattern })
-          .orWhere("guest.fullName LIKE :pattern ESCAPE '!'", { pattern })
-          .orWhere("guest.phone LIKE :pattern ESCAPE '!'", { pattern })
-          .orWhere("room.roomNumber LIKE :pattern ESCAPE '!'", { pattern });
-      }));
+      query.andWhere(
+        new Brackets((where) => {
+          where
+            .where("booking.bookingReference LIKE :pattern ESCAPE '!'", { pattern })
+            .orWhere("guest.fullName LIKE :pattern ESCAPE '!'", { pattern })
+            .orWhere("guest.phone LIKE :pattern ESCAPE '!'", { pattern })
+            .orWhere("room.roomNumber LIKE :pattern ESCAPE '!'", { pattern });
+        }),
+      );
     }
     if (filters.from !== undefined) query.andWhere("booking.departureDate > :from", { from: filters.from });
     if (filters.to !== undefined) query.andWhere("booking.arrivalDate <= :to", { to: filters.to });
@@ -190,10 +169,7 @@ export class BookingQueryService {
       });
     }
 
-    if (
-      filters.reference !== undefined &&
-      filters.reference.trim().length > 0
-    ) {
+    if (filters.reference !== undefined && filters.reference.trim().length > 0) {
       query.andWhere("booking.bookingReference = :reference", {
         reference: filters.reference.trim(),
       });
@@ -202,13 +178,35 @@ export class BookingQueryService {
     if (filters.filter && filters.filter !== "all") {
       if (!businessDate) throw new BookingQueryValidationError("filter", "requires the business date");
       switch (filters.filter) {
-        case "arriving_today": query.andWhere("booking.arrivalDate = :businessDate", { businessDate }).andWhere("booking.status NOT IN (:...closedArrival)", { closedArrival: ["cancelled", "no_show"] }); break;
-        case "departing_today": query.andWhere("((booking.departureDate = :businessDate AND booking.status IN (:...departureStatuses)) OR (booking.departureDate < :businessDate AND booking.status = 'checked_in'))", { businessDate, departureStatuses: ["checked_in", "checked_out"] }); break;
-        case "staying": query.andWhere("booking.status = 'checked_in'"); break;
-        case "upcoming": query.andWhere("booking.status = 'confirmed'").andWhere("booking.departureDate > :businessDate", { businessDate }); break;
-        case "checked_out": query.andWhere("booking.status = 'checked_out'"); break;
-        case "cancelled": query.andWhere("booking.status = 'cancelled'"); break;
-        case "no_show": query.andWhere("booking.status = 'no_show'"); break;
+        case "arriving_today":
+          query
+            .andWhere("booking.arrivalDate = :businessDate", { businessDate })
+            .andWhere("booking.status NOT IN (:...closedArrival)", { closedArrival: ["cancelled", "no_show"] });
+          break;
+        case "departing_today":
+          query.andWhere(
+            "((booking.departureDate = :businessDate AND booking.status IN (:...departureStatuses)) " +
+              "OR (booking.departureDate < :businessDate AND booking.status = 'checked_in'))",
+            { businessDate, departureStatuses: ["checked_in", "checked_out"] },
+          );
+          break;
+        case "staying":
+          query.andWhere("booking.status = 'checked_in'");
+          break;
+        case "upcoming":
+          query
+            .andWhere("booking.status = 'confirmed'")
+            .andWhere("booking.departureDate > :businessDate", { businessDate });
+          break;
+        case "checked_out":
+          query.andWhere("booking.status = 'checked_out'");
+          break;
+        case "cancelled":
+          query.andWhere("booking.status = 'cancelled'");
+          break;
+        case "no_show":
+          query.andWhere("booking.status = 'no_show'");
+          break;
       }
     }
     return query.getMany();
@@ -280,9 +278,7 @@ export class BookingQueryService {
     return this.getBooking(bookingId);
   }
 
-  async getBookingWithDetails(
-    bookingId: string,
-  ): Promise<BookingWithDetails> {
+  async getBookingWithDetails(bookingId: string): Promise<BookingWithDetails> {
     return this.getBooking(bookingId);
   }
 

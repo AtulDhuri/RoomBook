@@ -1,19 +1,11 @@
 import "reflect-metadata";
 
 import { RequestMethod } from "@nestjs/common";
-import {
-  GUARDS_METADATA,
-  METHOD_METADATA,
-  PATH_METADATA,
-  RENDER_METADATA,
-} from "@nestjs/common/constants";
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA, RENDER_METADATA } from "@nestjs/common/constants";
 import type { Request, Response } from "express";
 
 import { CsrfGuard } from "../../../src/auth/csrf.guard";
-import {
-  PERMISSION_MAP,
-  PERMISSION_METADATA_KEY,
-} from "../../../src/auth/permissions";
+import { PERMISSION_MAP, PERMISSION_METADATA_KEY } from "../../../src/auth/permissions";
 import { StaffRole } from "../../../src/staff/staff-account.entity";
 import { RoomsController } from "../../../src/rooms/rooms.controller";
 
@@ -63,38 +55,26 @@ describe("Room route metadata", () => {
     ["changeStatus", RequestMethod.POST, "/:id/status"],
   ] as const;
 
-  it.each(routes)(
-    "%s declares its path, HTTP method, Admin permission, and CSRF policy",
-    (handler, method, path) => {
-      const target = RoomsController.prototype[handler];
-      const permission = Reflect.getMetadata(
-        PERMISSION_METADATA_KEY,
-        target,
-      );
-      const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ??
-        []) as unknown[];
+  it.each(routes)("%s declares its path, HTTP method, Admin permission, and CSRF policy", (handler, method, path) => {
+    const target = RoomsController.prototype[handler];
+    const permission = Reflect.getMetadata(PERMISSION_METADATA_KEY, target);
+    const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ?? []) as unknown[];
 
-      expect(Reflect.getMetadata(PATH_METADATA, target)).toBe(path);
-      expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(method);
-      expect(permission).toBe(PERMISSION_MAP.admin);
+    expect(Reflect.getMetadata(PATH_METADATA, target)).toBe(path);
+    expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(method);
+    expect(permission).toBe(PERMISSION_MAP.admin);
 
-      if (method === RequestMethod.POST) {
-        expect(guards).toContain(CsrfGuard);
-      } else {
-        expect(guards).not.toContain(CsrfGuard);
-        expect(Reflect.getMetadata(RENDER_METADATA, target)).toBeDefined();
-      }
-    },
-  );
+    if (method === RequestMethod.POST) {
+      expect(guards).toContain(CsrfGuard);
+    } else {
+      expect(guards).not.toContain(CsrfGuard);
+      expect(Reflect.getMetadata(RENDER_METADATA, target)).toBeDefined();
+    }
+  });
 
   it("registers no delete route", () => {
-    const methods = Object.getOwnPropertyNames(
-      RoomsController.prototype,
-    ).filter(
-      (name) =>
-        typeof RoomsController.prototype[
-          name as keyof RoomsController
-        ] === "function",
+    const methods = Object.getOwnPropertyNames(RoomsController.prototype).filter(
+      (name) => typeof RoomsController.prototype[name as keyof RoomsController] === "function",
     );
 
     expect(methods).not.toContain("delete");
@@ -133,10 +113,7 @@ describe("Room controller delegation", () => {
         sourceIp: "127.0.0.1",
       }),
     );
-    expect(response.redirect).toHaveBeenCalledWith(
-      303,
-      "/rooms?notice=room-created",
-    );
+    expect(response.redirect).toHaveBeenCalledWith(303, "/rooms?notice=room-created");
   });
 
   it("updates only supplied edit fields", async () => {
@@ -146,12 +123,7 @@ describe("Room controller delegation", () => {
     const controller = controllerWith(rooms);
     const response = responseDouble();
 
-    await controller.update(
-      ROOM_ID,
-      { capacity: "4" },
-      requestDouble(),
-      response as unknown as Response,
-    );
+    await controller.update(ROOM_ID, { capacity: "4" }, requestDouble(), response as unknown as Response);
 
     expect(rooms.updateRoom).toHaveBeenCalledWith(
       ROOM_ID,
@@ -170,21 +142,9 @@ describe("Room controller delegation", () => {
     const controller = controllerWith(rooms);
     const response = responseDouble();
 
-    await controller.changeStatus(
-      ROOM_ID,
-      { status: "deactivated" },
-      requestDouble(),
-      response as unknown as Response,
-    );
+    await controller.changeStatus(ROOM_ID, { status: "deactivated" }, requestDouble(), response as unknown as Response);
 
-    expect(rooms.setRoomStatus).toHaveBeenCalledWith(
-      ROOM_ID,
-      "deactivated",
-      expect.anything(),
-    );
-    expect(response.redirect).toHaveBeenCalledWith(
-      303,
-      "/rooms?notice=room-deactivated",
-    );
+    expect(rooms.setRoomStatus).toHaveBeenCalledWith(ROOM_ID, "deactivated", expect.anything());
+    expect(response.redirect).toHaveBeenCalledWith(303, "/rooms?notice=room-deactivated");
   });
 });

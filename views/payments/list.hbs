@@ -1,79 +1,95 @@
-<section class="payments-page" aria-labelledby="payments-title">
+<section
+  class="payments-page"
+  aria-labelledby="payments-title"
+>
   <header class="payments-page-head">
-    <div><h1 id="payments-title">{{pageTitle}}</h1><p class="page-intro">Receive payments and see what each guest still owes.</p></div>
+    <div><h1 id="payments-title">{{pageTitle}}</h1><p class="page-intro">Receive payments and see what each guest still
+    owes.</p></div>
   </header>
 
   <div class="payment-stats">
-    <a class="stat stat-available" href="/payments?date={{businessDate}}#payments-day">
-      <span class="stat-label">Collected today</span><span class="stat-value stat-money">{{formatRupee stats.collectedToday}}</span><span class="stat-sub">{{stats.collectedTodayCount}} payments</span>
+    <a
+      class="stat stat-available"
+      href="/payments?date={{businessDate}}#payments-day"
+    >
+      <span class="stat-label">Collected today</span><span
+        class="stat-value stat-money">{{formatRupee stats.collectedToday}}</span><span
+        class="stat-sub">{{stats.collectedTodayCount}} payments</span>
     </a>
-    <a class="stat stat-pay" href="/payments?filter=due">
-      <span class="stat-label">Balance due</span><span class="stat-value stat-money">{{formatRupee stats.balanceDue}}</span><span class="stat-sub">{{stats.balanceDueCount}} bookings</span>
+    <a
+      class="stat stat-pay"
+      href="/payments?filter=due"
+    >
+      <span class="stat-label">Balance due</span><span
+        class="stat-value stat-money">{{formatRupee stats.balanceDue}}</span><span
+        class="stat-sub">{{stats.balanceDueCount}} bookings</span>
     </a>
-    <a class="stat stat-out" href="/payments?filter=overpaid">
-      <span class="stat-label">Overpaid</span><span class="stat-value stat-money">{{formatRupee stats.overpaid}}</span><span class="stat-sub">{{stats.overpaidCount}} bookings</span>
+    <a
+      class="stat stat-out"
+      href="/payments?filter=overpaid"
+    >
+      <span class="stat-label">Overpaid</span><span
+        class="stat-value stat-money">{{formatRupee stats.overpaid}}</span><span
+        class="stat-sub">{{stats.overpaidCount}} bookings</span>
     </a>
   </div>
 
-  <form class="payment-toolbar" method="get" action="/payments" role="search" aria-label="Search and filter payments">
+  <form
+    class="payment-toolbar"
+    method="get"
+    action="/payments"
+    role="search"
+    aria-label="Search and filter payments"
+  >
     <div class="search-control">
-      <label class="visually-hidden" for="payment-search-q">Search guest, mobile, room or booking ID</label>
-      <span class="search-control__icon" aria-hidden="true"></span>
-      <input id="payment-search-q" name="q" type="search" value="{{q}}" maxlength="120" autocomplete="off" placeholder="Search guest, mobile, room or booking ID">
+      <label
+        class="visually-hidden"
+        for="payment-search-q"
+      >Search guest, mobile, room or booking ID</label>
+      <span
+        class="search-control__icon"
+        aria-hidden="true"
+      ></span>
+      <input
+        id="payment-search-q"
+        name="q"
+        type="search"
+        value="{{q}}"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="Search guest, mobile, room or booking ID"
+      >
     </div>
-    <button type="submit" name="filter" value="{{filter}}" class="button button-secondary">Search</button>
-    {{#if isFiltered}}<a class="button button-secondary" href="/payments">Clear</a>{{/if}}
-    <div class="chips payment-filter-chips" role="group" aria-label="Filter payments">
+    <button
+      type="submit"
+      name="filter"
+      value="{{filter}}"
+      class="button button-secondary"
+    >Search</button>
+    {{#if isFiltered}}<a
+  class="button button-secondary"
+  href="/payments"
+>Clear</a>{{/if}}
+    <div
+      class="chips payment-filter-chips"
+      role="group"
+      aria-label="Filter payments"
+    >
       {{#each filterOptions}}
-        <button type="submit" name="filter" value="{{value}}" class="chip{{#if active}} is-active{{/if}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}} <span class="count">{{count}}</span></button>
+        <button
+          type="submit"
+          name="filter"
+          value="{{value}}"
+          class="chip{{#if active}} is-active{{/if}}"
+          aria-pressed="{{#if active}}true{{else}}false{{/if}}"
+        >{{label}} <span class="count">{{count}}</span></button>
       {{/each}}
     </div>
   </form>
 
-  {{#if items}}
-    <p class="payment-result-count">{{resultCount}} {{#if (eq resultCount 1)}}booking matches{{else}}bookings match{{/if}}</p>
-    <div class="payment-table-wrap">
-      <table class="payment-table">
-        <caption class="visually-hidden">Booking payment balances</caption>
-        <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-        <tbody>
-          {{#each items}}
-            <tr>
-              <td data-label="Booking"><a class="booking-reference" href="/bookings/{{id}}">{{bookingReference}}</a></td>
-              <td data-label="Guest"><strong>{{guestName}}</strong>{{#if guestPhone}}<small>{{guestPhone}}</small>{{/if}}</td>
-              <td data-label="Room"><strong>{{roomNumber}}</strong></td>
-              <td data-label="Total" class="num">{{formatRupee total}}</td>
-              <td data-label="Paid" class="num">{{formatRupee paid}}</td>
-              <td data-label="Balance" class="num">{{#if hasOverpayment}}<span class="t-amber">Overpaid {{formatRupee overpaid}}</span>{{else}}{{#if hasBalance}}<span class="t-red">{{formatRupee balance}}</span>{{else}}<span class="t-green">{{formatRupee balance}}</span>{{/if}}{{/if}}</td>
-              <td data-label="Status"><span class="payment-status is-{{paymentStatus}}">{{paymentStatusLabel}}</span></td>
-              <td class="payment-actions">
-                <a class="button button-secondary button-small" href="/bookings/{{id}}#booking-payments-title">History</a>
-                {{#if hasBalance}}<a class="button button-primary button-small" href="/bookings/{{id}}/payments/new"><span class="btn-ic ic-rupee" aria-hidden="true"></span>Receive payment</a>{{/if}}
-              </td>
-            </tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-    {{> pagination pagination=balancesPagination}}
-  {{else}}
-    <div class="payment-empty-card"><span class="empty-ic ic-rupee" aria-hidden="true"></span><h2>No bookings match</h2><p>Try a different guest, booking or payment filter.</p>{{#if isFiltered}}<a class="button button-secondary" href="/payments">Clear search and filters</a>{{/if}}</div>
-  {{/if}}
+  {{> payments/balance-table}}
 
-  <section class="payment-day panel" id="payments-day" aria-labelledby="payment-day-title">
-    <header class="payment-day-head">
-      <h2 id="payment-day-title"><span class="panel-ic ic-calendar" aria-hidden="true"></span>Payments on {{#if isToday}}today{{else}}{{formatDate date}}{{/if}}</h2>
-      <form method="get" action="/payments"><input type="hidden" name="filter" value="{{filter}}"><input type="hidden" name="q" value="{{q}}"><label class="visually-hidden" for="payment-day-date">Payment date</label><input id="payment-day-date" name="date" type="date" value="{{date}}" max="{{businessDate}}"><button class="button button-secondary" type="submit">Show</button></form>
-    </header>
-    <ul class="dash-list">
-      {{#each dailyPayments}}
-        <li class="dash-row"><span class="payment-check" aria-hidden="true">✓</span><div class="dash-main"><a href="/bookings/{{bookingId}}">{{guestName}}</a><small>{{bookingReference}} · Room {{roomNumber}} · {{method}}{{#if reference}} · {{reference}}{{/if}}</small></div><strong class="t-green">+{{formatRupee amount}}</strong></li>
-      {{else}}
-        <li class="dash-empty"><span class="empty-ic ic-rupee" aria-hidden="true"></span><strong>No payments on this date</strong>Pick another date to see its payments.</li>
-      {{/each}}
-      {{#if dailyPayments}}<li class="payment-day-total"><span>Collected for the day</span><strong>{{formatRupee dailyTotal}}</strong></li>{{/if}}
-    </ul>
-    {{> pagination pagination=dailyPagination}}
-  </section>
-  <p class="payment-refund-note">Overpaid amounts are settled outside this application. Payment records remain append-only.</p>
+  {{> payments/daily-payments}}
+  <p class="payment-refund-note">Overpaid amounts are settled outside this application. Payment records remain
+  append-only.</p>
 </section>

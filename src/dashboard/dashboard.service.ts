@@ -35,14 +35,10 @@ export class DashboardService {
         take: 6,
       }),
     ]);
-    const balances = await this.paymentService.projectBalances(
-      bookings.map((booking) => booking.id),
-    );
+    const balances = await this.paymentService.projectBalances(bookings.map((booking) => booking.id));
     return buildDashboard({
       businessDate,
-      selectedDate: isCanonicalDate(requestedDate)
-        ? (requestedDate as string)
-        : businessDate,
+      selectedDate: isCanonicalDate(requestedDate) ? (requestedDate as string) : businessDate,
       rooms,
       bookings,
       balances,
@@ -58,11 +54,6 @@ export class DashboardService {
       where: { status: In(["confirmed", "checked_in"]) },
       relations: { guest: true },
     });
-    return new Map(
-      rooms.map((room) => [
-        room.id,
-        roomOccupancy(room, bookings, businessDate),
-      ]),
-    );
+    return new Map(rooms.map((room) => [room.id, roomOccupancy(room, bookings, businessDate)]));
   }
 }

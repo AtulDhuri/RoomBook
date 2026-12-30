@@ -18,11 +18,7 @@ export const BROWSER_SECURITY_HEADERS = Object.freeze({
   "Referrer-Policy": "no-referrer",
 });
 
-export function applyBrowserSecurityHeaders(
-  _request: Request,
-  response: Response,
-  next: NextFunction,
-): void {
+export function applyBrowserSecurityHeaders(_request: Request, response: Response, next: NextFunction): void {
   for (const [name, value] of Object.entries(BROWSER_SECURITY_HEADERS)) {
     response.setHeader(name, value);
   }

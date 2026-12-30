@@ -1,19 +1,11 @@
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-  NestInterceptor,
-} from "@nestjs/common";
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from "@nestjs/common";
 import type { Request } from "express";
 import { from, mergeMap, Observable } from "rxjs";
 import type { EntityManager } from "typeorm";
 import { getRequestSession } from "../auth/session.middleware";
 import { getRequestId } from "../common/http/request-id";
 import type { Guest } from "../guests/guest.entity";
-import {
-  isGuestFullNameValid,
-  isGuestPhoneValid,
-} from "../guests/guest-validation";
+import { isGuestFullNameValid, isGuestPhoneValid } from "../guests/guest-validation";
 import { GuestService } from "../guests/guest.service";
 import {
   BookingRequestValidationError,
@@ -39,8 +31,7 @@ function invalid(field: string, rule: string): BookingRequestValidationError {
 }
 
 function sameName(left: string, right: string): boolean {
-  const normalize = (value: string) =>
-    value.trim().replace(/\s+/g, " ").toLowerCase();
+  const normalize = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
   return normalize(left) === normalize(right);
 }
 
@@ -102,16 +93,9 @@ export class InlineGuestInterceptor implements NestInterceptor {
   }
 
   /** Returns the matching guest, or null when a new one is needed. */
-  private async findExisting(
-    fullName: string,
-    phone: string,
-  ): Promise<string | null> {
-    const named = (await this.queries.getActiveGuests()).filter(
-      (guest: Guest) => sameName(guest.fullName, fullName),
-    );
-    const matches = phone
-      ? named.filter((guest) => phoneKey(guest.phone) === phoneKey(phone))
-      : named;
+  private async findExisting(fullName: string, phone: string): Promise<string | null> {
+    const named = (await this.queries.getActiveGuests()).filter((guest: Guest) => sameName(guest.fullName, fullName));
+    const matches = phone ? named.filter((guest) => phoneKey(guest.phone) === phoneKey(phone)) : named;
 
     if (matches.length === 1 || (phone && matches.length > 1)) {
       return matches[0].id;
@@ -138,8 +122,7 @@ export class InlineGuestInterceptor implements NestInterceptor {
     const created = await this.guests.createGuest(
       { fullName, phone, ...(city ? { address: city } : {}) },
       {
-        actorStaffAccountId:
-          getRequestSession(request)?.staffAccountId ?? null,
+        actorStaffAccountId: getRequestSession(request)?.staffAccountId ?? null,
         actorLoginIdentifier: null,
         sourceIp: request.ip ?? request.socket?.remoteAddress ?? "unknown",
         requestId: getRequestId(request),

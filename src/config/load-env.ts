@@ -15,8 +15,6 @@ import { config } from "dotenv";
  * not mutate the process environment.
  */
 // APP_ENV_FILE keeps the secrets file outside the application directory.
-config(
-  process.env.APP_ENV_FILE ? { path: process.env.APP_ENV_FILE } : undefined,
-);
+config(process.env.APP_ENV_FILE ? { path: process.env.APP_ENV_FILE } : undefined);
 
 export {};

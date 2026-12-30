@@ -1,9 +1,5 @@
 import { DynamicModule, Module } from "@nestjs/common";
-import {
-  TypeOrmModule,
-  TypeOrmModuleAsyncOptions,
-  TypeOrmModuleOptions,
-} from "@nestjs/typeorm";
+import { TypeOrmModule, TypeOrmModuleAsyncOptions, TypeOrmModuleOptions } from "@nestjs/typeorm";
 import { DataSource, DataSourceOptions } from "typeorm";
 
 import { ValidatedEnvironment } from "../config/app-config";
@@ -23,9 +19,7 @@ import {
  * data-source module rather than discovered from runtime metadata. Startup
  * never retries or logs a driver error that could contain connection secrets.
  */
-export function createDatabaseModuleOptions(
-  validated: ValidatedEnvironment,
-): TypeOrmModuleOptions {
+export function createDatabaseModuleOptions(validated: ValidatedEnvironment): TypeOrmModuleOptions {
   return {
     ...createDataSourceOptions(validated.config),
     autoLoadEntities: false,
@@ -42,14 +36,10 @@ export function createDatabaseModuleOptions(
  * the HTTP listener, so MySQL connectivity is verified at startup and any
  * driver failure is reduced to a credential-safe error.
  */
-export function createDatabaseModuleAsyncOptions(
-  validated: ValidatedEnvironment,
-): TypeOrmModuleAsyncOptions {
+export function createDatabaseModuleAsyncOptions(validated: ValidatedEnvironment): TypeOrmModuleAsyncOptions {
   return {
-    useFactory: (): TypeOrmModuleOptions =>
-      createDatabaseModuleOptions(validated),
-    dataSourceFactory: async (): Promise<DataSource> =>
-      createInitializedDataSource(validated.config),
+    useFactory: (): TypeOrmModuleOptions => createDatabaseModuleOptions(validated),
+    dataSourceFactory: async (): Promise<DataSource> => createInitializedDataSource(validated.config),
   };
 }
 
@@ -59,11 +49,8 @@ export function createDatabaseModuleAsyncOptions(
  * source is created; no environment value is read at module import time.
  */
 export const databaseModuleOptions: TypeOrmModuleAsyncOptions = {
-  useFactory: (): TypeOrmModuleOptions =>
-    createDatabaseModuleOptions(loadValidatedEnvironment()),
-  dataSourceFactory: async (
-    options?: DataSourceOptions,
-  ): Promise<DataSource> => {
+  useFactory: (): TypeOrmModuleOptions => createDatabaseModuleOptions(loadValidatedEnvironment()),
+  dataSourceFactory: async (options?: DataSourceOptions): Promise<DataSource> => {
     if (!options) {
       throw new DatabaseConnectionError();
     }
@@ -85,9 +72,7 @@ export class DatabaseModule {
   static register(validated: ValidatedEnvironment): DynamicModule {
     return {
       module: DatabaseModule,
-      imports: [
-        TypeOrmModule.forRootAsync(createDatabaseModuleAsyncOptions(validated)),
-      ],
+      imports: [TypeOrmModule.forRootAsync(createDatabaseModuleAsyncOptions(validated))],
       exports: [TypeOrmModule],
     };
   }

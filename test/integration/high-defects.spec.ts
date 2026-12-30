@@ -1,7 +1,5 @@
 /** Server behaviour behind the high-priority browser QA defects D1, D3 and D4. */
-import {
-  ADMIN, bookingFields, Client, Harness, makeGuest, makeRoom, STAFF, startHarness, suite,
-} from "./harness";
+import { ADMIN, bookingFields, Client, Harness, makeGuest, makeRoom, STAFF, startHarness, suite } from "./harness";
 
 jest.setTimeout(120_000);
 const json = { accept: "application/json" };
@@ -16,7 +14,8 @@ suite("high-priority browser defects", () => {
   afterAll(async () => h?.close());
 
   const expire = (client: Client) =>
-    h.sql("UPDATE session_records SET revoked_at = UTC_TIMESTAMP(3) WHERE revoked_at IS NULL AND mode <> 'anonymous'")
+    h
+      .sql("UPDATE session_records SET revoked_at = UTC_TIMESTAMP(3) WHERE revoked_at IS NULL AND mode <> 'anonymous'")
       .then(() => client);
   const signInAgain = async (client: Client, who = ADMIN, portal: "admin" | "staff" = "admin") => {
     const page = await client.get(`/login/${portal}`);
@@ -25,12 +24,14 @@ suite("high-priority browser defects", () => {
   };
 
   it.each(["/guests", "/bookings/rooms?departureDate=2030-01-01", "/rooms"])(
-    "answers a script request for %s with SESSION_EXPIRED", async (path) => {
+    "answers a script request for %s with SESSION_EXPIRED",
+    async (path) => {
       const client = await expire(await h.admin());
       const response = await client.get(path, json);
       expect([response.status, response.json.code]).toEqual([401, "SESSION_EXPIRED"]);
       expect(response.json.message).toBe("Your session has expired. Please sign in again.");
-    });
+    },
+  );
 
   it("refuses an expired form post without saving, and says why", async () => {
     const client = await h.admin();
@@ -66,7 +67,12 @@ suite("high-priority browser defects", () => {
 
   it("keeps CSRF rejection for a signed-in user with a wrong token", async () => {
     const client = await h.admin();
-    const response = await client.request("POST", "/guests", { _csrf: "x".repeat(43), action: "create", fullName: "N" }, json);
+    const response = await client.request(
+      "POST",
+      "/guests",
+      { _csrf: "x".repeat(43), action: "create", fullName: "N" },
+      json,
+    );
     expect(response.status).toBe(403);
   });
 
@@ -88,7 +94,9 @@ suite("high-priority browser defects", () => {
 
   describe("a repeated booking submission", () => {
     // Earlier cases revoke every session.
-    beforeAll(async () => { admin = await h.admin(); });
+    beforeAll(async () => {
+      admin = await h.admin();
+    });
     const send = (client: Client, fields: Record<string, string | string[]>) => client.post("/bookings", fields, json);
     const typed = (roomId: string | string[], guestName: string, guestPhone: string) => {
       const { guestId: _omit, ...rest } = bookingFields("x", roomId);

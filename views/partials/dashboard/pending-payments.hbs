@@ -1,0 +1,27 @@
+<section
+  class="panel"
+  aria-labelledby="pending-title"
+>
+  <h3 id="pending-title"><span
+  class="panel-ic ic-rupee"
+  aria-hidden="true"
+></span>Pending payments
+    <span class="count">{{stats.pendingCount}}</span></h3>
+  <ul class="dash-list">
+    {{#each pending}}
+      <li class="dash-row">
+        <span class="room-chip">{{roomNumber}}</span>
+        <div class="dash-main"><a href="/bookings/{{id}}">{{guestName}}</a><small class="t-red">{{formatRupee
+              outstanding
+            }}</small></div>
+        <a
+          class="button button-secondary button-small"
+          href="/bookings/{{id}}/payments/new"
+          aria-label="Record payment for {{bookingReference}}"
+        >Record payment</a>
+      </li>
+    {{else}}
+      <li class="dash-empty">Nothing is outstanding.</li>
+    {{/each}}
+  </ul>
+</section>

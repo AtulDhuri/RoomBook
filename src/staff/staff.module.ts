@@ -23,17 +23,9 @@ import { StaffAccountService } from "./staff.service";
  * for focused module tests that override those providers explicitly.
  */
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([StaffAccount, SessionRecord, AuditEvent]),
-  ],
+  imports: [TypeOrmModule.forFeature([StaffAccount, SessionRecord, AuditEvent])],
   controllers: [StaffController],
-  providers: [
-    StaffAccountService,
-    PasswordService,
-    SessionService,
-    AuditService,
-    CsrfService,
-  ],
+  providers: [StaffAccountService, PasswordService, SessionService, AuditService, CsrfService],
   exports: [StaffAccountService],
 })
 export class StaffModule {

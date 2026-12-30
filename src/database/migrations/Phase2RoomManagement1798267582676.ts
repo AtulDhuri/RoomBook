@@ -1,7 +1,6 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-const TABLE_OPTIONS =
-  "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+const TABLE_OPTIONS = "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
 /**
  * Additive Phase 2 Room Management migration.
@@ -13,9 +12,7 @@ const TABLE_OPTIONS =
  *
  * Requirements: 1.3, 1.4, 3.1, 3.2.
  */
-export class Phase2RoomManagement1798267582676
-  implements MigrationInterface
-{
+export class Phase2RoomManagement1798267582676 implements MigrationInterface {
   name = "Phase2RoomManagement1798267582676";
 
   public async up(queryRunner: QueryRunner): Promise<void> {

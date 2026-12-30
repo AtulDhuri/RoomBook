@@ -1,0 +1,39 @@
+<section
+  class="booking-nightly-rates"
+  aria-labelledby="booking-nightly-rates-title"
+>
+  <h2 id="booking-nightly-rates-title">Nightly rate snapshots</h2>
+  {{#if booking.nightlyRates}}
+    <div class="staff-records booking-nightly-rate-records">
+      <table class="staff-table booking-nightly-rate-table">
+        <caption class="visually-hidden">Nightly rate snapshots for booking {{booking.bookingReference}}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Stay date</th>
+            <th scope="col">Nightly rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each booking.nightlyRates}}
+            <tr class="staff-record booking-nightly-rate-record">
+              <td
+                class="staff-record-field"
+                data-label="Stay date"
+              >
+                <span class="staff-record-value">{{formatDate stayDate}}</span>
+              </td>
+              <td
+                class="staff-record-field"
+                data-label="Nightly rate"
+              >
+                <span class="staff-record-value">{{formatInr nightlyRate}}</span>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <p class="staff-empty">No nightly rate snapshots are recorded for this booking.</p>
+  {{/if}}
+</section>

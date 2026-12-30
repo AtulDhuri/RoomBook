@@ -56,7 +56,8 @@ suite("immutable invoices, SAC snapshots, and CA reports", () => {
     expect((await issue(first.id)).status).toBe(303);
 
     const [issued] = await h.sql<any>(
-      "SELECT i.id, i.invoice_number, i.financial_year, i.sequence_number, i.snapshot FROM issued_invoices i JOIN invoice_bookings b ON b.invoice_id = i.id WHERE b.booking_id = ?",
+      "SELECT i.id, i.invoice_number, i.financial_year, i.sequence_number, i.snapshot " +
+        "FROM issued_invoices i JOIN invoice_bookings b ON b.invoice_id = i.id WHERE b.booking_id = ?",
       [first.id],
     );
     const snapshot = typeof issued.snapshot === "string" ? JSON.parse(issued.snapshot) : issued.snapshot;
@@ -79,11 +80,21 @@ suite("immutable invoices, SAC snapshots, and CA reports", () => {
     const left = await makeBooking("Concurrent Invoice Left", 42);
     const right = await makeBooking("Concurrent Invoice Right", 44);
     await Promise.all([
-      (async () => { const client = await h.admin(); await client.get(`/bookings/${left.id}/bill?rooms=one`); return client.post(`/bookings/${left.id}/invoice`, { rooms: "one" }); })(),
-      (async () => { const client = await h.admin(); await client.get(`/bookings/${right.id}/bill?rooms=one`); return client.post(`/bookings/${right.id}/invoice`, { rooms: "one" }); })(),
+      (async () => {
+        const client = await h.admin();
+        await client.get(`/bookings/${left.id}/bill?rooms=one`);
+        return client.post(`/bookings/${left.id}/invoice`, { rooms: "one" });
+      })(),
+      (async () => {
+        const client = await h.admin();
+        await client.get(`/bookings/${right.id}/bill?rooms=one`);
+        return client.post(`/bookings/${right.id}/invoice`, { rooms: "one" });
+      })(),
     ]).then((responses) => responses.forEach((response) => expect(response.status).toBe(303)));
 
-    const rows = await h.sql<any>("SELECT invoice_number, sequence_number, snapshot FROM issued_invoices ORDER BY sequence_number");
+    const rows = await h.sql<any>(
+      "SELECT invoice_number, sequence_number, snapshot FROM issued_invoices ORDER BY sequence_number",
+    );
     expect(rows.map((row) => row.sequence_number)).toEqual([1, 2, 3]);
     expect(new Set(rows.map((row) => row.invoice_number)).size).toBe(3);
     for (const row of rows.slice(1)) {
@@ -96,15 +107,23 @@ suite("immutable invoices, SAC snapshots, and CA reports", () => {
       headers: { cookie: [...admin.cookies].map(([key, value]) => `${key}=${value}`).join("; ") },
     });
     expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(response.headers.get("content-type")).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(await response.arrayBuffer()) as never);
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
-      "Sales Register", "Payment Collections", "Advance Payments",
-      "Credit Notes & Refunds", "GST Summary", "Monthly Reconciliation",
+      "Sales Register",
+      "Payment Collections",
+      "Advance Payments",
+      "Credit Notes & Refunds",
+      "GST Summary",
+      "Monthly Reconciliation",
     ]);
     const sales = workbook.getWorksheet("Sales Register")!;
     expect(sales.getColumn(9).values).toEqual(expect.arrayContaining(["996312", "996313"]));
-    expect(workbook.getWorksheet("GST Summary")!.getColumn(2).values).toEqual(expect.arrayContaining(["996312", "996313"]));
+    expect(workbook.getWorksheet("GST Summary")!.getColumn(2).values).toEqual(
+      expect.arrayContaining(["996312", "996313"]),
+    );
   });
 });

@@ -1,12 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 
@@ -17,12 +11,7 @@ import { SERVER_CLOCK, ServerClock } from "../property/server-clock";
 import { isCanonicalDate, isRoomUuid } from "../rooms/room-validation";
 import { BookingFoodNote } from "./booking-food-note.entity";
 import { Booking, BookingStatus } from "./booking.entity";
-import {
-  isFoodNoteTextValid,
-  normalizeFoodNoteText,
-  NOTE_TEXT_RULE,
-  SERVICE_DATE_RULE,
-} from "./food-note.dto";
+import { isFoodNoteTextValid, normalizeFoodNoteText, NOTE_TEXT_RULE, SERVICE_DATE_RULE } from "./food-note.dto";
 
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
@@ -36,12 +25,7 @@ export const FOOD_NOTE_WRITABLE_BOOKING_STATUSES = [
 ] as const satisfies readonly BookingStatus[];
 
 export function isFoodNoteWritableStatus(status: unknown): boolean {
-  return (
-    typeof status === "string" &&
-    (FOOD_NOTE_WRITABLE_BOOKING_STATUSES as readonly string[]).includes(
-      status,
-    )
-  );
+  return typeof status === "string" && (FOOD_NOTE_WRITABLE_BOOKING_STATUSES as readonly string[]).includes(status);
 }
 
 /** Actor data resolved from the existing authenticated session. */
@@ -134,8 +118,7 @@ export class FoodNoteBookingStateError extends ConflictException {
     super({
       statusCode: 409,
       code: "FOOD_NOTE_BOOKING_STATE",
-      message:
-        "Food notes can only be changed while the booking is confirmed or checked in. Existing notes are kept.",
+      message: "Food notes can only be changed while the booking is confirmed or checked in. Existing notes are kept.",
     });
     this.name = "FoodNoteBookingStateError";
   }
@@ -170,9 +153,7 @@ function isNonEmptyString(value: unknown): value is string {
 
 function requireBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new FoodNoteValidationError([
-      { field: "bookingId", rule: "Choose a valid booking." },
-    ]);
+    throw new FoodNoteValidationError([{ field: "bookingId", rule: "Choose a valid booking." }]);
   }
 
   return value.toLowerCase();
@@ -180,9 +161,7 @@ function requireBookingId(value: unknown): string {
 
 function requireNoteId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new FoodNoteValidationError([
-      { field: "noteId", rule: "Choose a valid food note." },
-    ]);
+    throw new FoodNoteValidationError([{ field: "noteId", rule: "Choose a valid food note." }]);
   }
 
   return value.toLowerCase();
@@ -190,9 +169,7 @@ function requireNoteId(value: unknown): string {
 
 function resolveActor(context: FoodNoteActorContext): ResolvedActor {
   const staffAccountId =
-    typeof context?.actorStaffAccountId === "string"
-      ? context.actorStaffAccountId.trim().toLowerCase()
-      : "";
+    typeof context?.actorStaffAccountId === "string" ? context.actorStaffAccountId.trim().toLowerCase() : "";
   const loginIdentifier = isNonEmptyString(context?.actorLoginIdentifier)
     ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
     : null;
@@ -210,13 +187,10 @@ function resolveActor(context: FoodNoteActorContext): ResolvedActor {
 }
 
 function resolveSourceIp(context: FoodNoteActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
 /** Returns a canonical date, null for empty/null, or throws a 400. */
@@ -226,9 +200,7 @@ function parseServiceDate(value: unknown): string | null {
   }
 
   if (typeof value !== "string") {
-    throw new FoodNoteValidationError([
-      { field: "serviceDate", rule: SERVICE_DATE_RULE },
-    ]);
+    throw new FoodNoteValidationError([{ field: "serviceDate", rule: SERVICE_DATE_RULE }]);
   }
 
   const trimmed = value.trim();
@@ -237,9 +209,7 @@ function parseServiceDate(value: unknown): string | null {
   }
 
   if (!isCanonicalDate(trimmed)) {
-    throw new FoodNoteValidationError([
-      { field: "serviceDate", rule: SERVICE_DATE_RULE },
-    ]);
+    throw new FoodNoteValidationError([{ field: "serviceDate", rule: SERVICE_DATE_RULE }]);
   }
 
   return trimmed;
@@ -247,20 +217,14 @@ function parseServiceDate(value: unknown): string | null {
 
 function validatedText(value: unknown): string {
   if (!isFoodNoteTextValid(value)) {
-    throw new FoodNoteValidationError([
-      { field: "noteText", rule: NOTE_TEXT_RULE },
-    ]);
+    throw new FoodNoteValidationError([{ field: "noteText", rule: NOTE_TEXT_RULE }]);
   }
 
   return normalizeFoodNoteText(value);
 }
 
 /** True when `arrival <= date < departure` (the half-open Stay_Interval). */
-export function isDateInsideStay(
-  date: string,
-  arrivalDate: string,
-  departureDate: string,
-): boolean {
+export function isDateInsideStay(date: string, arrivalDate: string, departureDate: string): boolean {
   return date >= arrivalDate && date < departureDate;
 }
 
@@ -301,11 +265,7 @@ function isRetryableLockError(error: unknown): boolean {
     return true;
   }
 
-  return (
-    error.driverError !== undefined &&
-    error.driverError !== error &&
-    isRetryableLockError(error.driverError)
-  );
+  return error.driverError !== undefined && error.driverError !== error && isRetryableLockError(error.driverError);
 }
 
 /**
@@ -393,10 +353,7 @@ export class FoodNoteService {
             guestId: booking.guestId,
             bookingId: booking.id,
             foodNoteId: note.id,
-            changedFields:
-              serviceDate === null
-                ? ["noteText"]
-                : ["noteText", "serviceDate"],
+            changedFields: serviceDate === null ? ["noteText"] : ["noteText", "serviceDate"],
           },
         },
         manager,
@@ -428,9 +385,7 @@ export class FoodNoteService {
     }
 
     const noteText = hasText ? validatedText(source.noteText) : undefined;
-    const serviceDate = hasDate
-      ? parseServiceDate(source.serviceDate)
-      : undefined;
+    const serviceDate = hasDate ? parseServiceDate(source.serviceDate) : undefined;
     const actor = resolveActor(context);
     const sourceIp = resolveSourceIp(context);
     const now = this.serverClock.now();
@@ -497,11 +452,7 @@ export class FoodNoteService {
     });
   }
 
-  async remove(
-    bookingId: string,
-    noteId: string,
-    context: FoodNoteActorContext,
-  ): Promise<FoodNoteView> {
+  async remove(bookingId: string, noteId: string, context: FoodNoteActorContext): Promise<FoodNoteView> {
     const id = requireBookingId(bookingId);
     const targetId = requireNoteId(noteId);
     const actor = resolveActor(context);

@@ -5,26 +5,14 @@ import { getRequestId } from "./request-id";
 
 const requestLogger = new Logger("HttpRequest");
 
-const SAFE_HTTP_METHODS = new Set([
-  "GET",
-  "HEAD",
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-  "OPTIONS",
-]);
+const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 
 /**
  * Logs only fixed operational fields. Request bodies, query strings, cookies,
  * authorization headers, user agents, and arbitrary error values are never
  * passed to the logger.
  */
-export function logRedactedRequest(
-  request: Request,
-  response: Response,
-  next: NextFunction,
-): void {
+export function logRedactedRequest(request: Request, response: Response, next: NextFunction): void {
   const startedAt = process.hrtime.bigint();
 
   response.on("finish", () => {
@@ -34,9 +22,7 @@ export function logRedactedRequest(
       JSON.stringify({
         event: "request_completed",
         requestId: getRequestId(request) ?? "unavailable",
-        method: SAFE_HTTP_METHODS.has(request.method)
-          ? request.method
-          : "OTHER",
+        method: SAFE_HTTP_METHODS.has(request.method) ? request.method : "OTHER",
         route: safeRoutePattern(request),
         statusCode: response.statusCode,
         durationMs,
@@ -48,9 +34,7 @@ export function logRedactedRequest(
 }
 
 function safeRoutePattern(request: Request): string {
-  const routePath = (
-    request as Request & { route?: { path?: unknown } }
-  ).route?.path;
+  const routePath = (request as Request & { route?: { path?: unknown } }).route?.path;
 
   if (typeof routePath !== "string") {
     return "unmatched";

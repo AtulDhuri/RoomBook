@@ -1,33 +1,97 @@
-<section class="bookings-page" aria-labelledby="bookings-list-title">
+<section
+  class="bookings-page"
+  aria-labelledby="bookings-list-title"
+>
   <header class="bookings-page-head">
     <div>
       <h1 id="bookings-list-title">{{pageTitle}}</h1>
       <p class="page-intro">Find a booking by guest name, mobile number, room or booking ID.</p>
     </div>
     <div class="page-actions">
-      <a class="button button-secondary" href="/bookings/walk-in"><span class="btn-ic ic-walk" aria-hidden="true"></span>Walk-in guest</a>
-      <a class="button button-primary" href="/bookings/new"><span class="btn-ic ic-plus" aria-hidden="true"></span>New booking</a>
+      <a
+        class="button button-secondary"
+        href="/bookings/walk-in"
+      ><span
+  class="btn-ic ic-walk"
+  aria-hidden="true"
+></span>Walk-in guest</a>
+      <a
+        class="button button-primary"
+        href="/bookings/new"
+      ><span
+  class="btn-ic ic-plus"
+  aria-hidden="true"
+></span>New
+      booking</a>
     </div>
   </header>
 
   {{> field-error-summary}}
 
-  <form class="booking-toolbar" method="get" action="/bookings" role="search" aria-label="Search and filter bookings">
+  <form
+    class="booking-toolbar"
+    method="get"
+    action="/bookings"
+    role="search"
+    aria-label="Search and filter bookings"
+  >
     <div class="search-control booking-search">
-      <label class="visually-hidden" for="booking-search-q">Search guest, mobile, room or booking ID</label>
-      <span class="search-control__icon" aria-hidden="true"></span>
-      <input id="booking-search-q" name="q" type="search" value="{{filters.q}}" maxlength="120" autocomplete="off" placeholder="Search guest, mobile, room or booking ID">
+      <label
+        class="visually-hidden"
+        for="booking-search-q"
+      >Search guest, mobile, room or booking ID</label>
+      <span
+        class="search-control__icon"
+        aria-hidden="true"
+      ></span>
+      <input
+        id="booking-search-q"
+        name="q"
+        type="search"
+        value="{{filters.q}}"
+        maxlength="120"
+        autocomplete="off"
+        placeholder="Search guest, mobile, room or booking ID"
+      >
     </div>
     <div class="booking-date-filter">
-      <label><span>Staying from</span><input name="from" type="date" value="{{filters.from}}"></label>
-      <label><span>to</span><input name="to" type="date" value="{{filters.to}}"></label>
+      <label><span>Staying from</span><input
+  name="from"
+  type="date"
+  value="{{filters.from}}"
+></label>
+      <label><span>to</span><input
+  name="to"
+  type="date"
+  value="{{filters.to}}"
+></label>
     </div>
-    <button type="submit" name="filter" value="{{#if filters.filter}}{{filters.filter}}{{else}}all{{/if}}" class="button button-secondary">Search</button>
-    {{#if isFiltered}}<a class="button button-secondary" href="/bookings">Clear</a>{{/if}}
+    <button
+      type="submit"
+      name="filter"
+      value="{{#if filters.filter}}{{filters.filter}}{{else}}all{{/if}}"
+      class="button button-secondary"
+    >Search</button>
+    {{#if isFiltered}}<a
+  class="button button-secondary"
+  href="/bookings"
+>Clear</a>{{/if}}
 
-    <div class="chips booking-filter-chips" role="group" aria-label="Filter bookings">
+    <div
+      class="chips booking-filter-chips"
+      role="group"
+      aria-label="Filter bookings"
+    >
       {{#each filterOptions}}
-        <button type="submit" name="filter" value="{{value}}" class="chip{{#if active}} is-active{{/if}}"{{#if active}} aria-pressed="true"{{else}} aria-pressed="false"{{/if}}>{{label}} <span class="count">{{count}}</span></button>
+        <button
+          type="submit"
+          name="filter"
+          value="{{value}}"
+          class="chip{{#if active}} is-active{{/if}}"{{#if active}}
+          aria-pressed="true"{{else}}
+          aria-pressed="false"{{/if}}
+        >{{label}} <span
+          class="count">{{count}}</span></button>
       {{/each}}
     </div>
   </form>
@@ -42,39 +106,104 @@
           <tr>
             <th scope="col">Booking</th><th scope="col">Guest</th><th scope="col">Room</th>
             <th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Status</th>
-            <th scope="col" class="num booking-money-secondary">Total</th>
-            <th scope="col" class="num booking-money-secondary">Paid</th>
-            <th scope="col" class="num">Balance</th><th scope="col"><span class="visually-hidden">Action</span></th>
+            <th
+              scope="col"
+              class="num booking-money-secondary"
+            >Total</th>
+            <th
+              scope="col"
+              class="num booking-money-secondary"
+            >Paid</th>
+            <th
+              scope="col"
+              class="num"
+            >Balance</th><th scope="col"><span class="visually-hidden">Action</span></th>
           </tr>
         </thead>
         <tbody>
           {{#each bookings}}
             <tr class="booking-row">
-              <td data-label="Booking"><a class="booking-reference" href="/bookings/{{id}}">{{bookingReference}}</a></td>
-              <td data-label="Guest"><strong>{{guestName}}</strong>{{#if guestPhone}}<small>{{guestPhone}}</small>{{/if}}</td>
+              <td data-label="Booking"><a
+  class="booking-reference"
+  href="/bookings/{{id}}"
+>{{bookingReference}}</a></td>
+              <td
+                data-label="Guest"
+              ><strong>{{guestName}}</strong>{{#if guestPhone}}
+                <small>{{guestPhone}}</small>{{/if}}</td>
               <td data-label="Room"><strong>{{roomNumber}}</strong></td>
-              <td data-label="Check-in" class="nowrap">{{formatDate arrivalDate}}</td>
-              <td data-label="Check-out" class="nowrap">{{formatDate departureDate}}</td>
+              <td
+                data-label="Check-in"
+                class="nowrap"
+              >{{formatDate arrivalDate}}</td>
+              <td
+                data-label="Check-out"
+                class="nowrap"
+              >{{formatDate departureDate}}</td>
               <td data-label="Status"><span class="status-badge status-{{status}}">{{statusLabel}}</span></td>
-              <td data-label="Total" class="num booking-money-secondary">{{formatRupee total}}</td>
-              <td data-label="Paid" class="num booking-money-secondary">{{formatRupee paid}}</td>
-              <td data-label="Balance" class="num">
-                {{#if hasOverpayment}}<span class="t-amber">Overpaid {{formatRupee overpayment}}</span>{{else}}{{#if hasBalance}}<span class="t-red">{{formatRupee balance}}</span>{{else}}<span class="t-green">{{formatRupee balance}}</span>{{/if}}{{/if}}
+              <td
+                data-label="Total"
+                class="num booking-money-secondary"
+              >{{formatRupee total}}</td>
+              <td
+                data-label="Paid"
+                class="num booking-money-secondary"
+              >{{formatRupee paid}}</td>
+              <td
+                data-label="Balance"
+                class="num"
+              >
+                {{#if hasOverpayment}}<span class="t-amber">Overpaid
+                {{formatRupee overpayment}}</span>{{else}}{{#if hasBalance}}<span
+                  class="t-red">{{formatRupee balance}}</span>{{else}}<span
+                  class="t-green">{{formatRupee balance}}</span>{{/if}}{{/if}}
               </td>
               <td class="booking-action">
                 {{#if canCheckIn}}
-                  <form class="inline-form" method="post" action="/bookings/{{id}}/check-in" aria-label="Check in {{guestName}}">
-                    {{> csrf-field token=@root.csrfToken}}<input type="hidden" name="action" value="confirm">
-                    <button type="submit" name="intent" value="confirm" class="button button-primary button-small"><span class="btn-ic ic-login" aria-hidden="true"></span>Check in</button>
+                  <form
+                    class="inline-form"
+                    method="post"
+                    action="/bookings/{{id}}/check-in"
+                    aria-label="Check in {{guestName}}"
+                  >
+                    {{> csrf-field token=@root.csrfToken}}<input
+  type="hidden"
+  name="action"
+  value="confirm"
+>
+                    <button
+                      type="submit"
+                      name="intent"
+                      value="confirm"
+                      class="button button-primary button-small"
+                    ><span
+  class="btn-ic ic-login"
+  aria-hidden="true"
+></span>Check in</button>
                   </form>
                 {{else}}
                   {{#if canCheckOut}}
-                    <a class="button button-blue button-small" href="/bookings/{{id}}/check-out"><span class="btn-ic ic-logout" aria-hidden="true"></span>Check out</a>
+                    <a
+                      class="button button-blue button-small"
+                      href="/bookings/{{id}}/check-out"
+                    ><span
+  class="btn-ic ic-logout"
+  aria-hidden="true"
+></span>Check out</a>
                   {{else}}
                     {{#if hasBalance}}
-                      <a class="button button-secondary button-small" href="/bookings/{{id}}/payments/new"><span class="btn-ic ic-rupee" aria-hidden="true"></span>Receive payment</a>
+                      <a
+                        class="button button-secondary button-small"
+                        href="/bookings/{{id}}/payments/new"
+                      ><span
+  class="btn-ic ic-rupee"
+  aria-hidden="true"
+></span>Receive payment</a>
                     {{else}}
-                      <a class="button button-secondary button-small" href="/bookings/{{id}}">View booking</a>
+                      <a
+                        class="button button-secondary button-small"
+                        href="/bookings/{{id}}"
+                      >View booking</a>
                     {{/if}}
                   {{/if}}
                 {{/if}}
@@ -87,13 +216,22 @@
     {{> pagination}}
   {{else}}
     <div class="booking-empty-card">
-      <span class="empty-ic ic-calendar" aria-hidden="true"></span>
+      <span
+        class="empty-ic ic-calendar"
+        aria-hidden="true"
+      ></span>
       {{#if isFiltered}}
         <h2>No bookings match</h2><p>Try a different name, date or filter.</p>
-        <a class="button button-secondary" href="/bookings">Clear search and filters</a>
+        <a
+          class="button button-secondary"
+          href="/bookings"
+        >Clear search and filters</a>
       {{else}}
         <h2>No bookings yet</h2><p>Create the first booking to get started.</p>
-        <a class="button button-primary" href="/bookings/new">New booking</a>
+        <a
+          class="button button-primary"
+          href="/bookings/new"
+        >New booking</a>
       {{/if}}
     </div>
   {{/if}}

@@ -27,23 +27,10 @@ import { SessionService } from "./session.service";
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      StaffAccount,
-      SessionRecord,
-      LoginAttemptRecord,
-      LoginRateLimitBucket,
-      AuditEvent,
-    ]),
+    TypeOrmModule.forFeature([StaffAccount, SessionRecord, LoginAttemptRecord, LoginRateLimitBucket, AuditEvent]),
   ],
   controllers: [AuthController],
-  providers: [
-    AuthService,
-    PasswordService,
-    SessionService,
-    LoginRateLimitService,
-    CsrfService,
-    AuditService,
-  ],
+  providers: [AuthService, PasswordService, SessionService, LoginRateLimitService, CsrfService, AuditService],
   exports: [AuthService],
 })
 export class AuthModule {

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+backups/
+public/vendor/
+.kiro/
+.tmp-*
+package-lock.json
+views/
+ui-prototype/

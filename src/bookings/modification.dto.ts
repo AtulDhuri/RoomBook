@@ -55,16 +55,9 @@ const BOOKING_ID_RULE = "Choose a valid booking.";
 const DATE_RULE = "Enter a real calendar date in YYYY-MM-DD form.";
 const ROOM_RULE = "Choose a valid room.";
 const INTENT_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 
-const EDIT_FIELDS = new Set([
-  "_csrf",
-  "arrivalDate",
-  "departureDate",
-  "roomId",
-  "intent",
-]);
+const EDIT_FIELDS = new Set(["_csrf", "arrivalDate", "departureDate", "roomId", "intent"]);
 const EXTEND_FIELDS = new Set(["_csrf", "departureDate", "intent"]);
 const EARLY_CHECK_OUT_FIELDS = new Set(["_csrf", "intent"]);
 
@@ -73,16 +66,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function readOwn(source: Record<string, unknown>, key: string): unknown {
-  return Object.prototype.hasOwnProperty.call(source, key)
-    ? source[key]
-    : undefined;
+  return Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
 }
 
 function requireRecord(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new ModificationRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new ModificationRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -102,11 +91,7 @@ function rejectUnknownFields(
   }
 }
 
-function readDate(
-  source: Record<string, unknown>,
-  field: string,
-  issues: ModificationRequestIssue[],
-): string {
+function readDate(source: Record<string, unknown>, field: string, issues: ModificationRequestIssue[]): string {
   const value = readOwn(source, field);
 
   if (!isCanonicalDate(value)) {
@@ -141,9 +126,7 @@ function throwIfInvalid(issues: readonly ModificationRequestIssue[]): void {
 /** Rejects a malformed Booking route identifier before any lookup. */
 export function parseModificationBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new ModificationRequestValidationError([
-      { field: "id", rule: BOOKING_ID_RULE },
-    ]);
+    throw new ModificationRequestValidationError([{ field: "id", rule: BOOKING_ID_RULE }]);
   }
 
   return value.toLowerCase();

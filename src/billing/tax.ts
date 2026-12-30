@@ -51,10 +51,7 @@ export function nightTax(minorUnits: number, rule: TaxRule | null) {
   if (rule.freeUpTo > 0 && minorUnits <= rule.freeUpTo * 100) {
     return none;
   }
-  const rate =
-    rule.highAbove > 0 && minorUnits > rule.highAbove * 100
-      ? rule.highRate
-      : rule.rate;
+  const rate = rule.highAbove > 0 && minorUnits > rule.highAbove * 100 ? rule.highRate : rule.rate;
   const base = rule.mode === "included" ? 10_000 + rate : 10_000;
   const tax = Math.floor((minorUnits * rate + base / 2) / base);
   return rule.mode === "included"
@@ -62,10 +59,7 @@ export function nightTax(minorUnits: number, rule: TaxRule | null) {
     : { net: minorUnits, tax, total: minorUnits + tax, rate };
 }
 
-export function stayTax(
-  nightlyMinorUnits: readonly number[],
-  rule: TaxRule | null,
-) {
+export function stayTax(nightlyMinorUnits: readonly number[], rule: TaxRule | null) {
   return nightlyMinorUnits.reduce(
     (sum, value) => {
       const night = nightTax(value, rule);

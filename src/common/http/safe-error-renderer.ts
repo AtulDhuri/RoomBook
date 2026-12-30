@@ -56,11 +56,7 @@ export function renderSafeErrorPage(
   }
 }
 
-export function sendSafeErrorJson(
-  response: Response,
-  statusCode: number,
-  payload: Record<string, unknown>,
-): void {
+export function sendSafeErrorJson(response: Response, statusCode: number, payload: Record<string, unknown>): void {
   if (response.headersSent) {
     response.end();
     return;
@@ -74,10 +70,7 @@ export function sendSafeErrorJson(
  * Last-resort response when the view engine itself is unavailable. It uses
  * only the fixed status copy, so it cannot disclose request data or internals.
  */
-export function sendSafeErrorFallback(
-  response: Response,
-  statusCode: number,
-): void {
+export function sendSafeErrorFallback(response: Response, statusCode: number): void {
   if (response.headersSent) {
     response.end();
     return;

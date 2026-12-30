@@ -105,15 +105,11 @@ function guestName(booking: Booking | undefined): string {
 
 function byArrival(left: Booking, right: Booking): number {
   return (
-    left.arrivalDate.localeCompare(right.arrivalDate) ||
-    left.bookingReference.localeCompare(right.bookingReference)
+    left.arrivalDate.localeCompare(right.arrivalDate) || left.bookingReference.localeCompare(right.bookingReference)
   );
 }
 
-function byRoomNumber(
-  left: { readonly roomNumber: string },
-  right: { readonly roomNumber: string },
-): number {
+function byRoomNumber(left: { readonly roomNumber: string }, right: { readonly roomNumber: string }): number {
   return left.roomNumber.localeCompare(right.roomNumber, "en", {
     numeric: true,
   });
@@ -131,29 +127,15 @@ export function roomOccupancy(
   bookings: readonly Booking[],
   businessDate: string,
 ): RoomOccupancy {
-  const mine = bookings
-    .filter((booking) => booking.roomId === room.id)
-    .sort(byArrival);
+  const mine = bookings.filter((booking) => booking.roomId === room.id).sort(byArrival);
   const staying = mine.find((booking) => booking.status === "checked_in");
   const reserved = mine.find(
     (booking) =>
-      booking.status === "confirmed" &&
-      booking.arrivalDate <= businessDate &&
-      booking.departureDate > businessDate,
+      booking.status === "confirmed" && booking.arrivalDate <= businessDate && booking.departureDate > businessDate,
   );
-  const next = mine.find(
-    (booking) =>
-      booking.status === "confirmed" && booking.arrivalDate > businessDate,
-  );
-  const state: RoomState = staying
-    ? "occupied"
-    : !room.isActive
-      ? "deactivated"
-      : reserved
-        ? "reserved"
-        : "available";
-  const current =
-    state === "occupied" ? staying : state === "reserved" ? reserved : undefined;
+  const next = mine.find((booking) => booking.status === "confirmed" && booking.arrivalDate > businessDate);
+  const state: RoomState = staying ? "occupied" : !room.isActive ? "deactivated" : reserved ? "reserved" : "available";
+  const current = state === "occupied" ? staying : state === "reserved" ? reserved : undefined;
 
   return {
     state,
@@ -170,13 +152,9 @@ export function roomOccupancy(
 
 export function buildDashboard(data: DashboardData) {
   const { businessDate: today, selectedDate: day, bookings } = data;
-  const balances = new Map(
-    data.balances.map((balance) => [balance.bookingId, balance]),
-  );
-  const minor = (value: string | undefined): number =>
-    parseExactMoney(value ?? "0.00")?.minorUnits ?? 0;
-  const owed = (booking: Booking): number =>
-    minor(balances.get(booking.id)?.outstandingBalance);
+  const balances = new Map(data.balances.map((balance) => [balance.bookingId, balance]));
+  const minor = (value: string | undefined): number => parseExactMoney(value ?? "0.00")?.minorUnits ?? 0;
+  const owed = (booking: Booking): number => minor(balances.get(booking.id)?.outstandingBalance);
 
   const row = (booking: Booking) => ({
     id: booking.id,
@@ -188,13 +166,9 @@ export function buildDashboard(data: DashboardData) {
     status: booking.status,
     statusLabel: STATUS_LABELS[booking.status],
     outstanding: owed(booking) > 0 ? formatMinorUnits(owed(booking)) : "",
-    nightsText: count(
-      (Date.parse(booking.departureDate) - Date.parse(booking.arrivalDate)) / 86_400_000,
-      "night",
-    ),
+    nightsText: count((Date.parse(booking.departureDate) - Date.parse(booking.arrivalDate)) / 86_400_000, "night"),
     partyText:
-      count(booking.adultCount, "adult") +
-      (booking.childCount ? ` · ${count(booking.childCount, "kid")}` : ""),
+      count(booking.adultCount, "adult") + (booking.childCount ? ` · ${count(booking.childCount, "kid")}` : ""),
     arrivesText: relativeDay(booking.arrivalDate, today),
   });
 
@@ -207,22 +181,16 @@ export function buildDashboard(data: DashboardData) {
       tileNote: tileNote(occupancy),
     };
   });
-  const inState = (state: RoomState): number =>
-    rooms.filter((room) => room.occupancy.state === state).length;
+  const inState = (state: RoomState): number => rooms.filter((room) => room.occupancy.state === state).length;
 
-  const expected = bookings.filter(
-    (booking) => booking.status !== "cancelled" && booking.status !== "no_show",
-  );
+  const expected = bookings.filter((booking) => booking.status !== "cancelled" && booking.status !== "no_show");
   const inHouseOrLeft = (booking: Booking): boolean =>
     booking.status === "checked_in" || booking.status === "checked_out";
-  const overdue = (booking: Booking): boolean =>
-    booking.status === "checked_in" && booking.departureDate < today;
+  const overdue = (booking: Booking): boolean => booking.status === "checked_in" && booking.departureDate < today;
 
   const checkIns = expected.filter((booking) => booking.arrivalDate === today);
   const checkOuts = expected.filter(
-    (booking) =>
-      (booking.departureDate === today && inHouseOrLeft(booking)) ||
-      overdue(booking),
+    (booking) => (booking.departureDate === today && inHouseOrLeft(booking)) || overdue(booking),
   );
   const arrivals = expected
     .filter((booking) => booking.arrivalDate === day)
@@ -234,8 +202,7 @@ export function buildDashboard(data: DashboardData) {
   const departures = expected
     .filter(
       (booking) =>
-        (booking.departureDate === day &&
-          (inHouseOrLeft(booking) || day > today)) ||
+        (booking.departureDate === day && (inHouseOrLeft(booking) || day > today)) ||
         (day === today && overdue(booking)),
     )
     .sort(byArrival)
@@ -248,10 +215,7 @@ export function buildDashboard(data: DashboardData) {
   const lastUpcoming = addDays(today, UPCOMING_DAYS);
   const upcoming = expected
     .filter(
-      (booking) =>
-        booking.status === "confirmed" &&
-        booking.arrivalDate > today &&
-        booking.arrivalDate <= lastUpcoming,
+      (booking) => booking.status === "confirmed" && booking.arrivalDate > today && booking.arrivalDate <= lastUpcoming,
     )
     .sort(byArrival);
 
@@ -276,8 +240,7 @@ export function buildDashboard(data: DashboardData) {
       checkIns: checkIns.length,
       arrived: checkIns.filter(inHouseOrLeft).length,
       checkOuts: checkOuts.length,
-      departed: checkOuts.filter((booking) => booking.status === "checked_out")
-        .length,
+      departed: checkOuts.filter((booking) => booking.status === "checked_out").length,
       pendingTotal: formatMinorUnits(dueTotal),
       pendingCount: due.length,
     },
@@ -293,10 +256,7 @@ export function buildDashboard(data: DashboardData) {
       guestName: guestName(payment.booking),
       amount: payment.amount,
       method: METHOD_LABELS[payment.method],
-      paidText: relativeDay(
-        new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(payment.paidAt),
-        today,
-      ),
+      paidText: relativeDay(new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(payment.paidAt), today),
     })),
   };
 }

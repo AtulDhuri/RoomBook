@@ -13,15 +13,7 @@ import { DashboardService } from "./dashboard.service";
 
 /** Read-only dashboard data. It registers no route of its own. */
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([
-      Booking,
-      Room,
-      Payment,
-      PropertySettings,
-      AuditEvent,
-    ]),
-  ],
+  imports: [TypeOrmModule.forFeature([Booking, Room, Payment, PropertySettings, AuditEvent])],
   providers: [
     DashboardService,
     PaymentService,

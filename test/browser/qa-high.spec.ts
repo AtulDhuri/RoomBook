@@ -1,7 +1,20 @@
 /** Regression tests for the high-priority browser defects D1 to D4. */
 import {
-  another, button, chooseRoom, count, createBooking, createRoom, day, expect, info, shot, signIn, sql, test,
-  unique, url,
+  another,
+  button,
+  chooseRoom,
+  count,
+  createBooking,
+  createRoom,
+  day,
+  expect,
+  info,
+  shot,
+  signIn,
+  sql,
+  test,
+  unique,
+  url,
 } from "./qa-helpers";
 
 test.skip(!info, "start test/browser/qa-server.js first");
@@ -67,8 +80,19 @@ test.describe("D1: expired session", () => {
 });
 
 test.describe("D2: navigation on every screen size", () => {
-  const EVERY = ["Dashboard", "Guests", "Bookings", "Payments", "Staff", "Rooms", "Cancellation policies", "Settings",
-    "Activity log", "Change password", "Sign out"];
+  const EVERY = [
+    "Dashboard",
+    "Guests",
+    "Bookings",
+    "Payments",
+    "Staff",
+    "Rooms",
+    "Cancellation policies",
+    "Settings",
+    "Activity log",
+    "Change password",
+    "Sign out",
+  ];
 
   for (const width of [null, 320]) {
     test(`all admin destinations are reachable at ${width ?? "the device"} width`, async ({ page }) => {
@@ -90,12 +114,17 @@ test.describe("D2: navigation on every screen size", () => {
         await link.scrollIntoViewIfNeeded();
         await expect(link).toBeInViewport({ ratio: 0.99 });
         // Nothing covers it: a tap at its centre lands on the link itself.
-        expect(await link.evaluate((a) => {
-          const box = a.getBoundingClientRect();
-          return a.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        }), await link.textContent() ?? "").toBe(true);
+        expect(
+          await link.evaluate((a) => {
+            const box = a.getBoundingClientRect();
+            return a.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          }),
+          (await link.textContent()) ?? "",
+        ).toBe(true);
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      ).toBeLessThanOrEqual(1);
       await shot(page, `d2-menu-${test.info().project.name}-${width ?? "device"}`, false);
       await links.filter({ hasText: "Settings" }).click();
       await page.waitForURL(url("/settings"));
@@ -147,14 +176,18 @@ test.describe("D3: booking saved but the reply lost", () => {
   const submit = (page: any) => page.locator('form button[value="create"]').click();
 
   for (const how of ["drop", "gateway"] as const) {
-    test(`${how === "drop" ? "dropped connection" : "gateway error"}: warned, verifiable, and not booked twice`, async ({ page, context }) => {
+    const failure = how === "drop" ? "dropped connection" : "gateway error";
+    test(`${failure}: warned, verifiable, and not booked twice`, async ({ page, context }) => {
       const name = unique("Lost ");
       const room = await walkIn(page, name);
       await failFirstReply(page, how);
       await submit(page);
       const alert = errors(page).first();
       await expect(alert).toContainText(how === "drop" ? "may already be saved" : "Check if it was saved");
-      const [checking] = await Promise.all([context.waitForEvent("page"), alert.getByRole("link", { name: /Check bookings/ }).click()]);
+      const [checking] = await Promise.all([
+        context.waitForEvent("page"),
+        alert.getByRole("link", { name: /Check bookings/ }).click(),
+      ]);
       await expect(checking.locator("main")).toContainText(name);
       await checking.close();
 
@@ -162,7 +195,10 @@ test.describe("D3: booking saved but the reply lost", () => {
       await expect(errors(page).first()).toContainText(/This booking already exists: BK-/);
       await expect(page.locator("main")).not.toContainText("Nothing was saved");
       await shot(page, `d3-${how}-${test.info().project.name}`, false);
-      const [view] = await Promise.all([context.waitForEvent("page"), errors(page).first().getByRole("link", { name: "View booking" }).click()]);
+      const [view] = await Promise.all([
+        context.waitForEvent("page"),
+        errors(page).first().getByRole("link", { name: "View booking" }).click(),
+      ]);
       await expect(view.locator("main")).toContainText(name);
       expect(await count("bookings", "room_id = ?", [room.id])).toBe(1);
       expect(await count("guests", "full_name = ?", [name])).toBe(1);

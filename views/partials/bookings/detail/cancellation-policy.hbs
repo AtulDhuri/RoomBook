@@ -1,0 +1,36 @@
+<section
+  class="staff-form-section"
+  aria-labelledby="booking-policy-title"
+>
+  <h2 id="booking-policy-title">Cancellation policy</h2>
+  <p>This policy snapshot was copied onto the booking when it was created.</p>
+  <dl class="account-summary">
+    <div class="account-summary-item">
+      <dt>Policy</dt>
+      <dd>{{booking.cancellationPolicyName}}</dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Cancellation cutoff</dt>
+      <dd>
+        {{booking.cancellationCutoffDays}}
+        {{#if (eq booking.cancellationCutoffDays 1)}}
+          day
+        {{else}}
+          days
+        {{/if}}
+        before arrival
+      </dd>
+    </div>
+    <div class="account-summary-item">
+      <dt>Late charge</dt>
+      <dd>
+        {{#if (eq booking.cancellationChargeType "none")}}No late charge{{/if}}
+        {{#if (eq booking.cancellationChargeType "fixed")}}{{formatInr booking.cancellationChargeValue}}{{/if}}
+        {{#if (eq booking.cancellationChargeType "percent")}}
+          {{booking.cancellationChargeValue}}
+          % of the accommodation total
+        {{/if}}
+      </dd>
+    </div>
+  </dl>
+</section>

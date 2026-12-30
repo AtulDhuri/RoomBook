@@ -1,19 +1,11 @@
 import "reflect-metadata";
 
-import {
-  GUARDS_METADATA,
-  METHOD_METADATA,
-  PATH_METADATA,
-  RENDER_METADATA,
-} from "@nestjs/common/constants";
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA, RENDER_METADATA } from "@nestjs/common/constants";
 import { RequestMethod } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 import { CsrfGuard } from "../../../src/auth/csrf.guard";
-import {
-  PERMISSION_MAP,
-  PERMISSION_METADATA_KEY,
-} from "../../../src/auth/permissions";
+import { PERMISSION_MAP, PERMISSION_METADATA_KEY } from "../../../src/auth/permissions";
 import { StaffRole } from "../../../src/staff/staff-account.entity";
 import {
   StaffAccountRequestValidationError,
@@ -76,17 +68,12 @@ function responseDouble() {
   return response;
 }
 
-type ResponseDouble = ReturnType<typeof responseDouble>;
-
 function controllerWith(staff: Record<string, jest.Mock>): StaffController {
   const csrf = {
     createToken: jest.fn().mockReturnValue("csrf-token"),
   };
 
-  return new StaffController(
-    staff as unknown as StaffAccountService,
-    csrf as never,
-  );
+  return new StaffController(staff as unknown as StaffAccountService, csrf as never);
 }
 
 function validCreateBody(): Record<string, string> {
@@ -121,11 +108,7 @@ describe("staff-account DTO allowlists", () => {
       }),
     );
 
-    expect(result.issues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ field: "form" }),
-      ]),
-    );
+    expect(result.issues).toEqual(expect.arrayContaining([expect.objectContaining({ field: "form" })]));
   });
 
   it("rejects invalid identifiers, roles, statuses, and UUIDs", () => {
@@ -186,29 +169,22 @@ describe("staff route metadata", () => {
     ["resetPassword", RequestMethod.POST, "/:id/password"],
   ] as const;
 
-  it.each(routes)(
-    "%s declares its path, HTTP method, and Admin permission",
-    (handler, method, path) => {
-      const target = StaffController.prototype[handler];
-      const permission = Reflect.getMetadata(
-        PERMISSION_METADATA_KEY,
-        target,
-      );
-      const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ??
-        []) as unknown[];
+  it.each(routes)("%s declares its path, HTTP method, and Admin permission", (handler, method, path) => {
+    const target = StaffController.prototype[handler];
+    const permission = Reflect.getMetadata(PERMISSION_METADATA_KEY, target);
+    const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ?? []) as unknown[];
 
-      expect(Reflect.getMetadata(PATH_METADATA, target)).toBe(path);
-      expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(method);
-      expect(permission).toBe(PERMISSION_MAP.admin);
+    expect(Reflect.getMetadata(PATH_METADATA, target)).toBe(path);
+    expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(method);
+    expect(permission).toBe(PERMISSION_MAP.admin);
 
-      if (method === RequestMethod.POST) {
-        expect(guards).toContain(CsrfGuard);
-      } else {
-        expect(guards).not.toContain(CsrfGuard);
-        expect(Reflect.getMetadata(RENDER_METADATA, target)).toBeDefined();
-      }
-    },
-  );
+    if (method === RequestMethod.POST) {
+      expect(guards).toContain(CsrfGuard);
+    } else {
+      expect(guards).not.toContain(CsrfGuard);
+      expect(Reflect.getMetadata(RENDER_METADATA, target)).toBeDefined();
+    }
+  });
 });
 
 describe("staff controller action state machine", () => {
@@ -220,12 +196,7 @@ describe("staff controller action state machine", () => {
     const controller = controllerWith(staff);
     const response = responseDouble();
 
-    await controller.update(
-      ACCOUNT_ID,
-      { intent: "deactivate" },
-      requestDouble(),
-      response as unknown as Response,
-    );
+    await controller.update(ACCOUNT_ID, { intent: "deactivate" }, requestDouble(), response as unknown as Response);
 
     expect(staff.updateAccount).not.toHaveBeenCalled();
     expect(response.status).toHaveBeenCalledWith(200);
@@ -301,9 +272,7 @@ describe("staff controller action state machine", () => {
       }),
     );
     const renderedModel = response.render.mock.calls[0][1];
-    expect(JSON.stringify(renderedModel)).not.toContain(
-      "a-new-secure-password",
-    );
+    expect(JSON.stringify(renderedModel)).not.toContain("a-new-secure-password");
   });
 
   it("makes cancellation a non-mutating redirect", async () => {
@@ -325,10 +294,7 @@ describe("staff controller action state machine", () => {
     expect(staff.getAccount).not.toHaveBeenCalled();
     expect(staff.updateAccount).not.toHaveBeenCalled();
     expect(staff.resetInitialPassword).not.toHaveBeenCalled();
-    expect(response.redirect).toHaveBeenCalledWith(
-      303,
-      "/staff?notice=staff-cancelled",
-    );
+    expect(response.redirect).toHaveBeenCalledWith(303, "/staff?notice=staff-cancelled");
   });
 
   it("passes confirmed intent to the mutation only for confirmed actions", async () => {
@@ -351,10 +317,7 @@ describe("staff controller action state machine", () => {
       expect.any(Object),
       { confirmed: true },
     );
-    expect(response.redirect).toHaveBeenCalledWith(
-      303,
-      "/staff?notice=staff-updated",
-    );
+    expect(response.redirect).toHaveBeenCalledWith(303, "/staff?notice=staff-updated");
   });
 
   it("preserves HTTP 409 service errors", async () => {
@@ -365,11 +328,7 @@ describe("staff controller action state machine", () => {
       createAccount: jest.fn().mockRejectedValue(duplicate),
     });
     await expect(
-      createController.create(
-        validCreateBody(),
-        requestDouble(),
-        responseDouble() as unknown as Response,
-      ),
+      createController.create(validCreateBody(), requestDouble(), responseDouble() as unknown as Response),
     ).rejects.toBe(duplicate);
     expect(duplicate.getStatus()).toBe(409);
 
@@ -396,12 +355,7 @@ describe("staff controller action state machine", () => {
     const controller = controllerWith(staff);
 
     await expect(
-      controller.update(
-        "bad-id",
-        { intent: "deactivate" },
-        requestDouble(),
-        responseDouble() as unknown as Response,
-      ),
+      controller.update("bad-id", { intent: "deactivate" }, requestDouble(), responseDouble() as unknown as Response),
     ).rejects.toBeInstanceOf(StaffAccountRequestValidationError);
 
     await expect(

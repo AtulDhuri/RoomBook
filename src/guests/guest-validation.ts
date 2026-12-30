@@ -14,13 +14,15 @@ export const GUEST_STATUSES = ["active", "deactivated"] as const;
 export type GuestStatus = (typeof GUEST_STATUSES)[number];
 
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
-const CANONICAL_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Single HTML5-style email address. Whitespace, separators, and extra `@`
 // characters are rejected so a supplied value cannot be a list of addresses.
-const EMAIL_PATTERN =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+const EMAIL_PATTERN = new RegExp(
+  String.raw`^[a-zA-Z0-9.!#$%&'*+/=?^_\`{|}~-]+@[a-zA-Z0-9]` +
+    String.raw`(?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?` +
+    String.raw`(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$`,
+);
 
 function codePointLength(value: string): number {
   return [...value].length;
@@ -41,9 +43,7 @@ export function isGuestFullNameValid(value: unknown): value is string {
 
   const length = codePointLength(value);
   return (
-    length >= GUEST_FULL_NAME_MIN_CHARACTERS &&
-    length <= GUEST_FULL_NAME_MAX_CHARACTERS &&
-    !hasControlCharacters(value)
+    length >= GUEST_FULL_NAME_MIN_CHARACTERS && length <= GUEST_FULL_NAME_MAX_CHARACTERS && !hasControlCharacters(value)
   );
 }
 
@@ -51,10 +51,7 @@ export function isGuestFullNameValid(value: unknown): value is string {
  * Optional text is valid when omitted, null, blank, or a trimmed string
  * within the supplied limit that contains no control characters.
  */
-export function isGuestOptionalTextValid(
-  value: unknown,
-  maxCharacters: number,
-): boolean {
+export function isGuestOptionalTextValid(value: unknown, maxCharacters: number): boolean {
   if (value === undefined || value === null) {
     return true;
   }
@@ -68,10 +65,7 @@ export function isGuestOptionalTextValid(
     return true;
   }
 
-  return (
-    codePointLength(trimmed) <= maxCharacters &&
-    !hasControlCharacters(trimmed)
-  );
+  return codePointLength(trimmed) <= maxCharacters && !hasControlCharacters(trimmed);
 }
 
 /** Blank is allowed; anything else must be a 10 to 12 digit number. */
@@ -118,10 +112,7 @@ export function isGuestSearchValid(value: unknown): value is string {
     return false;
   }
 
-  return (
-    codePointLength(value) <= GUEST_SEARCH_MAX_CHARACTERS &&
-    !hasControlCharacters(value)
-  );
+  return codePointLength(value) <= GUEST_SEARCH_MAX_CHARACTERS && !hasControlCharacters(value);
 }
 
 export function isGuestStatus(value: unknown): value is GuestStatus {

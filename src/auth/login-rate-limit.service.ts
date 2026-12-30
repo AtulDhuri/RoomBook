@@ -6,11 +6,7 @@ import { DataSource, EntityManager } from "typeorm";
 
 import { AppConfig } from "../config/app-config";
 import { APP_CONFIG } from "../config/config.tokens";
-import {
-  DEADLOCK_ATTEMPTS,
-  deadlockBackoff,
-  isDeadlockError,
-} from "../database/transaction-retry";
+import { DEADLOCK_ATTEMPTS, deadlockBackoff, isDeadlockError } from "../database/transaction-retry";
 import { LoginRateLimitScope } from "./login-rate-limit-bucket.entity";
 
 /** Default pair failures allowed within the rate-limit window. */
@@ -42,18 +38,12 @@ export interface LoginAttemptCommand extends LoginAttemptKey {}
  * not expose account existence, account status, or throttling internals.
  */
 export type RateLimitDecision =
-  | { readonly allowed: true }
-  | { readonly allowed: false; readonly retryAfterSeconds: number };
+  { readonly allowed: true } | { readonly allowed: false; readonly retryAfterSeconds: number };
 
 /** Public service contract from the Login Rate-Limit Component design. */
 export interface LoginRateLimitServiceContract {
-  checkAndRecordFailure(
-    input: LoginAttemptCommand,
-  ): Promise<RateLimitDecision>;
-  clearAccountIpFailures(
-    normalizedLogin: string,
-    sourceIp: string,
-  ): Promise<void>;
+  checkAndRecordFailure(input: LoginAttemptCommand): Promise<RateLimitDecision>;
+  clearAccountIpFailures(normalizedLogin: string, sourceIp: string): Promise<void>;
   assertRequestAllowed(input: LoginAttemptKey): Promise<RateLimitDecision>;
 }
 
@@ -88,9 +78,7 @@ export function canonicalizeLoginIdentifier(login: string): string {
   return login
     .normalize("NFKC")
     .trim()
-    .replace(/[A-Z]/g, (letter) =>
-      String.fromCharCode(letter.charCodeAt(0) + 0x20),
-    );
+    .replace(/[A-Z]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) + 0x20));
 }
 
 /**
@@ -132,15 +120,8 @@ function hashScopeKey(...parts: readonly string[]): Buffer {
   return hash.digest();
 }
 
-function pairScopeKeyHash(
-  normalizedLogin: string,
-  sourceIp: string,
-): Buffer {
-  return hashScopeKey(
-    LoginRateLimitScope.AccountIp,
-    normalizedLogin,
-    sourceIp,
-  );
+function pairScopeKeyHash(normalizedLogin: string, sourceIp: string): Buffer {
+  return hashScopeKey(LoginRateLimitScope.AccountIp, normalizedLogin, sourceIp);
 }
 
 function ipScopeKeyHash(sourceIp: string): Buffer {
@@ -148,11 +129,7 @@ function ipScopeKeyHash(sourceIp: string): Buffer {
 }
 
 function positiveOrDefault(value: unknown, fallback: number): number {
-  return typeof value === "number" &&
-    Number.isSafeInteger(value) &&
-    value > 0
-    ? value
-    : fallback;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
 
 interface LoginRateLimitSettings {
@@ -178,28 +155,21 @@ function readPositiveEnvironment(setting: string): number | undefined {
   return Number.isSafeInteger(parsed) ? parsed : undefined;
 }
 
-function resolveSettings(
-  config: AppConfig | undefined,
-): LoginRateLimitSettings {
-  const supplied =
-    config?.loginRateLimit ??
-    (config as unknown as Partial<LoginRateLimitSettings> | undefined);
+function resolveSettings(config: AppConfig | undefined): LoginRateLimitSettings {
+  const supplied = config?.loginRateLimit ?? (config as unknown as Partial<LoginRateLimitSettings> | undefined);
 
   return {
     accountIpMaxFailures: positiveOrDefault(
       supplied?.accountIpMaxFailures,
-      readPositiveEnvironment("LOGIN_ACCOUNT_IP_MAX_FAILURES") ??
-        DEFAULT_ACCOUNT_IP_MAX_FAILURES,
+      readPositiveEnvironment("LOGIN_ACCOUNT_IP_MAX_FAILURES") ?? DEFAULT_ACCOUNT_IP_MAX_FAILURES,
     ),
     ipMaxFailures: positiveOrDefault(
       supplied?.ipMaxFailures,
-      readPositiveEnvironment("LOGIN_IP_MAX_FAILURES") ??
-        DEFAULT_IP_MAX_FAILURES,
+      readPositiveEnvironment("LOGIN_IP_MAX_FAILURES") ?? DEFAULT_IP_MAX_FAILURES,
     ),
     windowSeconds: positiveOrDefault(
       supplied?.windowSeconds,
-      readPositiveEnvironment("LOGIN_RATE_LIMIT_WINDOW_SECONDS") ??
-        DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS,
+      readPositiveEnvironment("LOGIN_RATE_LIMIT_WINDOW_SECONDS") ?? DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS,
     ),
   };
 }
@@ -219,8 +189,7 @@ function parseDatabaseDate(value: unknown): Date | null {
   }
 
   if (typeof value === "string") {
-    const naiveUtc =
-      /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value);
+    const naiveUtc = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value);
     const parsed = new Date(naiveUtc ? `${value.replace(" ", "T")}Z` : value);
 
     return Number.isNaN(parsed.getTime()) ? null : parsed;
@@ -235,16 +204,10 @@ function parseDatabaseDate(value: unknown): Date | null {
 }
 
 function activeBlock(blockedUntil: Date | null, now: Date): Date | null {
-  return blockedUntil !== null && blockedUntil.getTime() > now.getTime()
-    ? blockedUntil
-    : null;
+  return blockedUntil !== null && blockedUntil.getTime() > now.getTime() ? blockedUntil : null;
 }
 
-function blockedDecision(
-  pairBlock: Date | null,
-  ipBlock: Date | null,
-  now: Date,
-): RateLimitDecision {
+function blockedDecision(pairBlock: Date | null, ipBlock: Date | null, now: Date): RateLimitDecision {
   const blockingExpiry =
     pairBlock === null
       ? ipBlock
@@ -260,12 +223,7 @@ function blockedDecision(
 
   return {
     allowed: false,
-    retryAfterSeconds: Math.max(
-      1,
-      Math.ceil(
-        (blockingExpiry.getTime() - now.getTime()) / MILLISECONDS_PER_SECOND,
-      ),
-    ),
+    retryAfterSeconds: Math.max(1, Math.ceil((blockingExpiry.getTime() - now.getTime()) / MILLISECONDS_PER_SECOND)),
   };
 }
 
@@ -296,8 +254,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
 
     this.accountIpMaxFailures = settings.accountIpMaxFailures;
     this.ipMaxFailures = settings.ipMaxFailures;
-    this.windowMilliseconds =
-      settings.windowSeconds * MILLISECONDS_PER_SECOND;
+    this.windowMilliseconds = settings.windowSeconds * MILLISECONDS_PER_SECOND;
   }
 
   /**
@@ -308,9 +265,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
    * or source IP. A blocked decision intentionally contains no account
    * information and must be returned before password verification.
    */
-  async assertRequestAllowed(
-    input: LoginAttemptKey,
-  ): Promise<RateLimitDecision> {
+  async assertRequestAllowed(input: LoginAttemptKey): Promise<RateLimitDecision> {
     return this.withLockedBuckets(input, async (context) => {
       await this.pruneExpiredAttempts(context);
 
@@ -332,43 +287,25 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
    * decision is allowed; subsequent requests are rejected by
    * assertRequestAllowed until the block expires.
    */
-  async checkAndRecordFailure(
-    input: LoginAttemptCommand,
-  ): Promise<RateLimitDecision> {
+  async checkAndRecordFailure(input: LoginAttemptCommand): Promise<RateLimitDecision> {
     return this.withLockedBuckets(input, async (context) => {
       await this.pruneExpiredAttempts(context);
 
-      const existingPairBlock = activeBlock(
-        context.pairBucket.blockedUntil,
-        context.now,
-      );
-      const existingIpBlock = activeBlock(
-        context.ipBucket.blockedUntil,
-        context.now,
-      );
+      const existingPairBlock = activeBlock(context.pairBucket.blockedUntil, context.now);
+      const existingIpBlock = activeBlock(context.ipBucket.blockedUntil, context.now);
 
       if (existingPairBlock !== null || existingIpBlock !== null) {
-        return blockedDecision(
-          existingPairBlock,
-          existingIpBlock,
-          context.now,
-        );
+        return blockedDecision(existingPairBlock, existingIpBlock, context.now);
       }
 
       await this.insertFailure(context);
 
       const pairCount = await this.countPairFailures(context);
       const ipCount = await this.countIpFailures(context);
-      const blockedUntil = new Date(
-        context.now.getTime() + this.windowMilliseconds,
-      );
+      const blockedUntil = new Date(context.now.getTime() + this.windowMilliseconds);
 
       if (pairCount >= this.accountIpMaxFailures) {
-        await this.setBucketBlock(
-          context,
-          context.pairBucket.id,
-          blockedUntil,
-        );
+        await this.setBucketBlock(context, context.pairBucket.id, blockedUntil);
       }
 
       if (ipCount >= this.ipMaxFailures) {
@@ -387,27 +324,21 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
    * for other identifiers remain intact, so a success for one account cannot
    * remove an IP-wide throttle caused by other accounts.
    */
-  async clearAccountIpFailures(
-    normalizedLogin: string,
-    sourceIp: string,
-  ): Promise<void> {
-    await this.withLockedBuckets(
-      { normalizedLogin, sourceIp },
-      async (context) => {
-        await context.manager.query(
-          `DELETE FROM login_attempt_records
+  async clearAccountIpFailures(normalizedLogin: string, sourceIp: string): Promise<void> {
+    await this.withLockedBuckets({ normalizedLogin, sourceIp }, async (context) => {
+      await context.manager.query(
+        `DELETE FROM login_attempt_records
            WHERE normalized_login = ? AND source_ip = ?`,
-          [context.normalizedLogin, context.sourceIp],
-        );
+        [context.normalizedLogin, context.sourceIp],
+      );
 
-        await context.manager.query(
-          `UPDATE login_rate_limit_buckets
+      await context.manager.query(
+        `UPDATE login_rate_limit_buckets
            SET blocked_until = NULL, updated_at = ?
            WHERE id = ?`,
-          [context.now, context.pairBucket.id],
-        );
-      },
-    );
+        [context.now, context.pairBucket.id],
+      );
+    });
   }
 
   private async withLockedBuckets<T>(
@@ -439,12 +370,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
         pairHash,
         bucketTimestamp,
       );
-      const ipBucket = await this.lockOrCreateBucket(
-        manager,
-        LoginRateLimitScope.Ip,
-        ipHash,
-        bucketTimestamp,
-      );
+      const ipBucket = await this.lockOrCreateBucket(manager, LoginRateLimitScope.Ip, ipHash, bucketTimestamp);
 
       // Read the clock after lock waits so block durations are measured from
       // the serialized operation rather than from before the wait.
@@ -462,9 +388,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
     });
   }
 
-  private async runInTransaction<T>(
-    work: (manager: EntityManager) => Promise<T>,
-  ): Promise<T> {
+  private async runInTransaction<T>(work: (manager: EntityManager) => Promise<T>): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
       try {
         // READ COMMITTED avoids gap locks. Threshold checks stay exact because
@@ -542,9 +466,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
     };
   }
 
-  private async pruneExpiredAttempts(
-    context: LockedBucketContext,
-  ): Promise<void> {
+  private async pruneExpiredAttempts(context: LockedBucketContext): Promise<void> {
     await context.manager.query(
       `DELETE FROM login_attempt_records
        WHERE attempted_at < ?`,
@@ -552,9 +474,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
     );
   }
 
-  private async insertFailure(
-    context: LockedBucketContext,
-  ): Promise<void> {
+  private async insertFailure(context: LockedBucketContext): Promise<void> {
     await context.manager.query(
       `INSERT INTO login_attempt_records
          (normalized_login, source_ip, attempted_at)
@@ -563,9 +483,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
     );
   }
 
-  private async countPairFailures(
-    context: LockedBucketContext,
-  ): Promise<number> {
+  private async countPairFailures(context: LockedBucketContext): Promise<number> {
     const rows = (await context.manager.query(
       `SELECT COUNT(*) AS attempt_count
        FROM login_attempt_records
@@ -578,9 +496,7 @@ export class LoginRateLimitService implements LoginRateLimitServiceContract {
     return Number(rows[0]?.attempt_count ?? 0);
   }
 
-  private async countIpFailures(
-    context: LockedBucketContext,
-  ): Promise<number> {
+  private async countIpFailures(context: LockedBucketContext): Promise<number> {
     const rows = (await context.manager.query(
       `SELECT COUNT(*) AS attempt_count
        FROM login_attempt_records

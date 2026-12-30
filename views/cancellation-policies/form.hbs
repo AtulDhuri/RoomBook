@@ -1,4 +1,7 @@
-<section class="cancellation-policies-page" aria-labelledby="cancellation-policy-form-title">
+<section
+  class="cancellation-policies-page"
+  aria-labelledby="cancellation-policy-form-title"
+>
   <header class="page-heading">
     <h1 id="cancellation-policy-form-title">{{pageTitle}}</h1>
     <p class="page-intro">Set a whole-day cancellation cutoff and the late charge that applies after it.</p>
@@ -19,7 +22,8 @@
     </dl>
   {{/if}}
 
-  {{#> form-region id="cancellation-policy-form" title="Cancellation policy details" action=formAction csrfToken=csrfToken}}
+  {{#> form-region id="cancellation-policy-form" title="Cancellation policy details"
+    action=formAction csrfToken=csrfToken}}
     {{> form-field
       id="name"
       name="name"
@@ -35,17 +39,41 @@
       label="Cancellation cutoff (days before arrival)"
       value=form.cutoffDays
       required=true
-      help="Enter a whole number from 0 to 365. Cancelling at least this many days before arrival avoids the late charge."
+      help="Enter a whole number from 0 to 365."
+      helpContinuation="Cancelling at least this many days before arrival avoids the late charge."
       error=(fieldError fieldErrors "cutoffDays")
     }}
 
     <div class="form-field">
-      <label class="field-label" for="lateChargeType">Late charge type <span class="required-text">(required)</span></label>
-      <p class="field-help" id="lateChargeType-help">Choose no late charge, a fixed amount in INR, or a percentage of the booking amount.</p>
-      {{#if (fieldError fieldErrors "lateChargeType")}}<p class="field-error" id="lateChargeType-error">{{fieldError fieldErrors "lateChargeType"}}</p>{{/if}}
-      <select id="lateChargeType" name="lateChargeType" required aria-required="true" aria-describedby="lateChargeType-help{{#if (fieldError fieldErrors "lateChargeType")}} lateChargeType-error{{/if}}"{{#if (fieldError fieldErrors "lateChargeType")}} aria-invalid="true"{{/if}}>
+      <label
+        class="field-label"
+        for="lateChargeType"
+      >Late charge type <span
+        class="required-text">(required)</span></label>
+      <p
+        class="field-help"
+        id="lateChargeType-help"
+      >Choose no late charge, a fixed amount in INR, or a percentage of
+      the booking amount.</p>
+      {{#if (fieldError fieldErrors "lateChargeType")}}<p
+  class="field-error"
+  id="lateChargeType-error"
+>{{fieldError fieldErrors "lateChargeType"}}</p>{{/if}}
+      <select
+        id="lateChargeType"
+        name="lateChargeType"
+        required
+        aria-required="true"
+        {{#if (fieldError fieldErrors "lateChargeType")}}
+        aria-describedby="lateChargeType-help lateChargeType-error"
+        aria-invalid="true"
+        {{else}}aria-describedby="lateChargeType-help"{{/if}}
+      >
         {{#each lateChargeTypeOptions}}
-          <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+          <option
+            value="{{value}}"
+            {{#if selected}}selected{{/if}}
+          >{{label}}</option>
         {{/each}}
       </select>
     </div>
@@ -56,44 +84,113 @@
       label="Late charge value"
       value=form.lateChargeValue
       required=true
-      help="For a fixed amount enter INR, for example 500.00. For a percentage enter 0.00 to 100.00. Use 0.00 when there is no late charge."
+      help="For a fixed amount enter INR, for example 500.00."
+      helpContinuation="For a percentage enter 0.00 to 100.00. Use 0.00 when there is no late charge."
       error=(fieldError fieldErrors "lateChargeValue")
     }}
 
-    <input type="hidden" name="action" value="{{#if policy}}save{{else}}create{{/if}}">
+    <input
+      type="hidden"
+      name="action"
+      value="{{#if policy}}save{{else}}create{{/if}}"
+    >
     <div class="form-actions">
-      <button type="submit" name="intent" value="{{#if policy}}save{{else}}create{{/if}}" class="button button-primary">{{submitLabel}}</button>
-      <a class="button button-secondary" href="/cancellation-policies">Cancel</a>
+      <button
+        type="submit"
+        name="intent"
+        value="{{#if policy}}save{{else}}create{{/if}}"
+        class="button button-primary"
+      >{{submitLabel}}</button>
+      <a
+        class="button button-secondary"
+        href="/cancellation-policies"
+      >Cancel</a>
     </div>
   {{/form-region}}
 
   {{#if policy}}
-    <section class="staff-form-section" aria-labelledby="cancellation-policy-status-title">
+    <section
+      class="staff-form-section"
+      aria-labelledby="cancellation-policy-status-title"
+    >
       <h2 id="cancellation-policy-status-title">Availability and default</h2>
-      <p>Only active policies can be selected for new bookings. The active default is used unless another policy is chosen.</p>
+      <p>Only active policies can be selected for new bookings. The active default is used unless another policy is
+      chosen.</p>
       <div class="form-actions">
         {{#if policy.isActive}}
           {{#unless policy.isDefault}}
-            <form class="inline-form" method="post" action="/cancellation-policies/{{policy.id}}/default" aria-label="Make this the default policy">
+            <form
+              class="inline-form"
+              method="post"
+              action="/cancellation-policies/{{policy.id}}/default"
+              aria-label="Make this the default policy"
+            >
               {{> csrf-field token=csrfToken}}
-              <input type="hidden" name="action" value="default">
-              <button type="submit" name="intent" value="default" class="button button-secondary">Make default</button>
+              <input
+                type="hidden"
+                name="action"
+                value="default"
+              >
+              <button
+                type="submit"
+                name="intent"
+                value="default"
+                class="button button-secondary"
+              >Make default</button>
             </form>
-            <form class="inline-form" method="post" action="/cancellation-policies/{{policy.id}}/status" aria-label="Deactivate this policy">
+            <form
+              class="inline-form"
+              method="post"
+              action="/cancellation-policies/{{policy.id}}/status"
+              aria-label="Deactivate this policy"
+            >
               {{> csrf-field token=csrfToken}}
-              <input type="hidden" name="action" value="deactivate">
-              <input type="hidden" name="status" value="deactivated">
-              <button type="submit" name="intent" value="deactivate" class="button button-secondary">Deactivate policy</button>
+              <input
+                type="hidden"
+                name="action"
+                value="deactivate"
+              >
+              <input
+                type="hidden"
+                name="status"
+                value="deactivated"
+              >
+              <button
+                type="submit"
+                name="intent"
+                value="deactivate"
+                class="button button-secondary"
+              >Deactivate
+              policy</button>
             </form>
           {{else}}
             <p>This is the active default. Choose another default before deactivating it.</p>
           {{/unless}}
         {{else}}
-          <form class="inline-form" method="post" action="/cancellation-policies/{{policy.id}}/status" aria-label="Reactivate this policy">
+          <form
+            class="inline-form"
+            method="post"
+            action="/cancellation-policies/{{policy.id}}/status"
+            aria-label="Reactivate this policy"
+          >
             {{> csrf-field token=csrfToken}}
-            <input type="hidden" name="action" value="activate">
-            <input type="hidden" name="status" value="active">
-            <button type="submit" name="intent" value="activate" class="button button-secondary">Reactivate policy</button>
+            <input
+              type="hidden"
+              name="action"
+              value="activate"
+            >
+            <input
+              type="hidden"
+              name="status"
+              value="active"
+            >
+            <button
+              type="submit"
+              name="intent"
+              value="activate"
+              class="button button-secondary"
+            >Reactivate
+            policy</button>
           </form>
         {{/if}}
       </div>

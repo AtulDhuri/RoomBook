@@ -99,17 +99,21 @@ export class DatabaseBackupService {
 
       let tail = "";
       let timedOut = false;
-      const child = spawn(this.config.executablePath, [
-        `--defaults-extra-file=${optionFile}`,
-        "--single-transaction",
-        "--quick",
-        "--hex-blob",
-        "--triggers",
-        "--no-tablespaces",
-        "--set-gtid-purged=OFF",
-        "--default-character-set=utf8mb4",
-        this.config.database,
-      ], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+      const child = spawn(
+        this.config.executablePath,
+        [
+          `--defaults-extra-file=${optionFile}`,
+          "--single-transaction",
+          "--quick",
+          "--hex-blob",
+          "--triggers",
+          "--no-tablespaces",
+          "--set-gtid-purged=OFF",
+          "--default-character-set=utf8mb4",
+          this.config.database,
+        ],
+        { stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
+      );
 
       // Drain stderr without retaining tool output, which may reveal database details.
       child.stderr.resume();
@@ -128,8 +132,12 @@ export class DatabaseBackupService {
       });
 
       let streamFailed = false;
-      const written = pipeline(child.stdout, watch, createGzip(), createWriteStream(output, { mode: 0o600 }))
-        .catch(() => { streamFailed = true; child.kill(); });
+      const written = pipeline(child.stdout, watch, createGzip(), createWriteStream(output, { mode: 0o600 })).catch(
+        () => {
+          streamFailed = true;
+          child.kill();
+        },
+      );
       const [code] = await Promise.all([exit, written]);
       clearTimeout(timeout);
 

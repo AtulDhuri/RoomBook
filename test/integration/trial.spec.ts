@@ -1,12 +1,12 @@
 /** Desktop-only access and the possible-duplicate-payment warning. */
-import {
-  bookingFields, Client, Harness, makeGuest, makeRoom, startHarness, suite,
-} from "./harness";
+import { bookingFields, Client, Harness, makeGuest, makeRoom, startHarness, suite } from "./harness";
 
 jest.setTimeout(180_000);
 const json = { accept: "application/json" };
 const PHONE = {
-  "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+  "user-agent":
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 " +
+    "Version/17.0 Mobile/15E148 Safari/604.1",
 };
 
 suite("customer trial", () => {
@@ -25,13 +25,15 @@ suite("customer trial", () => {
 
   describe("phones", () => {
     it.each(["/", "/login/admin", "/login/staff", "/bookings", "/guests", "/rooms", "/no-such-page"])(
-      "get only the notice for %s, even when signed in", async (path) => {
+      "get only the notice for %s, even when signed in",
+      async (path) => {
         const response = await admin.get(path, PHONE);
         expect(response.status).toBe(200);
         expect(response.text).toContain("Desktop Version Required");
         expect(response.text).not.toMatch(/<form|_csrf|QA Admin|site-navigation/);
         expect(response.headers.get("cache-control")).toBe("no-store");
-      });
+      },
+    );
 
     it("cannot submit a form, and no session or record is created", async () => {
       const sessions = await count("session_records");
@@ -77,7 +79,9 @@ suite("customer trial", () => {
       const warning = await send(staff, id, second);
       expect(warning.status).toBe(200);
       expect(warning.text).toContain("Possible Duplicate Payment");
-      expect(warning.text).toContain("A similar payment was recently recorded for this booking. Do you want to record another payment?");
+      expect(warning.text).toContain(
+        "A similar payment was recently recorded for this booking. Do you want to record another payment?",
+      );
       expect(warning.text).toContain("Record Another Payment");
       expect(await paid(id)).toBe(1);
 
@@ -127,7 +131,10 @@ suite("customer trial", () => {
       expect((await send(staff, id, await form(staff, id, { amount: "1500.00" }))).status).toBe(303);
       await staff.get(`/bookings/${id}/payments/new`);
       const over = await send(staff, id, {
-        intent: "record", amount: "1500.00", method: "cash", submissionKey: staff.submissionKey,
+        intent: "record",
+        amount: "1500.00",
+        method: "cash",
+        submissionKey: staff.submissionKey,
       });
       expect(over.status).toBe(409);
     });
@@ -148,7 +155,11 @@ suite("customer trial", () => {
     await staff.get(`/bookings/${today}`);
     await staff.post(`/bookings/${today}/check-in`, { action: "confirm" }, json);
     expect((await staff.get(`/bookings/${today}/check-out`)).text).not.toContain("departure date has passed");
-    await h.sql("UPDATE bookings SET arrival_date = DATE_SUB(arrival_date, INTERVAL 5 DAY), departure_date = DATE_SUB(departure_date, INTERVAL 5 DAY) WHERE id = ?", [today]);
+    await h.sql(
+      "UPDATE bookings SET arrival_date = DATE_SUB(arrival_date, INTERVAL 5 DAY), " +
+        "departure_date = DATE_SUB(departure_date, INTERVAL 5 DAY) WHERE id = ?",
+      [today],
+    );
     const overdue = await staff.get(`/bookings/${today}/check-out`);
     expect(overdue.text).toContain("departure date has passed");
     expect(overdue.text).toContain(`href="/bookings/${today}/extend"`);

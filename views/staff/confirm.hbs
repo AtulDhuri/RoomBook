@@ -1,4 +1,8 @@
-<section class="confirmation-page" aria-labelledby="staff-confirmation-title" data-confirmation-page>
+<section
+  class="confirmation-page"
+  aria-labelledby="staff-confirmation-title"
+  data-confirmation-page
+>
   <header class="page-heading">
     <h1 id="staff-confirmation-title">{{#if confirmation.title}}{{confirmation.title}}{{else}}{{pageTitle}}{{/if}}</h1>
   </header>
@@ -7,15 +11,25 @@
 
   <div class="confirmation-summary">
     <p class="confirmation-person"><strong>Staff member:</strong> {{account.displayName}}</p>
-    <p><strong>Staff login:</strong> {{#if account.loginDisplay}}{{account.loginDisplay}}{{else}}{{account.loginIdentifier}}{{/if}}</p>
+    <p><strong>Staff login:</strong>
+    {{#if account.loginDisplay}}{{account.loginDisplay}}{{else}}{{account.loginIdentifier}}{{/if}}</p>
     <p>{{confirmation.consequence}}</p>
   </div>
 
   <div class="confirmation-actions">
     {{#if confirmation.requiresPassword}}
-      <form class="form-region" method="post" action="/staff/{{account.id}}/password" aria-label="{{confirmation.title}}">
+      <form
+        class="form-region"
+        method="post"
+        action="/staff/{{account.id}}/password"
+        aria-label="{{confirmation.title}}"
+      >
         {{> csrf-field token=csrfToken}}
-        <input type="hidden" name="action" value="{{confirmation.confirmIntent}}">
+        <input
+          type="hidden"
+          name="action"
+          value="{{confirmation.confirmIntent}}"
+        >
         {{> form-field
           id="newPassword"
           name="newPassword"
@@ -28,29 +42,92 @@
           error=(fieldError fieldErrors "newPassword" passwordError)
         }}
         <div class="form-actions">
-          <button type="submit" name="intent" value="{{confirmation.confirmIntent}}" class="button button-primary">{{confirmation.confirmLabel}}</button>
+          <button
+            type="submit"
+            name="intent"
+            value="{{confirmation.confirmIntent}}"
+            class="button button-primary"
+          >{{confirmation.confirmLabel}}</button>
         </div>
       </form>
-      <form class="form-region confirmation-cancel" method="post" action="/staff/{{account.id}}/password" aria-label="Cancel password reset">
+      <form
+        class="form-region confirmation-cancel"
+        method="post"
+        action="/staff/{{account.id}}/password"
+        aria-label="Cancel password reset"
+      >
         {{> csrf-field token=csrfToken}}
-        <input type="hidden" name="action" value="{{confirmation.cancelIntent}}">
-        <button type="submit" name="intent" value="{{confirmation.cancelIntent}}" class="button button-secondary" data-confirmation-cancel aria-keyshortcuts="Escape">{{confirmation.cancelLabel}}</button>
+        <input
+          type="hidden"
+          name="action"
+          value="{{confirmation.cancelIntent}}"
+        >
+        <button
+          type="submit"
+          name="intent"
+          value="{{confirmation.cancelIntent}}"
+          class="button button-secondary"
+          data-confirmation-cancel
+          aria-keyshortcuts="Escape"
+        >{{confirmation.cancelLabel}}</button>
       </form>
     {{else}}
-      <form class="form-region" method="post" action="/staff/{{account.id}}" aria-label="{{confirmation.title}}">
+      <form
+        class="form-region"
+        method="post"
+        action="/staff/{{account.id}}"
+        aria-label="{{confirmation.title}}"
+      >
         {{> csrf-field token=csrfToken}}
-        <input type="hidden" name="action" value="{{confirmation.confirmIntent}}">
-        {{#if form.displayName}}<input type="hidden" name="displayName" value="{{form.displayName}}">{{/if}}
-        {{#if form.role}}<input type="hidden" name="role" value="{{form.role}}">{{/if}}
-        {{#if form.status}}<input type="hidden" name="status" value="{{form.status}}">{{/if}}
+        <input
+          type="hidden"
+          name="action"
+          value="{{confirmation.confirmIntent}}"
+        >
+        {{#if form.displayName}}<input
+  type="hidden"
+  name="displayName"
+  value="{{form.displayName}}"
+>{{/if}}
+        {{#if form.role}}<input
+  type="hidden"
+  name="role"
+  value="{{form.role}}"
+>{{/if}}
+        {{#if form.status}}<input
+  type="hidden"
+  name="status"
+  value="{{form.status}}"
+>{{/if}}
         <div class="form-actions">
-          <button type="submit" name="intent" value="{{confirmation.confirmIntent}}" class="button button-primary">{{confirmation.confirmLabel}}</button>
+          <button
+            type="submit"
+            name="intent"
+            value="{{confirmation.confirmIntent}}"
+            class="button button-primary"
+          >{{confirmation.confirmLabel}}</button>
         </div>
       </form>
-      <form class="form-region confirmation-cancel" method="post" action="/staff/{{account.id}}" aria-label="Cancel account change">
+      <form
+        class="form-region confirmation-cancel"
+        method="post"
+        action="/staff/{{account.id}}"
+        aria-label="Cancel account change"
+      >
         {{> csrf-field token=csrfToken}}
-        <input type="hidden" name="action" value="{{confirmation.cancelIntent}}">
-        <button type="submit" name="intent" value="{{confirmation.cancelIntent}}" class="button button-secondary" data-confirmation-cancel aria-keyshortcuts="Escape">{{confirmation.cancelLabel}}</button>
+        <input
+          type="hidden"
+          name="action"
+          value="{{confirmation.cancelIntent}}"
+        >
+        <button
+          type="submit"
+          name="intent"
+          value="{{confirmation.cancelIntent}}"
+          class="button button-secondary"
+          data-confirmation-cancel
+          aria-keyshortcuts="Escape"
+        >{{confirmation.cancelLabel}}</button>
       </form>
     {{/if}}
   </div>

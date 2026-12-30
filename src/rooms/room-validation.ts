@@ -12,8 +12,7 @@ export const ROOM_STATUSES = ["active", "deactivated"] as const;
 export type RoomStatus = (typeof ROOM_STATUSES)[number];
 
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
-const CANONICAL_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CAPACITY_PATTERN = /^[0-9]+$/;
 const RATE_PATTERN = /^([0-9]+)(?:\.([0-9]{1,2}))?$/;
 const CANONICAL_DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
@@ -43,11 +42,7 @@ export function isRoomNumberValid(value: unknown): value is string {
   }
 
   const length = codePointLength(value);
-  return (
-    length >= ROOM_NUMBER_MIN_CHARACTERS &&
-    length <= ROOM_NUMBER_MAX_CHARACTERS &&
-    !hasControlCharacters(value)
-  );
+  return length >= ROOM_NUMBER_MIN_CHARACTERS && length <= ROOM_NUMBER_MAX_CHARACTERS && !hasControlCharacters(value);
 }
 
 /**
@@ -76,10 +71,7 @@ export function isRoomTypeValid(value: unknown): boolean {
     return false;
   }
 
-  return (
-    codePointLength(value) <= ROOM_TYPE_MAX_CHARACTERS &&
-    !hasControlCharacters(value)
-  );
+  return codePointLength(value) <= ROOM_TYPE_MAX_CHARACTERS && !hasControlCharacters(value);
 }
 
 /**
@@ -88,11 +80,7 @@ export function isRoomTypeValid(value: unknown): boolean {
  */
 export function parseRoomCapacity(value: unknown): number | null {
   if (typeof value === "number") {
-    return Number.isSafeInteger(value) &&
-      value >= ROOM_CAPACITY_MIN &&
-      value <= ROOM_CAPACITY_MAX
-      ? value
-      : null;
+    return Number.isSafeInteger(value) && value >= ROOM_CAPACITY_MIN && value <= ROOM_CAPACITY_MAX ? value : null;
   }
 
   if (typeof value !== "string") {
@@ -105,11 +93,7 @@ export function parseRoomCapacity(value: unknown): number | null {
   }
 
   const parsed = Number(trimmed);
-  if (
-    !Number.isSafeInteger(parsed) ||
-    parsed < ROOM_CAPACITY_MIN ||
-    parsed > ROOM_CAPACITY_MAX
-  ) {
+  if (!Number.isSafeInteger(parsed) || parsed < ROOM_CAPACITY_MIN || parsed > ROOM_CAPACITY_MAX) {
     return null;
   }
 

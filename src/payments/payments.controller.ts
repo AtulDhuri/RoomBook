@@ -1,35 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Render,
-  Req,
-  Res,
-} from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Render, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 import { CsrfProtected } from "../auth/csrf.guard";
 import { CsrfService } from "../auth/csrf.service";
-import { navigationForSession } from "../auth/navigation-policy";
+import { layoutForRequest } from "../auth/layout-view";
 import { Roles } from "../auth/permissions";
-import { getRequestSession } from "../auth/session.middleware";
-import {
-  BookingQueryService,
-  BookingWithDetails,
-} from "../bookings/booking-query.service";
-import { getRequestId } from "../common/http/request-id";
-import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
-import { NavigationItem } from "../common/views/view-models";
+import { actorContextForRequest, requireAuthenticatedStaffAccountId } from "../auth/request-context";
+import { BookingQueryService, BookingWithDetails } from "../bookings/booking-query.service";
+import { LayoutViewModel } from "../common/views/view-models";
 import { StaffRole } from "../staff/staff-account.entity";
-import {
-  parsePaymentBookingId,
-  parseRecordPaymentDto,
-  PaymentRequestValidationError,
-} from "./payment.dto";
+import { parsePaymentBookingId, parseRecordPaymentDto, PaymentRequestValidationError } from "./payment.dto";
 import { PAYMENT_METHODS, PaymentMethod } from "./payment.entity";
 import {
   PaymentActorContext,
@@ -56,30 +38,19 @@ export const PAYMENT_VIEWS = Object.freeze({
   duplicate: "payments/duplicate",
 } as const);
 
-const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> =
-  Object.freeze({
-    cash: "Cash",
-    card_recorded: "Card (already received outside this application)",
-    bank_transfer: "Bank transfer",
-    other: "Other",
-    upi: "UPI",
-  });
+const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = Object.freeze({
+  cash: "Cash",
+  card_recorded: "Card (already received outside this application)",
+  bank_transfer: "Bank transfer",
+  other: "Other",
+  upi: "UPI",
+});
 
 export const PAYMENT_METHOD_OPTIONS = Object.freeze(
-  PAYMENT_METHODS.map((method) =>
-    Object.freeze({ value: method, label: PAYMENT_METHOD_LABELS[method] }),
-  ),
+  PAYMENT_METHODS.map((method) => Object.freeze({ value: method, label: PAYMENT_METHOD_LABELS[method] })),
 );
 
-interface PaymentLayoutModel {
-  readonly productName: string;
-  readonly displayName: string;
-  readonly role: StaffRole;
-  readonly navigation: NavigationItem[];
-  readonly csrfToken?: string;
-}
-
-export interface RecordPaymentPageModel extends PaymentLayoutModel {
+export interface RecordPaymentPageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly formAction: string;
   readonly submitLabel: string;
@@ -106,10 +77,7 @@ export class PaymentsController {
   @Get("/:id/payments/new")
   @Roles(StaffRole.Admin, StaffRole.Staff)
   @Render(PAYMENT_VIEWS.new)
-  async newPayment(
-    @Param("id") rawId: string,
-    @Req() request: Request,
-  ): Promise<RecordPaymentPageModel> {
+  async newPayment(@Param("id") rawId: string, @Req() request: Request): Promise<RecordPaymentPageModel> {
     const bookingId = parsePaymentBookingId(rawId);
     const booking = await this.bookings.getBooking(bookingId);
     const balance = await this.payments.balanceFor(booking.id);
@@ -119,10 +87,7 @@ export class PaymentsController {
     }
 
     return {
-      ...this.layoutModel(
-        request,
-        `${BOOKING_BASE_PATH}/${booking.id}/payments/new`,
-      ),
+      ...layoutForRequest(request, `${BOOKING_BASE_PATH}/${booking.id}/payments/new`, this.csrf),
       pageTitle: "Record payment",
       formAction: `${BOOKING_BASE_PATH}/${booking.id}/payments`,
       submitLabel: "Record payment",
@@ -170,10 +135,7 @@ export class PaymentsController {
       // Nothing was saved. Ask before recording the second payment.
       const booking = await this.bookings.getBooking(bookingId);
       response.status(200).render(PAYMENT_VIEWS.duplicate, {
-        ...this.layoutModel(
-          request,
-          `${BOOKING_BASE_PATH}/${booking.id}/payments/new`,
-        ),
+        ...layoutForRequest(request, `${BOOKING_BASE_PATH}/${booking.id}/payments/new`, this.csrf),
         pageTitle: "Possible Duplicate Payment",
         formAction: `${BOOKING_BASE_PATH}/${booking.id}/payments`,
         booking,
@@ -188,57 +150,18 @@ export class PaymentsController {
 
   /** Payment recording requires an actor from the resolved session. */
   private actorContext(request: Request): PaymentActorContext {
-    const session = getRequestSession(request);
+    const actorStaffAccountId = requireAuthenticatedStaffAccountId(
+      request,
+      () =>
+        new PaymentRequestValidationError([
+          {
+            field: "actor",
+            rule: "An authenticated staff account is required.",
+          },
+        ]),
+    );
 
-    if (
-      session === null ||
-      typeof session.staffAccountId !== "string" ||
-      session.staffAccountId.trim().length === 0
-    ) {
-      throw new PaymentRequestValidationError([
-        {
-          field: "actor",
-          rule: "An authenticated staff account is required.",
-        },
-      ]);
-    }
-
-    return {
-      actorStaffAccountId: session.staffAccountId,
-      actorLoginIdentifier: null,
-      sourceIp:
-        request.ip ?? request.socket?.remoteAddress ?? "unknown",
-      requestId: getRequestId(request),
-    };
-  }
-
-  private layoutModel(
-    request: Request,
-    currentPath: string,
-  ): PaymentLayoutModel {
-    const session = getRequestSession(request);
-    const csrfToken = this.csrfToken(request);
-
-    return {
-      productName: DEFAULT_PRODUCT_NAME,
-      displayName: session?.account?.displayName ?? "",
-      role: session?.account?.role ?? StaffRole.Staff,
-      navigation: navigationForSession(session, currentPath),
-      ...(csrfToken !== undefined ? { csrfToken } : {}),
-    };
-  }
-
-  private csrfToken(request: Request): string | undefined {
-    const session = getRequestSession(request);
-    if (session === null) {
-      return undefined;
-    }
-
-    try {
-      return this.csrf.createToken(session);
-    } catch {
-      return undefined;
-    }
+    return actorContextForRequest(request, actorStaffAccountId);
   }
 }
 

@@ -31,18 +31,25 @@
         close.className = "wz-close";
         close.setAttribute("aria-label", "Close");
         close.textContent = "×";
-        close.addEventListener("click", function () { dialog.close(); });
+        close.addEventListener("click", function () {
+          dialog.close();
+        });
         head.append(title, close);
         var body = document.createElement("div");
         body.className = "guest-dialog-body";
         body.appendChild(document.importNode(form, true));
         dialog.append(head, body);
-        dialog.addEventListener("close", function () { dialog.remove(); link.focus(); });
+        dialog.addEventListener("close", function () {
+          dialog.remove();
+          link.focus();
+        });
         document.body.appendChild(dialog);
         dialog.showModal();
         var first = dialog.querySelector('input:not([type="hidden"]), textarea, select');
         if (first) first.focus();
       })
-      .catch(function () { window.location.assign(link.href); });
+      .catch(function () {
+        window.location.assign(link.href);
+      });
   });
 })();

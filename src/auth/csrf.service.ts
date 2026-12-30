@@ -28,10 +28,7 @@ export interface CsrfSessionBinding {
   readonly absoluteExpiresAt?: Date;
 }
 
-type ResolvedCsrfSessionBinding = Pick<
-  ResolvedSession,
-  "publicTokenId" | "csrfSecret"
-> & {
+type ResolvedCsrfSessionBinding = Pick<ResolvedSession, "publicTokenId" | "csrfSecret"> & {
   readonly absoluteExpiresAt?: Date;
 };
 
@@ -52,29 +49,17 @@ function escapeHtmlAttribute(value: string): string {
 }
 
 function isCanonicalPublicTokenId(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length > 0 &&
-    value.length <= 128 &&
-    !/[\u0000-\u001f\u007f]/.test(value)
-  );
+  return typeof value === "string" && value.length > 0 && value.length <= 128 && !/[\u0000-\u001f\u007f]/.test(value);
 }
 
 function isCanonicalToken(value: unknown): value is string {
-  if (
-    typeof value !== "string" ||
-    value.length !== CSRF_TOKEN_BASE64URL_LENGTH ||
-    !/^[A-Za-z0-9_-]+$/.test(value)
-  ) {
+  if (typeof value !== "string" || value.length !== CSRF_TOKEN_BASE64URL_LENGTH || !/^[A-Za-z0-9_-]+$/.test(value)) {
     return false;
   }
 
   const decoded = Buffer.from(value, "base64url");
 
-  return (
-    decoded.length === CSRF_TOKEN_BYTES &&
-    decoded.toString("base64url") === value
-  );
+  return decoded.length === CSRF_TOKEN_BYTES && decoded.toString("base64url") === value;
 }
 
 function isUsableAbsoluteExpiry(value: unknown): value is Date {
@@ -119,15 +104,11 @@ export class CsrfService {
       throw new TypeError("A valid session CSRF binding is required.");
     }
 
-    return this.computeDigest(material.secret, material.publicTokenId).toString(
-      "base64url",
-    );
+    return this.computeDigest(material.secret, material.publicTokenId).toString("base64url");
   }
 
   /** Alias for createToken, for call sites that describe token issuance. */
-  generateToken(
-    session: CsrfSessionBinding | ResolvedCsrfSessionBinding,
-  ): string {
+  generateToken(session: CsrfSessionBinding | ResolvedCsrfSessionBinding): string {
     return this.createToken(session);
   }
 
@@ -159,16 +140,10 @@ export class CsrfService {
       return false;
     }
 
-    const expectedDigest = this.computeDigest(
-      material.secret,
-      material.publicTokenId,
-    );
+    const expectedDigest = this.computeDigest(material.secret, material.publicTokenId);
     const candidateDigest = Buffer.from(candidate, "base64url");
 
-    return (
-      candidateDigest.length === expectedDigest.length &&
-      timingSafeEqual(candidateDigest, expectedDigest)
-    );
+    return candidateDigest.length === expectedDigest.length && timingSafeEqual(candidateDigest, expectedDigest);
   }
 
   /** Alias for validateToken. */
@@ -195,9 +170,7 @@ export class CsrfService {
   }
 
   private computeDigest(secret: Buffer, publicTokenId: string): Buffer {
-    return createHmac("sha256", secret)
-      .update(publicTokenId, "utf8")
-      .digest();
+    return createHmac("sha256", secret).update(publicTokenId, "utf8").digest();
   }
 
   private readSessionMaterial(
@@ -211,9 +184,7 @@ export class CsrfService {
 
     if (
       !isCanonicalPublicTokenId(publicTokenId) ||
-      !(
-        Buffer.isBuffer(csrfSecret) || csrfSecret instanceof Uint8Array
-      ) ||
+      !(Buffer.isBuffer(csrfSecret) || csrfSecret instanceof Uint8Array) ||
       csrfSecret.length !== CSRF_SECRET_BYTES
     ) {
       return null;
@@ -242,10 +213,7 @@ export class CsrfService {
       return true;
     }
 
-    if (
-      !isUsableAbsoluteExpiry(session.absoluteExpiresAt) ||
-      !isUsableAbsoluteExpiry(now)
-    ) {
+    if (!isUsableAbsoluteExpiry(session.absoluteExpiresAt) || !isUsableAbsoluteExpiry(now)) {
       return false;
     }
 

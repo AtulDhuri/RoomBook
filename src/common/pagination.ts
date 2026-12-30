@@ -53,17 +53,10 @@ export function withoutPagination(
   ...pageParams: readonly string[]
 ): Record<string, unknown> {
   const omitted = new Set(pageParams);
-  return Object.fromEntries(
-    Object.entries(query).filter(([name]) => !omitted.has(name)),
-  );
+  return Object.fromEntries(Object.entries(query).filter(([name]) => !omitted.has(name)));
 }
 
-function href(
-  basePath: string,
-  query: Readonly<Record<string, unknown>>,
-  pageParam: string,
-  page: number,
-): string {
+function href(basePath: string, query: Readonly<Record<string, unknown>>, pageParam: string, page: number): string {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
     if (typeof value === "string" && value !== "" && name !== pageParam) {
@@ -102,14 +95,8 @@ export function paginate<T>(
       totalItems,
       fromItem: totalItems === 0 ? 0 : offset + 1,
       toItem: offset + items.length,
-      previousHref:
-        currentPage > 1
-          ? href(options.basePath, query, pageParam, currentPage - 1)
-          : null,
-      nextHref:
-        currentPage < totalPages
-          ? href(options.basePath, query, pageParam, currentPage + 1)
-          : null,
+      previousHref: currentPage > 1 ? href(options.basePath, query, pageParam, currentPage - 1) : null,
+      nextHref: currentPage < totalPages ? href(options.basePath, query, pageParam, currentPage + 1) : null,
     }),
   });
 }

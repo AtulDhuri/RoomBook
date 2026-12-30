@@ -44,7 +44,8 @@ export function record(kind: string, data: Record<string, unknown>) {
 function settleBeforeGoto(page: Page) {
   const goto = page.goto.bind(page);
   page.goto = async (...args) => {
-    await page.waitForFunction(() => !document.querySelector("form[data-sending]"), undefined, { timeout: 10_000 })
+    await page
+      .waitForFunction(() => !document.querySelector("form[data-sending]"), undefined, { timeout: 10_000 })
       .catch(() => undefined);
     return goto(...args);
   };
@@ -55,7 +56,11 @@ export const test = base.extend<{ monitor: void }>({
   monitor: [
     async ({ context }, use, testInfo) => {
       const watch = (page: Page) => {
-        const where = () => ({ project: testInfo.project.name, test: testInfo.title, page: page.url().replace(/[0-9a-f-]{36}/g, ":id") });
+        const where = () => ({
+          project: testInfo.project.name,
+          test: testInfo.title,
+          page: page.url().replace(/[0-9a-f-]{36}/g, ":id"),
+        });
         page.on("pageerror", (error) => record("problems", { type: "script-error", text: error.message, ...where() }));
         page.on("console", (message) => {
           if (message.type() === "error" || message.type() === "warning") {
@@ -63,10 +68,20 @@ export const test = base.extend<{ monitor: void }>({
           }
         });
         page.on("requestfailed", (request) =>
-          record("problems", { type: "request-failed", text: `${request.method()} ${new URL(request.url()).pathname} ${request.failure()?.errorText}`, ...where() }));
+          record("problems", {
+            type: "request-failed",
+            text: `${request.method()} ${new URL(request.url()).pathname} ${request.failure()?.errorText}`,
+            ...where(),
+          }),
+        );
         page.on("response", (response) => {
           if (response.status() >= 400) {
-            record("problems", { type: "http", text: `${response.status()} ${response.request().method()} ${new URL(response.url()).pathname.replace(/[0-9a-f-]{36}/g, ":id")}`, ...where() });
+            const requestPath = new URL(response.url()).pathname.replace(/[0-9a-f-]{36}/g, ":id");
+            record("problems", {
+              type: "http",
+              text: `${response.status()} ${response.request().method()} ${requestPath}`,
+              ...where(),
+            });
           }
         });
       };
@@ -83,7 +98,12 @@ export { expect };
 
 export const url = (pathname: string, instance: "main" | "expiry" | "mobile" = "main") => info[instance].url + pathname;
 
-export async function signIn(page: Page, who = info.admin, portal: "admin" | "staff" = "admin", instance: "main" | "expiry" | "mobile" = "main") {
+export async function signIn(
+  page: Page,
+  who = info.admin,
+  portal: "admin" | "staff" = "admin",
+  instance: "main" | "expiry" | "mobile" = "main",
+) {
   await page.goto(url(portal === "admin" ? info.adminPath : info.staffPath, instance));
   await page.fill('[name="loginIdentifier"]', who.login);
   await page.fill('[name="password"]', who.password);
@@ -122,7 +142,8 @@ export async function chooseRoom(page: Page, number: string) {
 
 /** Books through the real form and returns the booking id. */
 export async function createBooking(
-  page: Page, rooms: { id: string; number: string }[],
+  page: Page,
+  rooms: { id: string; number: string }[],
   options: { walkIn?: boolean; from?: number; to?: number; adults?: string; guest?: string } = {},
 ) {
   const { walkIn = false, from = 0, to = 2, adults = String(rooms.length), guest = unique("Guest ") } = options;
@@ -136,7 +157,10 @@ export async function createBooking(
   await page.fill('[name="adultCount"]', adults);
   await page.locator('form button[value="create"]').click();
   await page.waitForURL(/\/bookings\/(created|[0-9a-f-]{36})/);
-  const rows = await sql("SELECT id, booking_reference AS reference FROM bookings WHERE room_id = ? ORDER BY created_at DESC", [rooms[0].id]);
+  const rows = await sql(
+    "SELECT id, booking_reference AS reference FROM bookings WHERE room_id = ? ORDER BY created_at DESC",
+    [rooms[0].id],
+  );
   return { id: rows[0].id as string, reference: rows[0].reference as string, guest };
 }
 
@@ -149,7 +173,13 @@ export async function recordPayment(page: Page, id: string, amount: string) {
 }
 
 export const booking = async (id: string) =>
-  (await sql("SELECT status, CAST(arrival_date AS CHAR) AS a, CAST(departure_date AS CHAR) AS d, accommodation_total AS total FROM bookings WHERE id = ?", [id]))[0];
+  (
+    await sql(
+      "SELECT status, CAST(arrival_date AS CHAR) AS a, CAST(departure_date AS CHAR) AS d, " +
+        "accommodation_total AS total FROM bookings WHERE id = ?",
+      [id],
+    )
+  )[0];
 
 export async function shot(page: Page, name: string, fullPage = true) {
   const file = path.join(SHOTS, `${name}.png`);

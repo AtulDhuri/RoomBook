@@ -3,11 +3,7 @@ import { AuditModule } from "../audit/audit.module";
 import { CsrfService } from "../auth/csrf.service";
 import { ValidatedEnvironment } from "../config/app-config";
 import { DatabaseBackupController } from "./database-backup.controller";
-import {
-  DATABASE_BACKUP_CONFIG,
-  DatabaseBackupConfig,
-  DatabaseBackupService,
-} from "./database-backup.service";
+import { DATABASE_BACKUP_CONFIG, DatabaseBackupConfig, DatabaseBackupService } from "./database-backup.service";
 
 @Module({})
 export class DatabaseBackupModule {

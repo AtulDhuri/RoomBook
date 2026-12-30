@@ -21,8 +21,10 @@ const RETURN_COOKIE_SECONDS = 15 * 60;
 const MAX_PATH_LENGTH = 512;
 const SAFE_CHARACTERS = /^\/[A-Za-z0-9\-._~/?=&%+,]*$/;
 /** Pages that sign-in may return to. JSON and sign-in routes are not listed. */
-const RETURN_PAGES =
-  /^\/(?:$|\?)|^\/(?:bookings|guests|payments|staff|rooms|cancellation-policies|activity-log|settings|account\/password)(?:$|[/?])/;
+const RETURN_PAGES = new RegExp(
+  String.raw`^\/(?:$|\?)|^\/(?:bookings|guests|payments|staff|rooms|cancellation-policies|` +
+    String.raw`activity-log|settings|account\/password)(?:$|[/?])`,
+);
 
 export interface ReturnState {
   readonly expired: boolean;
@@ -81,8 +83,7 @@ export function refuseSignedOut(request: Request, response: Response): void {
 
   if (script || method === "GET" || method === "HEAD") {
     const previous = readReturnState(request);
-    const expired =
-      script || previous.expired || getRequestSessionState(request)?.status === "invalid";
+    const expired = script || previous.expired || getRequestSessionState(request)?.status === "invalid";
     const asked = request.originalUrl;
     const path = !script && isSafeReturnPath(asked) ? asked : previous.path;
 

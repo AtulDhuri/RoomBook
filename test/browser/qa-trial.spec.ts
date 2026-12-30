@@ -1,7 +1,18 @@
 /** Desktop-only access, the duplicate-payment warning and the desktop usability fixes. */
 import { Browser, devices } from "@playwright/test";
 import {
-  button, count, createBooking, createRoom, day, expect, info, shot, signIn, sql, test, url,
+  button,
+  count,
+  createBooking,
+  createRoom,
+  day,
+  expect,
+  info,
+  shot,
+  signIn,
+  sql,
+  test,
+  url,
 } from "./qa-helpers";
 
 test.skip(!info, "start test/browser/qa-server.js first");
@@ -25,10 +36,10 @@ test.describe("phones are asked to use a desktop", () => {
         const response = await phone.goto(url(path));
         expect(response!.status(), path).toBe(200);
         await expect(phone.getByRole("heading", { level: 1 })).toHaveText("Desktop Version Required");
+        await expect(phone.locator("main")).toContainText("This application is not available on mobile phones.");
         await expect(phone.locator("main")).toContainText(
-          "This application is not available on mobile phones.");
-        await expect(phone.locator("main")).toContainText(
-          "Please use a desktop, laptop, or large-screen tablet to continue.");
+          "Please use a desktop, laptop, or large-screen tablet to continue.",
+        );
         await expect(phone.locator("form, input, nav, script, .site-navigation")).toHaveCount(0);
         await expect(phone.locator("body")).not.toContainText("QA Admin");
       }
@@ -87,7 +98,8 @@ test.describe("possible duplicate payment", () => {
     await pay();
     await expect(warning).toBeVisible();
     await expect(page.locator("main")).toContainText(
-      "A similar payment was recently recorded for this booking. Do you want to record another payment?");
+      "A similar payment was recently recorded for this booking. Do you want to record another payment?",
+    );
     await shot(page, `duplicate-warning-${test.info().project.name}`, false);
     await page.getByRole("link", { name: "Cancel", exact: true }).click();
     await page.waitForURL(url(`/bookings/${made.id}`));
@@ -136,24 +148,39 @@ test.describe("desktop usability", () => {
     await page.fill('[name="from"]', day(5));
     await page.fill('[name="to"]', day(1));
     await page.locator("form.audit-filters button[type=submit]").click();
-    await expect(page.locator("[data-inline-error]").first())
-      .toHaveText("The To date must be the same as or after the From date.");
+    await expect(page.locator("[data-inline-error]").first()).toHaveText(
+      "The To date must be the same as or after the From date.",
+    );
   });
 
   test("form pages have unique HTML ids", async ({ page }) => {
     const [booking] = await sql("SELECT id FROM bookings WHERE status = 'confirmed' LIMIT 1");
-    for (const path of ["/bookings/new", "/bookings/walk-in", "/guests/new", "/rooms/new", "/staff/new",
-      "/cancellation-policies/new", ...(booking ? [`/bookings/${booking.id}/edit`, `/bookings/${booking.id}/extend`] : [])]) {
+    for (const path of [
+      "/bookings/new",
+      "/bookings/walk-in",
+      "/guests/new",
+      "/rooms/new",
+      "/staff/new",
+      "/cancellation-policies/new",
+      ...(booking ? [`/bookings/${booking.id}/edit`, `/bookings/${booking.id}/extend`] : []),
+    ]) {
       await page.goto(url(path));
-      expect(await page.evaluate(() => [...document.querySelectorAll("[id]")].map((e) => e.id)
-        .filter((id, i, all) => all.indexOf(id) !== i)), path).toEqual([]);
+      expect(
+        await page.evaluate(() =>
+          [...document.querySelectorAll("[id]")].map((e) => e.id).filter((id, i, all) => all.indexOf(id) !== i),
+        ),
+        path,
+      ).toEqual([]);
     }
   });
 
   test("guest and dashboard name links are comfortable targets", async ({ page }) => {
     const room = await createRoom(page);
     await createBooking(page, [room], { to: 2 });
-    for (const [path, selector] of [["/guests", ".guest-name-link"], ["/", ".dash-main a"]]) {
+    for (const [path, selector] of [
+      ["/guests", ".guest-name-link"],
+      ["/", ".dash-main a"],
+    ]) {
       await page.goto(url(path));
       const box = await page.locator(selector).first().boundingBox();
       expect(box!.height, selector).toBeGreaterThanOrEqual(30);

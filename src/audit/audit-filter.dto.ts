@@ -9,16 +9,9 @@ import {
 } from "./audit.service";
 
 /** Query fields accepted by GET /activity-log. No other field is accepted. */
-export const AUDIT_FILTER_QUERY_FIELDS = [
-  "from",
-  "to",
-  "actor",
-  "action",
-  "outcome",
-] as const;
+export const AUDIT_FILTER_QUERY_FIELDS = ["from", "to", "actor", "action", "outcome"] as const;
 
-export type AuditFilterQueryField =
-  (typeof AUDIT_FILTER_QUERY_FIELDS)[number];
+export type AuditFilterQueryField = (typeof AUDIT_FILTER_QUERY_FIELDS)[number];
 
 /** Stored actor/login identifiers are bounded by the audit column length. */
 export const AUDIT_FILTER_ACTOR_MAX_CHARACTERS = 254;
@@ -132,17 +125,13 @@ export { AuditEventFilterDto as AuditQueryDto };
  * arrays, control characters, and reversed ranges are rejected with HTTP
  * 400 before the service is invoked.
  */
-export function parseAuditEventFilterQuery(
-  query: unknown,
-): AuditEventFilter {
+export function parseAuditEventFilterQuery(query: unknown): AuditEventFilter {
   if (query === undefined || query === null) {
     return {};
   }
 
   if (!isRecord(query)) {
-    throw new AuditFilterValidationError([
-      { field: "query", rule: "type" },
-    ]);
+    throw new AuditFilterValidationError([{ field: "query", rule: "type" }]);
   }
 
   const issues: AuditFilterFieldIssue[] = [];
@@ -183,9 +172,7 @@ export function parseAuditEventFilterQuery(
   }
 
   if (actorText !== undefined) {
-    if (
-      Array.from(actorText).length > AUDIT_FILTER_ACTOR_MAX_CHARACTERS
-    ) {
+    if (Array.from(actorText).length > AUDIT_FILTER_ACTOR_MAX_CHARACTERS) {
       issues.push({ field: "actor", rule: "max_length" });
     } else {
       actor = actorText;
@@ -208,11 +195,7 @@ export function parseAuditEventFilterQuery(
     }
   }
 
-  if (
-    from !== undefined &&
-    to !== undefined &&
-    from.getTime() > to.getTime()
-  ) {
+  if (from !== undefined && to !== undefined && from.getTime() > to.getTime()) {
     issues.push({ field: "to", rule: "range_order" });
   }
 
@@ -298,11 +281,7 @@ function parseUtcCalendarDate(value: string): Date | null {
 
   const date = new Date(Date.UTC(year, month - 1, day));
 
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     return null;
   }
 
@@ -311,15 +290,7 @@ function parseUtcCalendarDate(value: string): Date | null {
 
 function endOfUtcCalendarDay(startOfDay: Date): Date {
   return new Date(
-    Date.UTC(
-      startOfDay.getUTCFullYear(),
-      startOfDay.getUTCMonth(),
-      startOfDay.getUTCDate(),
-      23,
-      59,
-      59,
-      999,
-    ),
+    Date.UTC(startOfDay.getUTCFullYear(), startOfDay.getUTCMonth(), startOfDay.getUTCDate(), 23, 59, 59, 999),
   );
 }
 

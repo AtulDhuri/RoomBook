@@ -1,4 +1,8 @@
-<section class="confirmation-page" aria-labelledby="booking-cancel-title" data-confirmation-page>
+<section
+  class="confirmation-page"
+  aria-labelledby="booking-cancel-title"
+  data-confirmation-page
+>
   <header class="page-heading">
     <h1 id="booking-cancel-title">{{pageTitle}}</h1>
     <p class="page-intro">Booking {{assessment.bookingReference}}</p>
@@ -12,17 +16,22 @@
     <p><strong>Cancellation policy:</strong> {{assessment.policyName}}</p>
     <p>
       <strong>Policy rule:</strong>
-      Free cancellation up to {{assessment.cutoffDays}} {{#if (eq assessment.cutoffDays 1)}}day{{else}}days{{/if}} before arrival, which is on or before {{formatDate assessment.cutoffDate}}.
+      Free cancellation up to {{assessment.cutoffDays}} {{#if (eq assessment.cutoffDays 1)}}day{{else}}days{{/if}}
+      before arrival, which is on or before {{formatDate assessment.cutoffDate}}.
       {{#if (eq assessment.chargeType "none")}}No charge applies after the cutoff.{{/if}}
-      {{#if (eq assessment.chargeType "fixed")}}After the cutoff, a fixed charge of {{formatInr assessment.chargeValue}} applies, capped at the accommodation total.{{/if}}
-      {{#if (eq assessment.chargeType "percent")}}After the cutoff, a charge of {{assessment.chargeValue}}% of the accommodation total applies.{{/if}}
+      {{#if (eq assessment.chargeType "fixed")}}After the cutoff, a fixed charge of {{formatInr assessment.chargeValue}}
+      applies, capped at the accommodation total.{{/if}}
+      {{#if (eq assessment.chargeType "percent")}}After the cutoff, a charge of {{assessment.chargeValue}}% of the
+      accommodation total applies.{{/if}}
     </p>
     <p>
       <strong>Timing:</strong>
       {{#if assessment.isLate}}
-        This cancellation is after the free-cancellation cutoff. The business date is {{formatDate assessment.businessDate}}.
+        This cancellation is after the free-cancellation cutoff. The business date is
+        {{formatDate assessment.businessDate}}.
       {{else}}
-        This cancellation is before the free-cancellation cutoff, so no charge applies. The business date is {{formatDate assessment.businessDate}}.
+        This cancellation is before the free-cancellation cutoff, so no charge applies. The business date is
+        {{formatDate assessment.businessDate}}.
       {{/if}}
     </p>
     <p><strong>Accommodation total:</strong> {{formatInr assessment.accommodationTotal}}</p>
@@ -30,16 +39,32 @@
     <p><strong>Payment total:</strong> {{formatInr assessment.paymentTotal}}</p>
     <p><strong>Outstanding balance:</strong> {{formatInr assessment.outstandingBalance}}</p>
     <p><strong>Overpayment amount:</strong> {{formatInr assessment.overpaymentAmount}}</p>
-    <p>Any amount owed is recorded with Record payment after confirmation. Any overpayment is returned outside this application.</p>
+    <p>Any amount owed is recorded with Record payment after confirmation. Any overpayment is returned outside this
+    application.</p>
   </div>
 
   <div class="confirmation-actions">
-    <form class="form-region" method="post" action="{{formAction}}" aria-label="Confirm cancellation of booking {{assessment.bookingReference}}">
+    <form
+      class="form-region"
+      method="post"
+      action="{{formAction}}"
+      aria-label="Confirm cancellation of booking {{assessment.bookingReference}}"
+    >
       {{> csrf-field token=csrfToken}}
       <div class="form-actions">
-        <button type="submit" name="confirm" value="yes" class="button button-primary">Confirm cancellation</button>
+        <button
+          type="submit"
+          name="confirm"
+          value="yes"
+          class="button button-primary"
+        >Confirm cancellation</button>
       </div>
     </form>
-    <a class="button button-secondary confirmation-cancel" data-confirmation-cancel href="{{backHref}}" aria-keyshortcuts="Escape">Keep booking</a>
+    <a
+      class="button button-secondary confirmation-cancel"
+      data-confirmation-cancel
+      href="{{backHref}}"
+      aria-keyshortcuts="Escape"
+    >Keep booking</a>
   </div>
 </section>

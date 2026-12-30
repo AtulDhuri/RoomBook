@@ -1,24 +1,12 @@
-import {
-  Controller,
-  ForbiddenException,
-  Get,
-  Query,
-  Render,
-  Req,
-  UseInterceptors,
-} from "@nestjs/common";
+import { Controller, ForbiddenException, Get, Query, Render, Req, UseInterceptors } from "@nestjs/common";
 import type { Request } from "express";
 
 import { CsrfService } from "../auth/csrf.service";
-import { navigationForSession } from "../auth/navigation-policy";
+import { layoutForSession } from "../auth/layout-view";
 import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
 import { SessionMode } from "../auth/session-record.entity";
-import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
-import {
-  FeedbackViewModel,
-  NavigationItem,
-} from "../common/views/view-models";
+import { LayoutViewModel } from "../common/views/view-models";
 import { DashboardInterceptor } from "../dashboard/dashboard.interceptors";
 import { StaffRole } from "../staff/staff-account.entity";
 
@@ -51,25 +39,16 @@ export interface LandingAction {
   readonly href: string;
 }
 
-export interface HomePageModel {
-  readonly productName: string;
+export interface HomePageModel extends LayoutViewModel {
   readonly pageTitle: string;
   readonly pageHeading: string;
   readonly pageIntro: string;
-  readonly displayName: string;
-  readonly role: StaffRole;
-  readonly navigation: NavigationItem[];
-  readonly csrfToken?: string;
-  readonly feedback?: FeedbackViewModel;
   readonly primaryAction: LandingAction;
   readonly secondaryActions: readonly LandingAction[];
 }
 
 function isHomeNotice(value: unknown): value is HomeNotice {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(HOME_NOTICES, value)
-  );
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(HOME_NOTICES, value);
 }
 
 /**
@@ -127,18 +106,13 @@ export function landingActionsForRole(role: StaffRole): {
  */
 @Controller()
 export class HomeController {
-  constructor(
-    private readonly csrf: CsrfService = new CsrfService(),
-  ) {}
+  constructor(private readonly csrf: CsrfService = new CsrfService()) {}
 
   @Get()
   @Roles(StaffRole.Admin, StaffRole.Staff)
   @Render(HOME_VIEW)
   @UseInterceptors(DashboardInterceptor)
-  landing(
-    @Req() request: Request,
-    @Query("notice") notice?: unknown,
-  ): HomePageModel {
+  landing(@Req() request: Request, @Query("notice") notice?: unknown): HomePageModel {
     const session = getRequestSession(request);
 
     if (
@@ -152,17 +126,11 @@ export class HomeController {
 
     const role = session.account.role;
     const actions = landingActionsForRole(role);
-    const csrfToken = this.csrfToken(request);
-
     return {
-      productName: DEFAULT_PRODUCT_NAME,
+      ...layoutForSession(session, HOME_ROUTE, this.csrf),
       pageTitle: HOME_PAGE_TITLE,
       pageHeading: HOME_PAGE_TITLE,
       pageIntro: "Choose what you need to do.",
-      displayName: session.account.displayName,
-      role,
-      navigation: navigationForSession(session, HOME_ROUTE),
-      ...(csrfToken !== undefined ? { csrfToken } : {}),
       ...(isHomeNotice(notice)
         ? {
             feedback: {
@@ -174,20 +142,6 @@ export class HomeController {
       primaryAction: actions.primaryAction,
       secondaryActions: actions.secondaryActions,
     };
-  }
-
-  private csrfToken(request: Request): string | undefined {
-    const session = getRequestSession(request);
-
-    if (session === null) {
-      return undefined;
-    }
-
-    try {
-      return this.csrf.createToken(session);
-    } catch {
-      return undefined;
-    }
   }
 }
 

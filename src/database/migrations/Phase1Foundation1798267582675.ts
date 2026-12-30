@@ -2,8 +2,7 @@ import { MigrationInterface, QueryRunner } from "typeorm";
 
 import { APPLICATION_BOOTSTRAP_STATE_ID } from "../../cli/application-bootstrap-state.entity";
 
-const TABLE_OPTIONS =
-  "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+const TABLE_OPTIONS = "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
 /**
  * Additive Phase 1 foundation migration.

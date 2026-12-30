@@ -46,13 +46,13 @@
     displayName: "Enter the name.",
     name: "Enter the name.",
     role: "Choose a role.",
-    noteText: "Write the note."
+    noteText: "Write the note.",
   };
 
   // Date filters answer with a rule code rather than a sentence.
   var RULES = {
     range_order: "The To date must be the same as or after the From date.",
-    calendar_date: "Enter a real date, like 25-12-2026."
+    calendar_date: "Enter a real date, like 25-12-2026.",
   };
 
   function message(name, text) {
@@ -138,7 +138,9 @@
         return;
       }
       if (error.name === "roomId" && form.querySelector("[data-room-grid]")) {
-        form.querySelector("[data-room-grid]").insertAdjacentElement("afterend", note(message(error.name, error.message)));
+        form
+          .querySelector("[data-room-grid]")
+          .insertAdjacentElement("afterend", note(message(error.name, error.message)));
         return;
       }
       var actions = form.querySelector(".form-actions");
@@ -331,7 +333,10 @@
         var check = method === "POST" ? bookingCheck(action, data) : null;
         showErrors(form, [
           check
-            ? { message: "No reply from the server. The booking may already be saved. Check before trying again.", link: check }
+            ? {
+                message: "No reply from the server. The booking may already be saved. Check before trying again.",
+                link: check,
+              }
             : { message: "No connection. Check the network, then check if it was saved." },
         ]);
       });
@@ -346,7 +351,7 @@
         button.form.noValidate = true;
       }
     },
-    true
+    true,
   );
 
   // Coming back with the Back button must not leave a button stuck.

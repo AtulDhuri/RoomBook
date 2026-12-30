@@ -1,4 +1,7 @@
-<section class="booking-nightly-rates night-rates-block" aria-labelledby="{{id}}-title">
+<section
+  class="booking-nightly-rates night-rates-block"
+  aria-labelledby="{{id}}-title"
+>
   <h3 id="{{id}}-title">{{title}}</h3>
   {{#if nights}}
     <div class="staff-records booking-nightly-rate-records">
@@ -13,10 +16,16 @@
         <tbody>
           {{#each nights}}
             <tr class="staff-record booking-nightly-rate-record">
-              <td class="staff-record-field" data-label="Stay date">
+              <td
+                class="staff-record-field"
+                data-label="Stay date"
+              >
                 <span class="staff-record-value">{{formatDate stayDate}}</span>
               </td>
-              <td class="staff-record-field" data-label="Nightly rate">
+              <td
+                class="staff-record-field"
+                data-label="Nightly rate"
+              >
                 <span class="staff-record-value">{{formatInr nightlyRate}}</span>
               </td>
             </tr>

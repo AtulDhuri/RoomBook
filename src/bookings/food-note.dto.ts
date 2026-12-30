@@ -1,10 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 
 import { isCanonicalDate, isRoomUuid } from "../rooms/room-validation";
-import {
-  FOOD_NOTE_TEXT_MAX_CHARACTERS,
-  FOOD_NOTE_TEXT_MIN_CHARACTERS,
-} from "./booking-food-note.entity";
+import { FOOD_NOTE_TEXT_MAX_CHARACTERS, FOOD_NOTE_TEXT_MIN_CHARACTERS } from "./booking-food-note.entity";
 
 export interface FoodNoteRequestIssue {
   readonly field: string;
@@ -58,22 +55,16 @@ export interface DeleteFoodNoteDto {
   readonly action: string;
 }
 
-export const NOTE_TEXT_RULE = `Enter a food note of ${FOOD_NOTE_TEXT_MIN_CHARACTERS} to ${FOOD_NOTE_TEXT_MAX_CHARACTERS.toLocaleString("en-US")} characters without disallowed control characters.`;
-export const SERVICE_DATE_RULE =
-  "Choose a real calendar date, or leave the service date empty.";
+export const NOTE_TEXT_RULE =
+  `Enter a food note of ${FOOD_NOTE_TEXT_MIN_CHARACTERS} to ` +
+  `${FOOD_NOTE_TEXT_MAX_CHARACTERS.toLocaleString("en-US")} characters without disallowed control characters.`;
+export const SERVICE_DATE_RULE = "Choose a real calendar date, or leave the service date empty.";
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const BOOKING_ID_RULE = "Choose a valid booking.";
 const NOTE_ID_RULE = "Choose a valid food note.";
 
-const NOTE_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "noteText",
-  "serviceDate",
-]);
+const NOTE_FIELDS = new Set(["_csrf", "intent", "action", "noteText", "serviceDate"]);
 const DELETE_FIELDS = new Set(["_csrf", "intent", "action"]);
 const CREATE_ACTIONS = new Set(["create", "add", "save"]);
 const UPDATE_ACTIONS = new Set(["save", "update"]);
@@ -129,9 +120,7 @@ export function isFoodNoteTextValid(value: unknown): value is string {
 
 function requireRecord(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new FoodNoteRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new FoodNoteRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -142,9 +131,7 @@ function rejectUnknownFields(
   allowed: ReadonlySet<string>,
   issues: FoodNoteRequestIssue[],
 ): void {
-  const hasUnknownName = Object.getOwnPropertyNames(source).some(
-    (key) => !allowed.has(key),
-  );
+  const hasUnknownName = Object.getOwnPropertyNames(source).some((key) => !allowed.has(key));
 
   if (hasUnknownName || Object.getOwnPropertySymbols(source).length > 0) {
     issues.push({ field: "form", rule: UNKNOWN_FIELD_RULE });
@@ -195,10 +182,7 @@ function readAction(
  * empty or whitespace-only value is `null`; otherwise it must be a real
  * canonical `YYYY-MM-DD` date.
  */
-function readServiceDate(
-  source: Record<string, unknown>,
-  issues: FoodNoteRequestIssue[],
-): string | null | undefined {
+function readServiceDate(source: Record<string, unknown>, issues: FoodNoteRequestIssue[]): string | null | undefined {
   if (!hasOwn(source, "serviceDate")) {
     return undefined;
   }
@@ -222,10 +206,7 @@ function readServiceDate(
   return trimmed;
 }
 
-function readNoteText(
-  source: Record<string, unknown>,
-  issues: FoodNoteRequestIssue[],
-): string | undefined {
+function readNoteText(source: Record<string, unknown>, issues: FoodNoteRequestIssue[]): string | undefined {
   if (!hasOwn(source, "noteText")) {
     return undefined;
   }
@@ -311,9 +292,7 @@ export function parseDeleteFoodNoteDto(body: unknown): DeleteFoodNoteDto {
 /** Rejects a malformed Booking route identifier before any lookup. */
 export function parseFoodNoteBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new FoodNoteRequestValidationError([
-      { field: "id", rule: BOOKING_ID_RULE },
-    ]);
+    throw new FoodNoteRequestValidationError([{ field: "id", rule: BOOKING_ID_RULE }]);
   }
 
   return value.toLowerCase();
@@ -322,9 +301,7 @@ export function parseFoodNoteBookingId(value: unknown): string {
 /** Rejects a malformed note route identifier before any lookup. */
 export function parseFoodNoteId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new FoodNoteRequestValidationError([
-      { field: "noteId", rule: NOTE_ID_RULE },
-    ]);
+    throw new FoodNoteRequestValidationError([{ field: "noteId", rule: NOTE_ID_RULE }]);
   }
 
   return value.toLowerCase();

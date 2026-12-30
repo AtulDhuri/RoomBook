@@ -1,0 +1,35 @@
+<section
+  class="staff-form-section booking-food-notes"
+  aria-labelledby="booking-food-notes-title"
+>
+  <h2 id="booking-food-notes-title">Food notes</h2>
+  <p>Food notes are plain notes for staff. They are not charges and never change the accommodation total.</p>
+  {{#if foodNotes}}
+    <ul class="preference-list">
+      {{#each foodNotes}}
+        <li class="preference-record">
+          <h3 class="preference-category">
+            {{#if serviceDate}}
+              For
+              {{formatDate serviceDate}}
+            {{else}}
+              No service date
+            {{/if}}
+          </h3>
+          <p class="preference-details">{{noteText}}</p>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="staff-empty">No food notes recorded yet.</p>
+  {{/if}}
+  <div class="form-actions">
+    <a
+      class="button button-secondary"
+      href="/bookings/{{booking.id}}/food-notes"
+    >Manage food notes</a>
+  </div>
+  {{#if (eq booking.status "checked_out")}}<p>This booking is checked out, so its food notes are read-only.</p>{{/if}}
+  {{#if (eq booking.status "cancelled")}}<p>This booking is cancelled, so its food notes are read-only.</p>{{/if}}
+  {{#if (eq booking.status "no_show")}}<p>This booking is marked as no show, so its food notes are read-only.</p>{{/if}}
+</section>

@@ -4,7 +4,19 @@
  * The backup tests also need MYSQLDUMP_PATH and MYSQL_PATH (or both on PATH).
  */
 import { ChildProcess, execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import * as http from "node:http";
 import * as https from "node:https";
 import { tmpdir } from "node:os";
@@ -38,38 +50,52 @@ suite("production security and backups", () => {
 
   const run = (script: string, args: string[] = [], env: NodeJS.ProcessEnv = {}) => {
     const result = spawnSync(process.execPath, [join(ROOT, "ops", script), ...args], {
-      env: { ...base, ...env }, encoding: "utf8", cwd: work, timeout: 180_000,
+      env: { ...base, ...env },
+      encoding: "utf8",
+      cwd: work,
+      timeout: 180_000,
     });
     return { code: result.status, output: result.stdout + result.stderr };
   };
   const connect = (user: string, password: string, extra: Record<string, unknown> = {}) =>
     createConnection({ host: "127.0.0.1", port, user, password, ssl: { ca: readFileSync(ca, "utf8") }, ...extra });
   const backupFiles = (directory = backups) =>
-    existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".enc")).sort() : [];
+    existsSync(directory)
+      ? readdirSync(directory)
+          .filter((name) => name.endsWith(".enc"))
+          .sort()
+      : [];
 
   beforeAll(async () => {
     root = await createConnection({
-      host: "127.0.0.1", port, user: process.env.QA_DB_ROOT_USER ?? "root",
+      host: "127.0.0.1",
+      port,
+      user: process.env.QA_DB_ROOT_USER ?? "root",
       password: process.env.QA_DB_ROOT_PASSWORD ?? "",
     });
     const [[{ datadir }]] = (await root.query("SELECT @@datadir AS datadir")) as any;
     ca = join(datadir, "ca.pem");
     await root.query(`CREATE DATABASE \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
-    await root.query(
-      "CREATE USER IF NOT EXISTS 'qa_dba'@'127.0.0.1' IDENTIFIED BY 'qa-dba-password'",
-    );
+    await root.query("CREATE USER IF NOT EXISTS 'qa_dba'@'127.0.0.1' IDENTIFIED BY 'qa-dba-password'");
     await root.query("GRANT ALL ON *.* TO 'qa_dba'@'127.0.0.1' WITH GRANT OPTION");
     for (const name of ["app", "migrator", "backup", "restore"]) {
       await root.query(`DROP USER IF EXISTS 'room_booking_${name}'@'127.0.0.1'`);
     }
     base = {
       ...process.env,
-      OPS_ENV_FILE: "", APP_ENV_FILE: "",
-      DB_HOST: "127.0.0.1", DB_PORT: String(port), DB_NAME: database,
-      DB_SSL_MODE: "verify_ca", DB_SSL_CA: ca,
-      DB_ACCOUNT_HOSTS: "127.0.0.1", DB_ADMIN_USER: "qa_dba", DB_ADMIN_PASSWORD: "qa-dba-password",
+      OPS_ENV_FILE: "",
+      APP_ENV_FILE: "",
+      DB_HOST: "127.0.0.1",
+      DB_PORT: String(port),
+      DB_NAME: database,
+      DB_SSL_MODE: "verify_ca",
+      DB_SSL_CA: ca,
+      DB_ACCOUNT_HOSTS: "127.0.0.1",
+      DB_ADMIN_USER: "qa_dba",
+      DB_ADMIN_PASSWORD: "qa-dba-password",
       ...PASSWORDS,
-      BACKUP_DIR: backups, BACKUP_OFFSITE_DIR: offsite,
+      BACKUP_DIR: backups,
+      BACKUP_OFFSITE_DIR: offsite,
       BACKUP_PUBLIC_KEY: join(keys, "backup-public.pem"),
       BACKUP_PRIVATE_KEY: join(keys, "backup-private.pem"),
       BACKUP_PRIVATE_KEY_PASSPHRASE: PASSPHRASE,
@@ -78,8 +104,11 @@ suite("production security and backups", () => {
     mkdirSync(offsite);
 
     // Build exactly what production runs, without touching dist/.
-    execFileSync(process.execPath, [join(ROOT, "node_modules/typescript/bin/tsc"), "-p",
-      join(ROOT, "tsconfig.build.json"), "--outDir", buildDir], { cwd: ROOT });
+    execFileSync(
+      process.execPath,
+      [join(ROOT, "node_modules/typescript/bin/tsc"), "-p", join(ROOT, "tsconfig.build.json"), "--outDir", buildDir],
+      { cwd: ROOT },
+    );
     cpSync(join(ROOT, "views"), join(buildDir, "views"), { recursive: true });
     cpSync(join(ROOT, "public"), join(buildDir, "public"), { recursive: true });
   });
@@ -108,9 +137,17 @@ suite("production security and backups", () => {
     });
 
     it("runs migrations with the migration account only", () => {
-      const cli = (env: NodeJS.ProcessEnv) => spawnSync(process.execPath,
-        [join(ROOT, "node_modules/typeorm/cli.js"), "migration:run", "-d", join(buildDir, "database/data-source.cli.js")],
-        { env: { ...base, ...appEnv(0), ...env }, encoding: "utf8", cwd: work });
+      const cli = (env: NodeJS.ProcessEnv) =>
+        spawnSync(
+          process.execPath,
+          [
+            join(ROOT, "node_modules/typeorm/cli.js"),
+            "migration:run",
+            "-d",
+            join(buildDir, "database/data-source.cli.js"),
+          ],
+          { env: { ...base, ...appEnv(0), ...env }, encoding: "utf8", cwd: work },
+        );
       expect(cli({ DB_MIGRATION_PASSWORD: "" }).status).not.toBe(0);
       const result = cli({ DB_MIGRATION_USERNAME: "room_booking_migrator" });
       expect(result.stdout + result.stderr).toContain("PaymentSubmissionKey1798267582686");
@@ -120,9 +157,15 @@ suite("production security and backups", () => {
     it("limits the application account to reading and writing its own database", async () => {
       const app = await connect("room_booking_app", PASSWORDS.APP_DB_PASSWORD, { database });
       for (const sql of [
-        "CREATE TABLE x (id INT)", "DROP TABLE guests", "ALTER TABLE guests ADD x INT", "TRUNCATE TABLE payments",
-        "SELECT * FROM mysql.user", "CREATE DATABASE rb_restore_no", "SET GLOBAL local_infile = 1",
-        "CREATE USER x IDENTIFIED BY 'y'", "SELECT 'x' INTO OUTFILE 'x'",
+        "CREATE TABLE x (id INT)",
+        "DROP TABLE guests",
+        "ALTER TABLE guests ADD x INT",
+        "TRUNCATE TABLE payments",
+        "SELECT * FROM mysql.user",
+        "CREATE DATABASE rb_restore_no",
+        "SET GLOBAL local_infile = 1",
+        "CREATE USER x IDENTIFIED BY 'y'",
+        "SELECT 'x' INTO OUTFILE 'x'",
       ]) {
         await expect(app.query(sql)).rejects.toThrow(/denied|secure-file-priv/i);
       }
@@ -142,9 +185,14 @@ suite("production security and backups", () => {
     });
 
     it("refuses an unencrypted connection", async () => {
-      await expect(createConnection({
-        host: "127.0.0.1", port, user: "room_booking_app", password: PASSWORDS.APP_DB_PASSWORD,
-      })).rejects.toThrow();
+      await expect(
+        createConnection({
+          host: "127.0.0.1",
+          port,
+          user: "room_booking_app",
+          password: PASSWORDS.APP_DB_PASSWORD,
+        }),
+      ).rejects.toThrow();
     });
 
     it("passes db-verify for the application and fails it for an administrator", async () => {
@@ -191,21 +239,34 @@ suite("production security and backups", () => {
     let output = "";
 
     /** A request as the trusted proxy on this machine would forward it. */
-    const request = (path: string, options: {
-      method?: string; headers?: Record<string, string>; body?: string; localAddress?: string;
-    } = {}) => new Promise<{ status: number; headers: http.IncomingHttpHeaders; text: string }>((resolve, reject) => {
-      const outgoing = http.request(
-        { host: "127.0.0.1", port: listen, path, method: options.method ?? "GET", localAddress: options.localAddress,
-          headers: { "x-forwarded-proto": "https", ...options.headers } },
-        (response) => {
-          let text = "";
-          response.on("data", (chunk) => (text += chunk));
-          response.on("end", () => resolve({ status: response.statusCode!, headers: response.headers, text }));
-        },
-      );
-      outgoing.on("error", reject);
-      outgoing.end(options.body);
-    });
+    const request = (
+      path: string,
+      options: {
+        method?: string;
+        headers?: Record<string, string>;
+        body?: string;
+        localAddress?: string;
+      } = {},
+    ) =>
+      new Promise<{ status: number; headers: http.IncomingHttpHeaders; text: string }>((resolve, reject) => {
+        const outgoing = http.request(
+          {
+            host: "127.0.0.1",
+            port: listen,
+            path,
+            method: options.method ?? "GET",
+            localAddress: options.localAddress,
+            headers: { "x-forwarded-proto": "https", ...options.headers },
+          },
+          (response) => {
+            let text = "";
+            response.on("data", (chunk) => (text += chunk));
+            response.on("end", () => resolve({ status: response.statusCode!, headers: response.headers, text }));
+          },
+        );
+        outgoing.on("error", reject);
+        outgoing.end(options.body);
+      });
 
     const signIn = async (password: string, forwardedFor: string, login = "owner@example.test") => {
       const headers = { "x-forwarded-for": forwardedFor };
@@ -214,7 +275,8 @@ suite("production security and backups", () => {
       const token = /name="_csrf" value="([^"]+)"/.exec(page.text)![1].replace(/&#x3D;/g, "=");
       const body = new URLSearchParams({ _csrf: token, loginIdentifier: login, password }).toString();
       return request("/adm-0123456789abcdef", {
-        method: "POST", body,
+        method: "POST",
+        body,
         headers: { ...headers, cookie: cookies, "content-type": "application/x-www-form-urlencoded" },
       });
     };
@@ -224,19 +286,29 @@ suite("production security and backups", () => {
       child.stdout!.on("data", (chunk) => (output += chunk));
       child.stderr!.on("data", (chunk) => (output += chunk));
       for (let i = 0; i < 150; i += 1) {
-        if (await request("/").then(() => true, () => false)) return;
+        if (
+          await request("/").then(
+            () => true,
+            () => false,
+          )
+        )
+          return;
         await new Promise((done) => setTimeout(done, 200));
       }
       throw new Error(`The application did not start: ${output}`);
     };
-    const stop = () => new Promise<void>((done) => {
-      child.once("exit", () => done());
-      child.kill();
-    });
+    const stop = () =>
+      new Promise<void>((done) => {
+        child.once("exit", () => done());
+        child.kill();
+      });
 
     beforeAll(async () => {
-      execFileSync(process.execPath, [join(buildDir, "cli/bootstrap-admin.js")],
-        { env: { ...base, ...appEnv(listen) }, cwd: work, stdio: "pipe" });
+      execFileSync(process.execPath, [join(buildDir, "cli/bootstrap-admin.js")], {
+        env: { ...base, ...appEnv(listen) },
+        cwd: work,
+        stdio: "pipe",
+      });
       await start();
     });
     afterAll(async () => stop());
@@ -244,20 +316,31 @@ suite("production security and backups", () => {
     it("redirects plain HTTP to the configured origin and refuses plain forms", async () => {
       const read = await request("/bookings?x=1", { headers: { "x-forwarded-proto": "http", host: "evil.example" } });
       expect([read.status, read.headers.location]).toEqual([308, "https://bookings.example.test/bookings?x=1"]);
-      const write = await request("/bookings", { method: "POST", headers: { "x-forwarded-proto": "http" }, body: "a=1" });
+      const write = await request("/bookings", {
+        method: "POST",
+        headers: { "x-forwarded-proto": "http" },
+        body: "a=1",
+      });
       expect(write.status).toBe(403);
     });
 
     it("ignores forwarded headers from a sender that is not a listed proxy", async () => {
       const port = listen + 3;
       const other = spawn(process.execPath, [join(buildDir, "main.js")], {
-        env: { ...base, ...appEnv(port), TRUST_PROXY: "10.9.9.9" }, cwd: work, stdio: "ignore",
+        env: { ...base, ...appEnv(port), TRUST_PROXY: "10.9.9.9" },
+        cwd: work,
+        stdio: "ignore",
       });
       try {
-        const claim = () => new Promise<number>((resolve, reject) => http.get(
-          { host: "127.0.0.1", port, path: "/", headers: { "x-forwarded-proto": "https" } },
-          (response) => { response.resume(); resolve(response.statusCode!); },
-        ).on("error", reject));
+        const claim = () =>
+          new Promise<number>((resolve, reject) =>
+            http
+              .get({ host: "127.0.0.1", port, path: "/", headers: { "x-forwarded-proto": "https" } }, (response) => {
+                response.resume();
+                resolve(response.statusCode!);
+              })
+              .on("error", reject),
+          );
         let status = 0;
         for (let i = 0; i < 150 && status === 0; i += 1) {
           status = await claim().catch(() => 0);
@@ -275,19 +358,29 @@ suite("production security and backups", () => {
       // MySQL's self-signed pair stands in for a real certificate.
       const secure = spawn(process.execPath, [join(buildDir, "main.js")], {
         env: {
-          ...base, ...appEnv(port), TRUST_PROXY: "", LISTEN_HOST: "127.0.0.1",
-          TLS_CERT_PATH: join(ca, "..", "server-cert.pem"), TLS_KEY_PATH: join(ca, "..", "server-key.pem"),
+          ...base,
+          ...appEnv(port),
+          TRUST_PROXY: "",
+          LISTEN_HOST: "127.0.0.1",
+          TLS_CERT_PATH: join(ca, "..", "server-cert.pem"),
+          TLS_KEY_PATH: join(ca, "..", "server-key.pem"),
         },
-        cwd: work, stdio: "ignore",
+        cwd: work,
+        stdio: "ignore",
       });
       try {
-        const get = () => new Promise<{ status: number; cookies: string[] }>((resolve, reject) => https.get(
-          { host: "127.0.0.1", port, path: "/adm-0123456789abcdef", rejectUnauthorized: false },
-          (response) => {
-            response.resume();
-            resolve({ status: response.statusCode!, cookies: response.headers["set-cookie"] ?? [] });
-          },
-        ).on("error", reject));
+        const get = () =>
+          new Promise<{ status: number; cookies: string[] }>((resolve, reject) =>
+            https
+              .get(
+                { host: "127.0.0.1", port, path: "/adm-0123456789abcdef", rejectUnauthorized: false },
+                (response) => {
+                  response.resume();
+                  resolve({ status: response.statusCode!, cookies: response.headers["set-cookie"] ?? [] });
+                },
+              )
+              .on("error", reject),
+          );
         let page: Awaited<ReturnType<typeof get>> | undefined;
         for (let i = 0; i < 150 && !page; i += 1) {
           page = await get().catch(() => undefined);
@@ -316,7 +409,8 @@ suite("production security and backups", () => {
 
     it("requires the CSRF token", async () => {
       const response = await request("/adm-0123456789abcdef", {
-        method: "POST", body: "loginIdentifier=a&password=b",
+        method: "POST",
+        body: "loginIdentifier=a&password=b",
         headers: { "content-type": "application/x-www-form-urlencoded" },
       });
       expect(response.status).toBe(403);
@@ -337,8 +431,14 @@ suite("production security and backups", () => {
     });
 
     it("writes no passwords, secrets or request values to its output", () => {
-      for (const secret of [PASSWORDS.APP_DB_PASSWORD, "wrong-password", "Owner-password-1", "owner@example.test",
-        appEnv(listen).SESSION_SECRET!, "adm-0123456789abcdef"]) {
+      for (const secret of [
+        PASSWORDS.APP_DB_PASSWORD,
+        "wrong-password",
+        "Owner-password-1",
+        "owner@example.test",
+        appEnv(listen).SESSION_SECRET!,
+        "adm-0123456789abcdef",
+      ]) {
         expect(output).not.toContain(secret);
       }
     });
@@ -352,17 +452,25 @@ suite("production security and backups", () => {
     });
 
     it.each(["DB_PASSWORD", "SESSION_SECRET", "PUBLIC_ORIGIN", "ADMIN_LOGIN_PATH"])(
-      "exits, naming the setting, when %s is missing", (setting) => {
+      "exits, naming the setting, when %s is missing",
+      (setting) => {
         const result = spawnSync(process.execPath, [join(buildDir, "main.js")], {
-          env: { ...base, ...appEnv(listen + 1), [setting]: "" }, cwd: work, encoding: "utf8", timeout: 30_000,
+          env: { ...base, ...appEnv(listen + 1), [setting]: "" },
+          cwd: work,
+          encoding: "utf8",
+          timeout: 30_000,
         });
         expect(result.status).toBe(1);
         expect(result.stderr).toContain(setting);
-      });
+      },
+    );
 
     it("exits when the database is unreachable, so a supervisor can restart it", () => {
       const result = spawnSync(process.execPath, [join(buildDir, "main.js")], {
-        env: { ...base, ...appEnv(listen + 2), DB_PORT: "1" }, cwd: work, encoding: "utf8", timeout: 30_000,
+        env: { ...base, ...appEnv(listen + 2), DB_PORT: "1" },
+        cwd: work,
+        encoding: "utf8",
+        timeout: 30_000,
       });
       expect(result.status).toBe(1);
       expect(result.stderr).not.toContain(PASSWORDS.APP_DB_PASSWORD);
@@ -372,7 +480,8 @@ suite("production security and backups", () => {
   describe("backup and restore", () => {
     const fingerprint = async (schema: string) => {
       const [tables] = await root.query<any[]>(
-        "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? ORDER BY table_name", [schema],
+        "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? ORDER BY table_name",
+        [schema],
       );
       const result: Record<string, unknown> = {};
       for (const { name } of tables) {
@@ -388,7 +497,8 @@ suite("production security and backups", () => {
       expect(run("backup-keys.js", [keys]).code).toBe(0);
       // Text, binary-looking and decimal values that a restore must keep exactly.
       await root.query(
-        `INSERT INTO \`${database}\`.guests (id, full_name, phone, identity_reference, is_active, created_at, updated_at)
+        `INSERT INTO \`${database}\`.guests
+           (id, full_name, phone, identity_reference, is_active, created_at, updated_at)
          VALUES (UUID(), 'Zoë "Quote" \\\\ नमस्ते 🏨', '9000000000', 'SECRET-ID-123', 1, NOW(3), NOW(3))`,
       );
     });
@@ -437,7 +547,9 @@ suite("production security and backups", () => {
       expect(altered.output).toMatch(/integrity check|incorrect|invalid/i);
       expect(altered.code).toBe(1);
       rmSync(join(backups, "altered.enc"));
-      expect(restore(name, "rb_restore_wrongkey", { BACKUP_PRIVATE_KEY_PASSPHRASE: "not-the-passphrase" }).code).toBe(1);
+      expect(restore(name, "rb_restore_wrongkey", { BACKUP_PRIVATE_KEY_PASSPHRASE: "not-the-passphrase" }).code).toBe(
+        1,
+      );
       const [schemas] = await root.query<any[]>("SHOW DATABASES LIKE 'rb\\_restore\\_%'");
       expect(schemas.map((r) => Object.values(r)[0])).toEqual([restored]);
     });
@@ -447,8 +559,13 @@ suite("production security and backups", () => {
       const before = backupFiles();
       const result = run("backup.js", [], {
         BACKUP_DB_PASSWORD: "wrong-password-value-123",
-        BACKUP_ALERT_COMMAND: JSON.stringify([process.execPath, "-e",
-          "require('fs').writeFileSync(process.argv[1], process.argv[2])", marker, "{message}"]),
+        BACKUP_ALERT_COMMAND: JSON.stringify([
+          process.execPath,
+          "-e",
+          "require('fs').writeFileSync(process.argv[1], process.argv[2])",
+          marker,
+          "{message}",
+        ]),
       });
       expect(result.code).toBe(1);
       expect(result.output).toContain("backup_failed");

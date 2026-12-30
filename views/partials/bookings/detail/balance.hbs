@@ -1,0 +1,53 @@
+<section
+  class="staff-form-section"
+  aria-labelledby="booking-balance-title"
+>
+  <h2 id="booking-balance-title">Balance</h2>
+  <div class="money">
+    {{#if (eq booking.status "cancelled")}}
+      <div><span>Cancellation charge</span><strong>{{formatInr balance.effectiveCharge}}</strong></div>
+    {{else}}
+      {{#if (eq booking.status "no_show")}}
+        <div><span>No-show charge</span><strong>{{formatInr balance.effectiveCharge}}</strong></div>
+      {{else}}
+        <div><span>Total</span><strong>{{formatInr booking.accommodationTotal}}</strong></div>
+      {{/if}}
+    {{/if}}
+    <div><span>Paid</span><strong>{{formatInr balance.paymentTotal}}</strong></div>
+    {{#if hasOutstandingBalance}}
+      <div class="is-due"><span>Balance</span><strong>{{formatInr balance.outstandingBalance}}</strong></div>
+    {{else}}
+      {{#if hasOverpayment}}
+        <div class="is-refund"><span>Overpaid</span><strong>{{formatInr balance.overpaymentAmount}}</strong></div>
+      {{else}}
+        <div class="is-clear"><span>Balance</span><strong>{{formatInr balance.outstandingBalance}}</strong></div>
+      {{/if}}
+    {{/if}}
+  </div>
+  {{#if tax}}<p>The total includes {{tax.name}} of {{formatInr tax.amount}}.</p>{{/if}}
+  <p>
+    {{#if hasOutstandingBalance}}
+      Outstanding balance: {{formatInr balance.outstandingBalance}} is still to be received.
+    {{else}}
+      {{#if hasOverpayment}}
+        Payment received is
+        {{formatInr balance.overpaymentAmount}}
+        more than the charge. Any refund is handled outside this application.
+      {{else}}
+        Nothing is outstanding. Payment received equals the charge.
+      {{/if}}
+    {{/if}}
+  </p>
+  {{#if hasOutstandingBalance}}
+    <div class="form-actions">
+      <a
+        {{#if (eq booking.status "confirmed")}}class="button button-secondary"
+        {{else}}{{#if (eq booking.status "checked_in")}}class="button button-secondary"
+        {{else}}class="button button-primary"{{/if}}{{/if}}
+        href="/bookings/{{booking.id}}/payments/new"
+      >
+      Record payment
+      </a>
+    </div>
+  {{/if}}
+</section>

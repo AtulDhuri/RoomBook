@@ -50,14 +50,8 @@ export class DatabaseBackupController {
   @Post("download")
   @Roles(StaffRole.Admin)
   @CsrfProtected()
-  async download(
-    @Body() body: unknown,
-    @Req() request: Request,
-    @Res() response: Response,
-  ): Promise<void> {
-    const record = typeof body === "object" && body !== null
-      ? body as Record<string, unknown>
-      : {};
+  async download(@Body() body: unknown, @Req() request: Request, @Res() response: Response): Promise<void> {
+    const record = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
     if (Object.keys(record).some((key) => key !== "_csrf")) {
       throw new BadRequestException("The backup request is invalid.");
     }

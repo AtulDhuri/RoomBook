@@ -30,10 +30,7 @@ function session(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function requestDouble(
-  resolvedSession: unknown = session(),
-  query: Record<string, unknown> = {},
-): Request {
+function requestDouble(resolvedSession: unknown = session(), query: Record<string, unknown> = {}): Request {
   return {
     ip: "127.0.0.1",
     socket: { remoteAddress: "127.0.0.1" },
@@ -76,9 +73,11 @@ function controllerWith(): AuthController {
 
 function render(view: string, model: unknown): Promise<string> {
   const app = express();
-  (app as unknown as {
-    setLocal(key: string, value: unknown): unknown;
-  }).setLocal = (key, value) => app.set(key, value);
+  (
+    app as unknown as {
+      setLocal(key: string, value: unknown): unknown;
+    }
+  ).setLocal = (key, value) => app.set(key, value);
   configureHandlebarsViews(app as never, {
     viewsDirectory: join(__dirname, "..", "..", "..", "views"),
   });
@@ -97,16 +96,13 @@ function render(view: string, model: unknown): Promise<string> {
 
 describe("authentication pages", () => {
   it("renders a no-JavaScript login form with CSRF, labels, and autocomplete", async () => {
-    const model = await controllerWith().showStaffLogin(
-      requestDouble(),
-      responseDouble() as unknown as Response,
-    );
+    const model = await controllerWith().showStaffLogin(requestDouble(), responseDouble() as unknown as Response);
     const html = await render("auth/login", model);
 
-    expect(html).toContain("<h1 id=\"login-page-title\">Staff sign in</h1>");
+    expect(html).toContain('<h1 id="login-page-title">Staff sign in</h1>');
     expect(html).toContain("Use your staff login and password.");
-    expect(html).toContain('method="post" action="/login/staff"');
-    expect(html).toContain('name="_csrf" value="csrf-token"');
+    expect(html).toMatch(/method="post"\s+action="\/login\/staff"/);
+    expect(html).toMatch(/name="_csrf"\s+value="csrf-token"/);
     expect(html).toContain('for="loginIdentifier"');
     expect(html).toContain('name="loginIdentifier"');
     expect(html).toContain('autocomplete="username"');
@@ -124,16 +120,12 @@ describe("authentication pages", () => {
       pageTitle: "Staff sign in",
       csrfToken: "csrf-token",
       loginIdentifier: 'sam <script>alert("x")</script>',
-      fieldErrors: [
-        { field: "loginIdentifier", message: "Enter your staff login." },
-      ],
+      fieldErrors: [{ field: "loginIdentifier", message: "Enter your staff login." }],
       feedback: { kind: "error", text: "Check your details." },
     };
     const html = await render("auth/login", model);
 
-    expect(html).toContain(
-      "sam &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;",
-    );
+    expect(html).toContain("sam &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(html).not.toContain('<script>alert("x")</script>');
     expect(html).toContain("There is a problem");
     expect(html).toContain("Login identifier: Enter your staff login.");
@@ -159,12 +151,10 @@ describe("authentication pages", () => {
     };
     const html = await render("auth/password", model);
 
-    expect(html).toContain(
-      "<h1 id=\"password-page-title\">Change password</h1>",
-    );
+    expect(html).toContain('<h1 id="password-page-title">Change password</h1>');
     expect(html).toContain("Enter your current password, then choose a new one.");
-    expect(html).toContain('method="post" action="/account/password"');
-    expect(html).toContain('name="_csrf" value="csrf-token"');
+    expect(html).toMatch(/method="post"\s+action="\/account\/password"/);
+    expect(html).toMatch(/name="_csrf"\s+value="csrf-token"/);
     expect(html).toContain('autocomplete="current-password"');
     expect(html).toContain('autocomplete="new-password"');
     expect(html).toContain('for="confirmPassword"');
@@ -188,10 +178,7 @@ describe("authentication pages", () => {
         mustChangePassword: true,
       },
     });
-    const html = await render(
-      "auth/password",
-      controllerWith().passwordForm(requestDouble(restricted)),
-    );
+    const html = await render("auth/password", controllerWith().passwordForm(requestDouble(restricted)));
 
     expect(html).toContain('href="/account/password"');
     expect(html).toContain('href="/logout"');
@@ -201,9 +188,7 @@ describe("authentication pages", () => {
   });
 
   it("renders success feedback from the fixed password notice", async () => {
-    const model = controllerWith().passwordForm(
-      requestDouble(session(), { notice: "password-changed" }),
-    );
+    const model = controllerWith().passwordForm(requestDouble(session(), { notice: "password-changed" }));
     const html = await render("auth/password", model);
 
     expect(html).toContain("Success");
@@ -211,32 +196,22 @@ describe("authentication pages", () => {
   });
 
   it("renders a CSRF-protected logout form with a secondary cancel action", async () => {
-    const model = controllerWith().logoutForm(
-      requestDouble(),
-      responseDouble() as unknown as Response,
-    );
+    const model = controllerWith().logoutForm(requestDouble(), responseDouble() as unknown as Response);
     const html = await render("auth/logout", model);
 
-    expect(html).toContain("<h1 id=\"logout-page-title\">Sign out</h1>");
-    expect(html).toContain('method="post" action="/logout"');
-    expect(html).toContain('name="_csrf" value="csrf-token"');
+    expect(html).toContain('<h1 id="logout-page-title">Sign out</h1>');
+    expect(html).toMatch(/method="post"\s+action="\/logout"/);
+    expect(html).toMatch(/name="_csrf"\s+value="csrf-token"/);
     expect(html.match(/class="button button-primary"/g)).toHaveLength(1);
     expect(html).toContain(">Sign out</button>");
-    expect(html).toContain(
-      'class="button button-secondary" href="/">Cancel</a>',
-    );
+    expect(html).toMatch(/class="button button-secondary"\s+href="\/"\s*>\s*Cancel<\/a>/);
   });
 
   it("sends restricted-session logout cancellation back to password change", async () => {
     const restricted = session({ mode: SessionMode.Restricted });
-    const model = controllerWith().logoutForm(
-      requestDouble(restricted),
-      responseDouble() as unknown as Response,
-    );
+    const model = controllerWith().logoutForm(requestDouble(restricted), responseDouble() as unknown as Response);
     const html = await render("auth/logout", model);
 
-    expect(html).toContain(
-      'class="button button-secondary" href="/account/password">Cancel</a>',
-    );
+    expect(html).toMatch(/class="button button-secondary"\s+href="\/account\/password"\s*>\s*Cancel<\/a>/);
   });
 });

@@ -59,8 +59,12 @@
       beds += room.capacity;
     });
     summary.textContent =
-      chosen.length + (chosen.length === 1 ? " room" : " rooms") +
-      " selected \u00b7 up to " + people(beds) + " \u00b7 estimated total " + money(total);
+      chosen.length +
+      (chosen.length === 1 ? " room" : " rooms") +
+      " selected \u00b7 up to " +
+      people(beds) +
+      " \u00b7 estimated total " +
+      money(total);
   }
 
   function card(room, nights, keep, tax) {
@@ -73,12 +77,38 @@
     input.checked = room.available && keep.indexOf(room.id) !== -1;
     label.appendChild(input);
     label.appendChild(element("strong", "pick-number", "Room " + room.roomNumber));
-    label.appendChild(element("span", "pick-type", (room.roomType || "Room") + " \u00b7 up to " + people(room.capacity)));
+    label.appendChild(
+      element("span", "pick-type", (room.roomType || "Room") + " \u00b7 up to " + people(room.capacity)),
+    );
     var low = paise(room.lowestNightlyRate);
     var high = paise(room.highestNightlyRate);
-    label.appendChild(element("span", "pick-rate", (low === high ? money(low) : money(low) + " to " + money(high)) + " per night" + (tax.added ? " + " + tax.name : "")));
-    label.appendChild(element("span", "pick-total", money(paise(room.stayTotal)) + " for " + nights + (nights === 1 ? " night" : " nights") + (tax.name ? " with " + tax.name : "")));
-    label.appendChild(element("span", "status-badge " + (room.available ? "status-available" : "status-occupied"), room.available ? "Available" : "Not available"));
+    label.appendChild(
+      element(
+        "span",
+        "pick-rate",
+        (low === high ? money(low) : money(low) + " to " + money(high)) +
+          " per night" +
+          (tax.added ? " + " + tax.name : ""),
+      ),
+    );
+    label.appendChild(
+      element(
+        "span",
+        "pick-total",
+        money(paise(room.stayTotal)) +
+          " for " +
+          nights +
+          (nights === 1 ? " night" : " nights") +
+          (tax.name ? " with " + tax.name : ""),
+      ),
+    );
+    label.appendChild(
+      element(
+        "span",
+        "status-badge " + (room.available ? "status-available" : "status-occupied"),
+        room.available ? "Available" : "Not available",
+      ),
+    );
     return label;
   }
 
@@ -108,7 +138,10 @@
     if (arrival) {
       query.set("arrivalDate", from);
     }
-    fetch("/bookings/rooms?" + query.toString(), { headers: { Accept: "application/json" }, credentials: "same-origin" })
+    fetch("/bookings/rooms?" + query.toString(), {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+    })
       .then(function (response) {
         return response
           .json()
@@ -135,7 +168,7 @@
           clear(
             result.code === 400 || result.code === 409 || result.code === 422
               ? "Check the dates. Check-in cannot be before today, and check-out must be later."
-              : "Could not load rooms. Choose the date again to retry."
+              : "Could not load rooms. Choose the date again to retry.",
           );
           return;
         }
@@ -152,7 +185,9 @@
             return Number(b.available) - Number(a.available);
           })
           .forEach(function (room) {
-            grid.appendChild(card(room, result.body.nights, keep, { name: result.body.taxName, added: result.body.taxAdded }));
+            grid.appendChild(
+              card(room, result.body.nights, keep, { name: result.body.taxName, added: result.body.taxAdded }),
+            );
           });
         updateSummary();
       })
@@ -174,9 +209,11 @@
   // Another person may have taken a room: refresh after a failed save.
   form.addEventListener("form:failed", function (event) {
     if (event.detail === 409) {
-      load(selected().map(function (room) {
-        return room.id;
-      }));
+      load(
+        selected().map(function (room) {
+          return room.id;
+        }),
+      );
     }
   });
   load([]);

@@ -1,5 +1,19 @@
 import {
-  another, button, count, createBooking, createRoom, day, expect, info, record, shot, signIn, sql, test, unique, url,
+  another,
+  button,
+  count,
+  createBooking,
+  createRoom,
+  day,
+  expect,
+  info,
+  record,
+  shot,
+  signIn,
+  sql,
+  test,
+  unique,
+  url,
 } from "./qa-helpers";
 
 test.skip(!info, "start test/browser/qa-server.js first");
@@ -45,8 +59,11 @@ test("rooms: validation, duplicate, edit, filters, deactivate and reactivate", a
     const href = (await chip.getAttribute("href"))!;
     expect((await page.request.get(url(href))).status()).toBe(200);
   }
-  await page.getByRole("button", { name: `Reactivate room ${room.number}` }).or(
-    page.locator(`form[aria-label="Reactivate room ${room.number}"] button`)).first().click();
+  await page
+    .getByRole("button", { name: `Reactivate room ${room.number}` })
+    .or(page.locator(`form[aria-label="Reactivate room ${room.number}"] button`))
+    .first()
+    .click();
   await expect.poll(() => count("rooms", "id = ? AND is_active = 1", [room.id])).toBe(1);
 });
 
@@ -215,7 +232,8 @@ test("staff: password rules, edit, reset, deactivate with confirmation, last adm
   if (await again.isVisible()) await again.fill("Copper-Lantern-7");
   await page.locator("main button.button-primary").click();
   await saved();
-  await expect.poll(async () => (await sql("SELECT password_hash FROM staff_accounts WHERE id = ?", [id]))[0].password_hash)
+  await expect
+    .poll(async () => (await sql("SELECT password_hash FROM staff_accounts WHERE id = ?", [id]))[0].password_hash)
     .not.toBe(before[0].password_hash);
 
   await edit();
@@ -239,7 +257,7 @@ test("staff: password rules, edit, reset, deactivate with confirmation, last adm
   await expect.poll(() => count("staff_accounts", "id = ? AND is_active = 1", [id])).toBe(1);
 
   const [{ id: me }] = await sql("SELECT id FROM staff_accounts WHERE login_identifier = ?", [info.admin.login]);
-  if (await count("staff_accounts", "role = 'Admin' AND is_active = 1") === 1) {
+  if ((await count("staff_accounts", "role = 'Admin' AND is_active = 1")) === 1) {
     await page.goto(url(`/staff/${me}/edit`));
     await button(page, "Deactivate account").click();
     await expect(page.locator("main [data-confirmation-cancel]")).toBeVisible();
@@ -335,7 +353,10 @@ test("activity log filters and payments list", async ({ page }) => {
   await page.fill('[name="to"]', day(1));
   await page.locator("form.audit-filters button[type=submit]").click();
   await page.waitForTimeout(800);
-  record("observations", { topic: "activity log with From after To", text: ((await errors(page).allTextContents()).join(" | ") || "(no message)") });
+  record("observations", {
+    topic: "activity log with From after To",
+    text: (await errors(page).allTextContents()).join(" | ") || "(no message)",
+  });
   await shot(page, "audit-reversed-dates", false);
   await page.goto(url("/activity-log"));
   await page.goto(url("/payments"));

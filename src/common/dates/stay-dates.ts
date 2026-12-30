@@ -6,24 +6,17 @@
  * correctly as strings, so comparisons never involve the host time zone.
  */
 
-import {
-  formatDisplayDate,
-  parseCanonicalDateParts,
-} from "./date-display";
+import { formatDisplayDate, parseCanonicalDateParts } from "./date-display";
 
 export const MAX_STAY_NIGHTS = 366;
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 
 export type StayIntervalIssue =
-  | "invalid_arrival"
-  | "invalid_departure"
-  | "departure_not_after_arrival"
-  | "exceeds_max_nights";
+  "invalid_arrival" | "invalid_departure" | "departure_not_after_arrival" | "exceeds_max_nights";
 
 export type StayIntervalResult =
-  | { readonly valid: true; readonly nights: number }
-  | { readonly valid: false; readonly issue: StayIntervalIssue };
+  { readonly valid: true; readonly nights: number } | { readonly valid: false; readonly issue: StayIntervalIssue };
 
 /** Accepts only a real calendar date in strict `YYYY-MM-DD` form. */
 export function isCanonicalDate(value: unknown): value is string {
@@ -45,9 +38,7 @@ export function addDays(canonicalDate: string, days: number): string {
     throw new RangeError("A day offset must be a safe integer.");
   }
 
-  const result = new Date(
-    toUtcMilliseconds(canonicalDate) + days * MILLISECONDS_PER_DAY,
-  );
+  const result = new Date(toUtcMilliseconds(canonicalDate) + days * MILLISECONDS_PER_DAY);
   if (!Number.isFinite(result.getTime())) {
     throw new RangeError("A stay date is outside the supported range.");
   }
@@ -57,10 +48,7 @@ export function addDays(canonicalDate: string, days: number): string {
 
 /** Calendar-day difference `later - earlier`; negative when `later` is first. */
 export function daysBetween(earlier: string, later: string): number {
-  return Math.round(
-    (toUtcMilliseconds(later) - toUtcMilliseconds(earlier)) /
-      MILLISECONDS_PER_DAY,
-  );
+  return Math.round((toUtcMilliseconds(later) - toUtcMilliseconds(earlier)) / MILLISECONDS_PER_DAY);
 }
 
 /** Compares canonical dates chronologically. */
@@ -74,10 +62,7 @@ export function compareDates(left: string, right: string): -1 | 0 | 1 {
  * Validates a half-open stay: both dates canonical, departure after arrival,
  * and at most 366 Nights. Returns the Night count when valid.
  */
-export function validateStayInterval(
-  arrivalDate: unknown,
-  departureDate: unknown,
-): StayIntervalResult {
+export function validateStayInterval(arrivalDate: unknown, departureDate: unknown): StayIntervalResult {
   if (!isCanonicalDate(arrivalDate)) {
     return { valid: false, issue: "invalid_arrival" };
   }
@@ -97,10 +82,7 @@ export function validateStayInterval(
 }
 
 /** Lists the Night dates in `[arrivalDate, departureDate)`. */
-export function enumerateNights(
-  arrivalDate: string,
-  departureDate: string,
-): string[] {
+export function enumerateNights(arrivalDate: string, departureDate: string): string[] {
   const result = validateStayInterval(arrivalDate, departureDate);
   if (!result.valid) {
     throw new RangeError(`Invalid stay interval: ${result.issue}.`);
@@ -118,39 +100,22 @@ export function enumerateNights(
  * Half-open overlap: `aStart < bEnd AND aEnd > bStart`. Intervals that only
  * touch at a departure/arrival date do not overlap.
  */
-export function intervalsOverlap(
-  aStart: string,
-  aEnd: string,
-  bStart: string,
-  bEnd: string,
-): boolean {
+export function intervalsOverlap(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
   return aStart < bEnd && aEnd > bStart;
 }
 
 /** True when one interval ends on the date the other starts. */
-export function intervalsAdjacent(
-  aStart: string,
-  aEnd: string,
-  bStart: string,
-  bEnd: string,
-): boolean {
+export function intervalsAdjacent(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
   return aEnd === bStart || bEnd === aStart;
 }
 
 /** True when Night `date` satisfies `start <= date < end`. */
-export function intervalContainsNight(
-  start: string,
-  end: string,
-  date: string,
-): boolean {
+export function intervalContainsNight(start: string, end: string, date: string): boolean {
   return start <= date && date < end;
 }
 
 /** True when `date` is on or after the Business_Date. */
-export function isOnOrAfterBusinessDate(
-  date: string,
-  businessDate: string,
-): boolean {
+export function isOnOrAfterBusinessDate(date: string, businessDate: string): boolean {
   return compareDates(date, businessDate) >= 0;
 }
 

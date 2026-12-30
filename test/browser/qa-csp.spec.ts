@@ -8,13 +8,26 @@ test("pages cause no Content-Security-Policy violations on their own", async ({ 
     if (/Content.Security.Policy/i.test(message.text())) violations.push(new URL(page.url()).pathname);
   });
   await signIn(page);
-  for (const path of ["/", "/bookings", "/bookings/new", "/bookings/walk-in", "/guests", "/rooms", "/rooms/new", "/settings", "/activity-log", "/payments"]) {
+  for (const path of [
+    "/",
+    "/bookings",
+    "/bookings/new",
+    "/bookings/walk-in",
+    "/guests",
+    "/rooms",
+    "/rooms/new",
+    "/settings",
+    "/activity-log",
+    "/payments",
+  ]) {
     await page.goto(url(path));
     await page.waitForTimeout(250);
   }
   const before = violations.length;
   await page.screenshot();
   await page.waitForTimeout(250);
-  process.stdout.write(`CSP own=${before} after-screenshot=${violations.length - before} ${[...new Set(violations.slice(0, before))].join(",")}\n`);
+  const screenshotViolations = violations.length - before;
+  const ownViolations = [...new Set(violations.slice(0, before))].join(",");
+  process.stdout.write(`CSP own=${before} after-screenshot=${screenshotViolations} ${ownViolations}\n`);
   expect(before).toBe(0);
 });

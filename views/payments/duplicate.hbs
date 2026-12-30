@@ -1,26 +1,74 @@
-<section class="confirmation-page" aria-labelledby="payment-duplicate-title" data-confirmation-page>
+<section
+  class="confirmation-page"
+  aria-labelledby="payment-duplicate-title"
+  data-confirmation-page
+>
   <header class="page-heading">
     <h1 id="payment-duplicate-title">Possible Duplicate Payment</h1>
     <p class="page-intro">Booking {{booking.bookingReference}}</p>
   </header>
   <div class="confirmation-summary">
-    <p class="form-alert" role="alert">A similar payment was recently recorded for this booking. Do you want to record another payment?</p>
-    <p><strong>Already recorded:</strong> {{formatInr earlier.amount}} by {{earlier.methodLabel}}, {{formatDateTime earlier.paidAt}}</p>
+    <p
+      class="form-alert"
+      role="alert"
+    >A similar payment was recently recorded for this booking. Do you want to record
+    another payment?</p>
+    <p><strong>Already recorded:</strong> {{formatInr earlier.amount}} by {{earlier.methodLabel}},
+    {{formatDateTime earlier.paidAt}}</p>
     <p><strong>About to record:</strong> {{formatInr form.amount}} by {{earlier.methodLabel}}</p>
   </div>
   <div class="confirmation-actions">
-    <form class="form-region" method="post" action="{{formAction}}" aria-label="Record another payment">
+    <form
+      class="form-region"
+      method="post"
+      action="{{formAction}}"
+      aria-label="Record another payment"
+    >
       {{> csrf-field token=csrfToken}}
-      <input type="hidden" name="amount" value="{{form.amount}}">
-      <input type="hidden" name="method" value="{{form.method}}">
-      <input type="hidden" name="externalReference" value="{{form.externalReference}}">
-      <input type="hidden" name="submissionKey" value="{{form.submissionKey}}">
-      <input type="hidden" name="confirmDuplicate" value="{{earlier.id}}">
-      <input type="hidden" name="action" value="record">
+      <input
+        type="hidden"
+        name="amount"
+        value="{{form.amount}}"
+      >
+      <input
+        type="hidden"
+        name="method"
+        value="{{form.method}}"
+      >
+      <input
+        type="hidden"
+        name="externalReference"
+        value="{{form.externalReference}}"
+      >
+      <input
+        type="hidden"
+        name="submissionKey"
+        value="{{form.submissionKey}}"
+      >
+      <input
+        type="hidden"
+        name="confirmDuplicate"
+        value="{{earlier.id}}"
+      >
+      <input
+        type="hidden"
+        name="action"
+        value="record"
+      >
       <div class="form-actions">
-        <button type="submit" name="intent" value="record" class="button button-primary">Record Another Payment</button>
+        <button
+          type="submit"
+          name="intent"
+          value="record"
+          class="button button-primary"
+        >Record Another Payment</button>
       </div>
     </form>
-    <a class="button button-secondary confirmation-cancel" data-confirmation-cancel href="/bookings/{{booking.id}}" aria-keyshortcuts="Escape">Cancel</a>
+    <a
+      class="button button-secondary confirmation-cancel"
+      data-confirmation-cancel
+      href="/bookings/{{booking.id}}"
+      aria-keyshortcuts="Escape"
+    >Cancel</a>
   </div>
 </section>

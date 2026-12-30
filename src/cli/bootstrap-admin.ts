@@ -5,12 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { DataSource, EntityManager } from "typeorm";
 
-import {
-  AuditAction,
-  AuditCommand,
-  AuditService,
-  AuditWriteContext,
-} from "../audit/audit.service";
+import { AuditAction, AuditCommand, AuditService, AuditWriteContext } from "../audit/audit.service";
 import { AuditEvent, AuditOutcome } from "../audit/audit-event.entity";
 import {
   PASSWORD_MAX_CODE_POINTS,
@@ -24,9 +19,7 @@ import {
   createDataSourceFromEnvironment,
   initializeDataSource,
 } from "../database/data-source";
-import {
-  StaffRole,
-} from "../staff/staff-account.entity";
+import { StaffRole } from "../staff/staff-account.entity";
 import {
   STAFF_DISPLAY_NAME_MAX_CHARACTERS,
   STAFF_LOGIN_MAX_CHARACTERS,
@@ -37,9 +30,7 @@ import {
   normalizeStaffDisplayName,
   normalizeStaffLoginIdentifier,
 } from "../staff/staff-account-validation";
-import {
-  APPLICATION_BOOTSTRAP_STATE_ID,
-} from "./application-bootstrap-state.entity";
+import { APPLICATION_BOOTSTRAP_STATE_ID } from "./application-bootstrap-state.entity";
 
 /**
  * One-time initial Administrator bootstrap.
@@ -84,9 +75,7 @@ export interface ValidatedBootstrapCredentials {
 
 export interface BootstrapCredentialIssue {
   readonly field:
-    | typeof BOOTSTRAP_LOGIN_SETTING
-    | typeof BOOTSTRAP_PASSWORD_SETTING
-    | typeof BOOTSTRAP_DISPLAY_NAME_SETTING;
+    typeof BOOTSTRAP_LOGIN_SETTING | typeof BOOTSTRAP_PASSWORD_SETTING | typeof BOOTSTRAP_DISPLAY_NAME_SETTING;
   readonly rule: string;
 }
 
@@ -98,9 +87,7 @@ export class BootstrapCredentialValidationError extends Error {
   readonly issues: readonly BootstrapCredentialIssue[];
 
   constructor(issues: readonly BootstrapCredentialIssue[]) {
-    const detail = issues
-      .map((issue) => `${issue.field}: ${issue.rule}`)
-      .join("; ");
+    const detail = issues.map((issue) => `${issue.field}: ${issue.rule}`).join("; ");
 
     super(`Bootstrap credentials are invalid. ${detail}`);
     this.name = "BootstrapCredentialValidationError";
@@ -111,16 +98,12 @@ export class BootstrapCredentialValidationError extends Error {
 /** The migration-created singleton state row is missing. */
 export class BootstrapStateNotInitializedError extends Error {
   constructor() {
-    super(
-      "Bootstrap state is not initialized. Run the Phase 1 database migration before bootstrap.",
-    );
+    super("Bootstrap state is not initialized. Run the Phase 1 database migration before bootstrap.");
     this.name = "BootstrapStateNotInitializedError";
   }
 }
 
-export type BootstrapUnavailableReason =
-  | "account_store_not_empty"
-  | "already_completed";
+export type BootstrapUnavailableReason = "account_store_not_empty" | "already_completed";
 
 export type BootstrapResult =
   | {
@@ -137,17 +120,11 @@ export type BootstrapResult =
  * DataSource satisfies this contract; focused in-memory doubles can supply
  * the same transaction boundary.
  */
-export type BootstrapDataSource = Pick<
-  DataSource,
-  "transaction" | "getRepository"
->;
+export type BootstrapDataSource = Pick<DataSource, "transaction" | "getRepository">;
 
 /** Narrow audit contract so bootstrap can be validated without a database. */
 export interface BootstrapAuditRecorder {
-  record(
-    command: AuditCommand,
-    context?: AuditWriteContext,
-  ): Promise<unknown>;
+  record(command: AuditCommand, context?: AuditWriteContext): Promise<unknown>;
 }
 
 export interface BootstrapDependencies {
@@ -166,15 +143,16 @@ const DEFAULT_CLI_IO: BootstrapCliIo = {
   stderr: (line: string) => process.stderr.write(`${line}\n`),
 };
 
-const LOGIN_RULE = `must contain ${STAFF_LOGIN_MIN_CHARACTERS} through ${STAFF_LOGIN_MAX_CHARACTERS} characters using only ASCII letters, digits, ., _, -, @, or + after normalization`;
-const DISPLAY_NAME_RULE = `must contain 1 through ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} non-control characters after trimming`;
-const PASSWORD_RULE = `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters and not be a common password`;
+const LOGIN_RULE =
+  `must contain ${STAFF_LOGIN_MIN_CHARACTERS} through ${STAFF_LOGIN_MAX_CHARACTERS} characters using only ` +
+  "ASCII letters, digits, ., _, -, @, or + after normalization";
+const DISPLAY_NAME_RULE =
+  `must contain 1 through ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} non-control characters ` + "after trimming";
+const PASSWORD_RULE =
+  `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters ` +
+  "and not be a common password";
 
-function addIssue(
-  issues: BootstrapCredentialIssue[],
-  field: BootstrapCredentialIssue["field"],
-  rule: string,
-): void {
+function addIssue(issues: BootstrapCredentialIssue[], field: BootstrapCredentialIssue["field"], rule: string): void {
   issues.push({ field, rule });
 }
 
@@ -185,9 +163,7 @@ function addIssue(
  * login identifier, the trimmed presentation login, the trimmed display
  * name, and the untouched plaintext password (process memory only).
  */
-export function validateBootstrapCredentials(
-  input: BootstrapCredentialInput,
-): ValidatedBootstrapCredentials {
+export function validateBootstrapCredentials(input: BootstrapCredentialInput): ValidatedBootstrapCredentials {
   const issues: BootstrapCredentialIssue[] = [];
 
   let loginIdentifier = "";
@@ -200,10 +176,7 @@ export function validateBootstrapCredentials(
     loginDisplay = input.login.trim();
     loginIdentifier = normalizeStaffLoginIdentifier(input.login);
 
-    if (
-      !isStaffLoginDisplayValid(loginDisplay) ||
-      !isStaffLoginIdentifierValid(loginIdentifier)
-    ) {
+    if (!isStaffLoginDisplayValid(loginDisplay) || !isStaffLoginIdentifierValid(loginIdentifier)) {
       addIssue(issues, BOOTSTRAP_LOGIN_SETTING, LOGIN_RULE);
     }
   }
@@ -238,9 +211,7 @@ export function validateBootstrapCredentials(
 }
 
 /** Reads and validates only the three bootstrap-only environment values. */
-export function readBootstrapCredentials(
-  env: NodeJS.ProcessEnv,
-): ValidatedBootstrapCredentials {
+export function readBootstrapCredentials(env: NodeJS.ProcessEnv): ValidatedBootstrapCredentials {
   return validateBootstrapCredentials({
     login: env[BOOTSTRAP_LOGIN_SETTING],
     password: env[BOOTSTRAP_PASSWORD_SETTING],
@@ -257,9 +228,7 @@ function affectedRowsOf(result: unknown): number | undefined {
   return typeof affectedRows === "number" ? affectedRows : undefined;
 }
 
-function createDefaultAuditRecorder(
-  dataSource: BootstrapDataSource,
-): BootstrapAuditRecorder {
+function createDefaultAuditRecorder(dataSource: BootstrapDataSource): BootstrapAuditRecorder {
   return new AuditService(dataSource.getRepository(AuditEvent));
 }
 
@@ -281,8 +250,7 @@ export async function bootstrapInitialAdmin(
   dependencies: BootstrapDependencies = {},
 ): Promise<BootstrapResult> {
   const passwordService = dependencies.passwordService ?? new PasswordService();
-  const auditRecorder =
-    dependencies.auditRecorder ?? createDefaultAuditRecorder(dataSource);
+  const auditRecorder = dependencies.auditRecorder ?? createDefaultAuditRecorder(dataSource);
   const now = dependencies.now ?? (() => new Date());
 
   // Argon2id work stays outside the row-lock transaction.
@@ -306,9 +274,9 @@ export async function bootstrapInitialAdmin(
 
     // Locking read: after waiting for the singleton lock, this observes the
     // latest committed account store even under REPEATABLE READ.
-    const accountRows = (await manager.query(
-      `SELECT id FROM staff_accounts LIMIT 1 FOR UPDATE`,
-    )) as Array<{ id: string }>;
+    const accountRows = (await manager.query(`SELECT id FROM staff_accounts LIMIT 1 FOR UPDATE`)) as Array<{
+      id: string;
+    }>;
 
     if (accountRows.length > 0) {
       return {
@@ -382,14 +350,7 @@ export async function bootstrapInitialAdmin(
         actorLoginIdentifier: credentials.loginIdentifier,
         occurredAt: timestamp,
         metadata: {
-          changedFields: [
-            "loginIdentifier",
-            "displayName",
-            "role",
-            "status",
-            "password",
-            "mustChangePassword",
-          ],
+          changedFields: ["loginIdentifier", "displayName", "role", "status", "password", "mustChangePassword"],
           newRole: StaffRole.Admin,
           newStatus: "active",
         },
@@ -428,17 +389,10 @@ function hasMysqlErrorCode(error: unknown, code: string): boolean {
   }
 
   const driverError = (error as { driverError?: unknown }).driverError;
-  return (
-    typeof driverError === "object" &&
-    driverError !== null &&
-    (driverError as { code?: unknown }).code === code
-  );
+  return typeof driverError === "object" && driverError !== null && (driverError as { code?: unknown }).code === code;
 }
 
-function reportBootstrapFailure(
-  error: unknown,
-  io: BootstrapCliIo,
-): number {
+function reportBootstrapFailure(error: unknown, io: BootstrapCliIo): number {
   if (error instanceof BootstrapCredentialValidationError) {
     io.stderr("Bootstrap credentials are invalid.");
     for (const issue of error.issues) {
@@ -466,17 +420,13 @@ function reportBootstrapFailure(
   }
 
   if (hasMysqlErrorCode(error, "ER_NO_SUCH_TABLE")) {
-    io.stderr(
-      "The Phase 1 database schema is not initialized. Run npm run migration:run before bootstrap.",
-    );
+    io.stderr("The Phase 1 database schema is not initialized. Run npm run migration:run before bootstrap.");
     return 1;
   }
 
   // Driver errors can contain SQL, connection settings, or other values.
   // Never print an arbitrary error from the bootstrap path.
-  io.stderr(
-    "Administrator bootstrap failed. Any partial database changes were rolled back.",
-  );
+  io.stderr("Administrator bootstrap failed. Any partial database changes were rolled back.");
   return 1;
 }
 
@@ -505,11 +455,7 @@ export async function runBootstrapAdminCli(
     dataSource = createDataSourceFromEnvironment(env);
     await initializeDataSource(dataSource);
 
-    const result = await bootstrapInitialAdmin(
-      dataSource,
-      credentials,
-      dependencies,
-    );
+    const result = await bootstrapInitialAdmin(dataSource, credentials, dependencies);
 
     if (result.status === "created") {
       io.stdout(
@@ -519,9 +465,7 @@ export async function runBootstrapAdminCli(
     }
 
     if (result.reason === "already_completed") {
-      io.stdout(
-        "Administrator bootstrap has already been completed. No account changes were made.",
-      );
+      io.stdout("Administrator bootstrap has already been completed. No account changes were made.");
       return 0;
     }
 

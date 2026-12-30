@@ -20,11 +20,7 @@ import { CancellationPoliciesController } from "./cancellation-policies.controll
 @Module({
   imports: [TypeOrmModule.forFeature([CancellationPolicy, AuditEvent])],
   controllers: [CancellationPoliciesController],
-  providers: [
-    CancellationPolicyService,
-    AuditService,
-    CsrfService,
-  ],
+  providers: [CancellationPolicyService, AuditService, CsrfService],
   exports: [CancellationPolicyService],
 })
 export class CancellationPoliciesModule {
@@ -36,6 +32,4 @@ export class CancellationPoliciesModule {
   }
 }
 
-export {
-  CancellationPoliciesModule as CancellationPolicyModule,
-};
+export { CancellationPoliciesModule as CancellationPolicyModule };

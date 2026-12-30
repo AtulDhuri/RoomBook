@@ -35,8 +35,7 @@ export class StayRequestValidationError extends BadRequestException {
 export type StayFormAction = "confirm";
 
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const BOOKING_ID_RULE = "Choose a valid booking.";
 
 /** Stay forms submit only the CSRF token and an optional form action. */
@@ -52,10 +51,7 @@ function hasOwn(source: Record<string, unknown>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(source, key);
 }
 
-function rejectUnknownFields(
-  source: Record<string, unknown>,
-  issues: StayRequestIssue[],
-): void {
+function rejectUnknownFields(source: Record<string, unknown>, issues: StayRequestIssue[]): void {
   let foundUnknown = false;
 
   for (const key of Object.getOwnPropertyNames(source)) {
@@ -65,10 +61,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -79,9 +72,7 @@ function rejectUnknownFields(
 
 function requireRecord(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new StayRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new StayRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -138,9 +129,7 @@ function throwIfInvalid(issues: readonly StayRequestIssue[]): void {
 /** Rejects a malformed Booking route identifier before any lookup. */
 export function parseStayBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new StayRequestValidationError([
-      { field: "id", rule: BOOKING_ID_RULE },
-    ]);
+    throw new StayRequestValidationError([{ field: "id", rule: BOOKING_ID_RULE }]);
   }
 
   return value.toLowerCase();

@@ -29,18 +29,22 @@ async function inspectDump(file, key) {
     }
     if (line.startsWith("-- Dump completed")) completed = true;
   };
-  await pipeline(...decryptStreams(file, key), createGunzip(), new Writable({
-    write(chunk, _encoding, done) {
-      try {
-        const lines = (rest + chunk.toString("latin1")).split("\n");
-        rest = lines.pop();
-        lines.forEach(scan);
-        done();
-      } catch (error) {
-        done(error);
-      }
-    },
-  })).catch((error) => {
+  await pipeline(
+    ...decryptStreams(file, key),
+    createGunzip(),
+    new Writable({
+      write(chunk, _encoding, done) {
+        try {
+          const lines = (rest + chunk.toString("latin1")).split("\n");
+          rest = lines.pop();
+          lines.forEach(scan);
+          done();
+        } catch (error) {
+          done(error);
+        }
+      },
+    }),
+  ).catch((error) => {
     if (/authenticate/i.test(error.message)) {
       throw new Error("The backup failed its integrity check. It was altered or damaged.");
     }
@@ -53,10 +57,11 @@ async function inspectDump(file, key) {
 
 async function load(file, key, target, user, password) {
   await lib.withOptionFile(user, password, async (optionFile) => {
-    const child = spawn(process.env.MYSQL_PATH || "mysql", [
-      `--defaults-extra-file=${optionFile}`,
-      "--default-character-set=utf8mb4", "--binary-mode", target,
-    ], { stdio: ["pipe", "ignore", "pipe"] });
+    const child = spawn(
+      process.env.MYSQL_PATH || "mysql",
+      [`--defaults-extra-file=${optionFile}`, "--default-character-set=utf8mb4", "--binary-mode", target],
+      { stdio: ["pipe", "ignore", "pipe"] },
+    );
     let errors = "";
     child.stderr.on("data", (chunk) => (errors = (errors + chunk).slice(-2000)));
     const exit = new Promise((resolve) => {
@@ -72,9 +77,12 @@ async function load(file, key, target, user, password) {
 
 async function verify(connection, target, expected) {
   const query = async (sql, values) => (await connection.query(sql, values))[0];
-  const tables = (await query(
-    "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE'", [target],
-  )).map((row) => row.name);
+  const tables = (
+    await query(
+      "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE'",
+      [target],
+    )
+  ).map((row) => row.name);
   const missing = expected.filter((name) => !tables.includes(name));
   if (missing.length > 0) throw new Error(`Tables missing after restore: ${missing.join(", ")}`);
 
@@ -94,7 +102,8 @@ async function verify(connection, target, expected) {
             GROUP_CONCAT(referenced_column_name ORDER BY ordinal_position) AS parent_columns
        FROM information_schema.key_column_usage
       WHERE table_schema = ? AND referenced_table_name IS NOT NULL
-      GROUP BY constraint_name, table_name, referenced_table_name`, [target],
+      GROUP BY constraint_name, table_name, referenced_table_name`,
+    [target],
   );
   for (const key of keys) {
     const child = key.child_columns.split(",");

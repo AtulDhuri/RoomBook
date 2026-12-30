@@ -66,6 +66,10 @@ export class IssuedInvoice {
   @Column({ name: "snapshot", type: "json" }) snapshot!: IssuedInvoiceSnapshot;
   @Column({ name: "issued_by_staff_account_id", type: "char", length: "36" }) issuedByStaffAccountId!: string;
   @ManyToOne(() => StaffAccount, { nullable: false, onDelete: "RESTRICT", onUpdate: "RESTRICT" })
-  @JoinColumn({ name: "issued_by_staff_account_id", referencedColumnName: "id", foreignKeyConstraintName: "FK_issued_invoices_issuer" })
+  @JoinColumn({
+    name: "issued_by_staff_account_id",
+    referencedColumnName: "id",
+    foreignKeyConstraintName: "FK_issued_invoices_issuer",
+  })
   issuedByStaffAccount!: StaffAccount;
 }

@@ -1,10 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import {
-  buildErrorPageModel,
-  prefersJson,
-  safeErrorCopy,
-} from "../common/http/safe-error";
+import { buildErrorPageModel, prefersJson, safeErrorCopy } from "../common/http/safe-error";
 import { renderSafeErrorPage } from "../common/http/safe-error-renderer";
 
 /*
@@ -35,10 +31,7 @@ const PORTAL_COOKIE_SECONDS = 30 * 24 * 60 * 60;
  * Returns null when neither setting is present outside production, which
  * keeps the public sign-in pages. Error messages never include the values.
  */
-export function readLoginPaths(
-  env: NodeJS.ProcessEnv,
-  production: boolean,
-): LoginPaths | null {
+export function readLoginPaths(env: NodeJS.ProcessEnv, production: boolean): LoginPaths | null {
   const admin = env.ADMIN_LOGIN_PATH?.trim() ?? "";
   const staff = env.STAFF_LOGIN_PATH?.trim() ?? "";
   if (admin === "" && staff === "" && !production) {
@@ -46,7 +39,8 @@ export function readLoginPaths(
   }
   if (!PRIVATE_PATH.test(admin) || !PRIVATE_PATH.test(staff) || admin === staff) {
     throw new Error(
-      "ADMIN_LOGIN_PATH and STAFF_LOGIN_PATH must be two different paths, each '/' followed by 16 to 81 lowercase letters, digits, or hyphens.",
+      "ADMIN_LOGIN_PATH and STAFF_LOGIN_PATH must be two different paths, each '/' followed by 16 to 81 " +
+        "lowercase letters, digits, or hyphens.",
     );
   }
   return Object.freeze({ admin, staff });
@@ -57,11 +51,7 @@ function normalizePath(url: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
 }
 
-export function createHiddenLoginMiddleware(
-  paths: LoginPaths,
-  key: Buffer,
-  secureCookie: boolean,
-): RequestHandler {
+export function createHiddenLoginMiddleware(paths: LoginPaths, key: Buffer, secureCookie: boolean): RequestHandler {
   const sign = (portal: Portal): string =>
     `${portal}.${createHmac("sha256", key).update(`portal:${portal}:${paths[portal]}`).digest("base64url")}`;
 
@@ -75,9 +65,7 @@ export function createHiddenLoginMiddleware(
       const given = Buffer.from(value);
       const match = PORTALS.find((portal) => {
         const expected = Buffer.from(sign(portal));
-        return (
-          given.length === expected.length && timingSafeEqual(given, expected)
-        );
+        return given.length === expected.length && timingSafeEqual(given, expected);
       });
       if (match) {
         return match;
@@ -87,12 +75,7 @@ export function createHiddenLoginMiddleware(
   };
 
   const notFound = (request: Request, response: Response): void => {
-    renderSafeErrorPage(
-      response,
-      404,
-      safeErrorCopy(404).view,
-      buildErrorPageModel(404, undefined, request),
-    );
+    renderSafeErrorPage(response, 404, safeErrorCopy(404).view, buildErrorPageModel(404, undefined, request));
   };
 
   return (request: Request, response: Response, next: NextFunction): void => {
@@ -101,11 +84,9 @@ export function createHiddenLoginMiddleware(
 
     const portal = PORTALS.find((name) => paths[name] === path);
     if (portal) {
-      const attributes = `Path=/; HttpOnly; SameSite=Lax; Max-Age=${PORTAL_COOKIE_SECONDS}${secureCookie ? "; Secure" : ""}`;
-      response.append(
-        "Set-Cookie",
-        `${PORTAL_COOKIE}=${sign(portal)}; ${attributes}`,
-      );
+      const attributes =
+        `Path=/; HttpOnly; SameSite=Lax; Max-Age=${PORTAL_COOKIE_SECONDS}` + (secureCookie ? "; Secure" : "");
+      response.append("Set-Cookie", `${PORTAL_COOKIE}=${sign(portal)}; ${attributes}`);
       response.locals.loginAction = paths[portal];
       response.locals.hiddenLogin = true;
       request.url = INTERNAL_PATHS[portal] + request.url.slice(path.length);
@@ -113,9 +94,7 @@ export function createHiddenLoginMiddleware(
       return;
     }
 
-    const browserRead =
-      (request.method === "GET" || request.method === "HEAD") &&
-      !prefersJson(request);
+    const browserRead = (request.method === "GET" || request.method === "HEAD") && !prefersJson(request);
 
     if (PORTALS.some((name) => INTERNAL_PATHS[name] === path)) {
       if (browserRead) response.redirect(302, "/");

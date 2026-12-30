@@ -19,10 +19,7 @@ import { FoodNotesController } from "./food-notes.controller";
  * the session-bound CSRF service.
  */
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([BookingFoodNote, Booking, AuditEvent]),
-    BookingsModule,
-  ],
+  imports: [TypeOrmModule.forFeature([BookingFoodNote, Booking, AuditEvent]), BookingsModule],
   controllers: [FoodNotesController],
   providers: [
     FoodNoteService,

@@ -1,16 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 
-import {
-  PASSWORD_MAX_CODE_POINTS,
-  PASSWORD_MIN_CODE_POINTS,
-  isNewPasswordAllowed,
-} from "../auth/password.service";
-import {
-  ACCOUNT_STATUSES,
-  AccountStatus,
-  STAFF_ROLES,
-  StaffRole,
-} from "./staff-account.entity";
+import { PASSWORD_MAX_CODE_POINTS, PASSWORD_MIN_CODE_POINTS, isNewPasswordAllowed } from "../auth/password.service";
+import { ACCOUNT_STATUSES, AccountStatus, STAFF_ROLES, StaffRole } from "./staff-account.entity";
 import {
   STAFF_DISPLAY_NAME_MAX_CHARACTERS,
   STAFF_LOGIN_MAX_CHARACTERS,
@@ -44,8 +35,7 @@ export const STAFF_ACCOUNT_ACTIONS = Object.freeze({
   Cancel: "cancel",
 } as const);
 
-export type StaffAccountAction =
-  (typeof STAFF_ACCOUNT_ACTIONS)[keyof typeof STAFF_ACCOUNT_ACTIONS];
+export type StaffAccountAction = (typeof STAFF_ACCOUNT_ACTIONS)[keyof typeof STAFF_ACCOUNT_ACTIONS];
 
 export type StaffCreateIntent = typeof STAFF_ACCOUNT_ACTIONS.Create;
 
@@ -122,16 +112,15 @@ export interface StaffPasswordResetDto {
 }
 
 const LOGIN_RULE =
-  `Enter ${STAFF_LOGIN_MIN_CHARACTERS} to ${STAFF_LOGIN_MAX_CHARACTERS} characters using letters, numbers, ., _, -, @, or +.`;
-const DISPLAY_NAME_RULE =
-  `Enter 1 to ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} characters.`;
+  `Enter ${STAFF_LOGIN_MIN_CHARACTERS} to ${STAFF_LOGIN_MAX_CHARACTERS} characters using ` +
+  "letters, numbers, ., _, -, @, or +.";
+const DISPLAY_NAME_RULE = `Enter 1 to ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} characters.`;
 const ROLE_RULE = `Choose ${STAFF_ROLES.join(" or ")}.`;
 const STATUS_RULE = `Choose ${ACCOUNT_STATUSES.join(" or ")}.`;
 const PASSWORD_RULE =
-  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters. Do not use a common password.`;
+  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters. ` + "Do not use a common password.";
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const UUID_RULE = "Choose a valid staff account.";
 
 const CREATE_FIELDS = new Set([
@@ -147,57 +136,41 @@ const CREATE_FIELDS = new Set([
   "status",
 ]);
 
-const UPDATE_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "displayName",
-  "role",
-  "status",
-]);
+const UPDATE_FIELDS = new Set(["_csrf", "intent", "action", "displayName", "role", "status"]);
 
-const PASSWORD_RESET_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "newPassword",
-  "initialPassword",
-  "password",
-]);
+const PASSWORD_RESET_FIELDS = new Set(["_csrf", "intent", "action", "newPassword", "initialPassword", "password"]);
 
 /**
  * Alias vocabulary is intentionally enumerated. New spellings must be added
  * explicitly rather than inferred from a submitted string.
  */
-const ACTION_ALIASES: Readonly<Record<string, StaffAccountAction>> =
-  Object.freeze({
-    create: STAFF_ACCOUNT_ACTIONS.Create,
-    save: STAFF_ACCOUNT_ACTIONS.Save,
-    update: STAFF_ACCOUNT_ACTIONS.Save,
-    "save-changes": STAFF_ACCOUNT_ACTIONS.Save,
-    activate: STAFF_ACCOUNT_ACTIONS.Activate,
-    deactivate: STAFF_ACCOUNT_ACTIONS.Deactivate,
-    "request-deactivation": STAFF_ACCOUNT_ACTIONS.Deactivate,
-    "confirm-deactivate": STAFF_ACCOUNT_ACTIONS.ConfirmDeactivation,
-    "confirm-deactivation": STAFF_ACCOUNT_ACTIONS.ConfirmDeactivation,
-    "execute-deactivation": STAFF_ACCOUNT_ACTIONS.ConfirmDeactivation,
-    demote: STAFF_ACCOUNT_ACTIONS.Demote,
-    "request-demotion": STAFF_ACCOUNT_ACTIONS.Demote,
-    "confirm-demote": STAFF_ACCOUNT_ACTIONS.ConfirmDemotion,
-    "confirm-demotion": STAFF_ACCOUNT_ACTIONS.ConfirmDemotion,
-    "execute-demotion": STAFF_ACCOUNT_ACTIONS.ConfirmDemotion,
-    "confirm-update": STAFF_ACCOUNT_ACTIONS.ConfirmUpdate,
-    "confirm-changes": STAFF_ACCOUNT_ACTIONS.ConfirmUpdate,
-    "confirm-save": STAFF_ACCOUNT_ACTIONS.ConfirmUpdate,
-    "reset-password": STAFF_ACCOUNT_ACTIONS.ResetPassword,
-    "request-password-reset": STAFF_ACCOUNT_ACTIONS.ResetPassword,
-    "set-initial-password": STAFF_ACCOUNT_ACTIONS.ResetPassword,
-    "confirm-reset-password": STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
-    "confirm-password-reset": STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
-    "confirm-set-initial-password":
-      STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
-    cancel: STAFF_ACCOUNT_ACTIONS.Cancel,
-  });
+const ACTION_ALIASES: Readonly<Record<string, StaffAccountAction>> = Object.freeze({
+  create: STAFF_ACCOUNT_ACTIONS.Create,
+  save: STAFF_ACCOUNT_ACTIONS.Save,
+  update: STAFF_ACCOUNT_ACTIONS.Save,
+  "save-changes": STAFF_ACCOUNT_ACTIONS.Save,
+  activate: STAFF_ACCOUNT_ACTIONS.Activate,
+  deactivate: STAFF_ACCOUNT_ACTIONS.Deactivate,
+  "request-deactivation": STAFF_ACCOUNT_ACTIONS.Deactivate,
+  "confirm-deactivate": STAFF_ACCOUNT_ACTIONS.ConfirmDeactivation,
+  "confirm-deactivation": STAFF_ACCOUNT_ACTIONS.ConfirmDeactivation,
+  "execute-deactivation": STAFF_ACCOUNT_ACTIONS.ConfirmDeactivation,
+  demote: STAFF_ACCOUNT_ACTIONS.Demote,
+  "request-demotion": STAFF_ACCOUNT_ACTIONS.Demote,
+  "confirm-demote": STAFF_ACCOUNT_ACTIONS.ConfirmDemotion,
+  "confirm-demotion": STAFF_ACCOUNT_ACTIONS.ConfirmDemotion,
+  "execute-demotion": STAFF_ACCOUNT_ACTIONS.ConfirmDemotion,
+  "confirm-update": STAFF_ACCOUNT_ACTIONS.ConfirmUpdate,
+  "confirm-changes": STAFF_ACCOUNT_ACTIONS.ConfirmUpdate,
+  "confirm-save": STAFF_ACCOUNT_ACTIONS.ConfirmUpdate,
+  "reset-password": STAFF_ACCOUNT_ACTIONS.ResetPassword,
+  "request-password-reset": STAFF_ACCOUNT_ACTIONS.ResetPassword,
+  "set-initial-password": STAFF_ACCOUNT_ACTIONS.ResetPassword,
+  "confirm-reset-password": STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
+  "confirm-password-reset": STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
+  "confirm-set-initial-password": STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
+  cancel: STAFF_ACCOUNT_ACTIONS.Cancel,
+});
 
 const UPDATE_INTENTS: readonly StaffUpdateIntent[] = Object.freeze([
   STAFF_ACCOUNT_ACTIONS.Save,
@@ -210,12 +183,11 @@ const UPDATE_INTENTS: readonly StaffUpdateIntent[] = Object.freeze([
   STAFF_ACCOUNT_ACTIONS.Cancel,
 ]);
 
-const PASSWORD_RESET_INTENTS: readonly StaffPasswordResetIntent[] =
-  Object.freeze([
-    STAFF_ACCOUNT_ACTIONS.ResetPassword,
-    STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
-    STAFF_ACCOUNT_ACTIONS.Cancel,
-  ]);
+const PASSWORD_RESET_INTENTS: readonly StaffPasswordResetIntent[] = Object.freeze([
+  STAFF_ACCOUNT_ACTIONS.ResetPassword,
+  STAFF_ACCOUNT_ACTIONS.ConfirmPasswordReset,
+  STAFF_ACCOUNT_ACTIONS.Cancel,
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -239,10 +211,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -253,9 +222,7 @@ function rejectUnknownFields(
 
 function requireFormBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new StaffAccountRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new StaffAccountRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -280,10 +247,7 @@ function readString(
   return value;
 }
 
-function parseRoleValue(
-  value: string,
-  issues: StaffAccountRequestIssue[],
-): StaffRole | null {
+function parseRoleValue(value: string, issues: StaffAccountRequestIssue[]): StaffRole | null {
   if (value === StaffRole.Admin || value === StaffRole.Staff) {
     return value;
   }
@@ -292,10 +256,7 @@ function parseRoleValue(
   return null;
 }
 
-function parseStatusValue(
-  value: string,
-  issues: StaffAccountRequestIssue[],
-): AccountStatus | null {
+function parseStatusValue(value: string, issues: StaffAccountRequestIssue[]): AccountStatus | null {
   if (value === "active" || value === "deactivated") {
     return value;
   }
@@ -328,9 +289,7 @@ function readAction(
     return undefined;
   }
 
-  const resolved = values.map(
-    (value) => ACTION_ALIASES[value] ?? null,
-  );
+  const resolved = values.map((value) => ACTION_ALIASES[value] ?? null);
 
   if (resolved.some((value) => value === null)) {
     issues.push({ field: "intent", rule: ACTION_RULE });
@@ -349,9 +308,7 @@ function readAction(
   return first;
 }
 
-function requireUpdateIntent(
-  action: StaffAccountAction | undefined,
-): StaffUpdateIntent {
+function requireUpdateIntent(action: StaffAccountAction | undefined): StaffUpdateIntent {
   if (action === undefined) {
     return STAFF_ACCOUNT_ACTIONS.Save;
   }
@@ -365,9 +322,7 @@ function requireUpdateIntent(
   ]);
 }
 
-function requirePasswordResetIntent(
-  action: StaffAccountAction | undefined,
-): StaffPasswordResetIntent {
+function requirePasswordResetIntent(action: StaffAccountAction | undefined): StaffPasswordResetIntent {
   const resolved = action ?? STAFF_ACCOUNT_ACTIONS.ResetPassword;
 
   if ((PASSWORD_RESET_INTENTS as readonly string[]).includes(resolved)) {
@@ -439,18 +394,14 @@ function validatePassword(
   return value;
 }
 
-function throwIfInvalid(
-  issues: readonly StaffAccountRequestIssue[],
-): void {
+function throwIfInvalid(issues: readonly StaffAccountRequestIssue[]): void {
   if (issues.length > 0) {
     throw new StaffAccountRequestValidationError(issues);
   }
 }
 
 /** Parses the new-account form. Unknown or duplicate fields fail closed. */
-export function parseCreateStaffAccountDto(
-  body: unknown,
-): CreateStaffAccountDto {
+export function parseCreateStaffAccountDto(body: unknown): CreateStaffAccountDto {
   const source = requireFormBody(body);
   const issues: StaffAccountRequestIssue[] = [];
   rejectUnknownFields(source, CREATE_FIELDS, issues);
@@ -463,17 +414,9 @@ export function parseCreateStaffAccountDto(
     });
   }
 
-  const rawLogin = readString(
-    source,
-    "loginIdentifier",
-    issues,
-    LOGIN_RULE,
-  );
+  const rawLogin = readString(source, "loginIdentifier", issues, LOGIN_RULE);
   const loginDisplay = rawLogin?.trim() ?? "";
-  const normalizedLogin =
-    rawLogin === undefined
-      ? ""
-      : normalizeStaffLoginIdentifier(rawLogin);
+  const normalizedLogin = rawLogin === undefined ? "" : normalizeStaffLoginIdentifier(rawLogin);
 
   if (
     rawLogin === undefined ||
@@ -485,17 +428,9 @@ export function parseCreateStaffAccountDto(
     }
   }
 
-  const rawDisplayName = readString(
-    source,
-    "displayName",
-    issues,
-    DISPLAY_NAME_RULE,
-  );
+  const rawDisplayName = readString(source, "displayName", issues, DISPLAY_NAME_RULE);
   const displayName = normalizeStaffDisplayName(rawDisplayName);
-  if (
-    rawDisplayName === undefined ||
-    !isStaffDisplayNameValid(displayName)
-  ) {
+  if (rawDisplayName === undefined || !isStaffDisplayNameValid(displayName)) {
     if (rawDisplayName !== undefined || !hasOwn(source, "displayName")) {
       issues.push({ field: "displayName", rule: DISPLAY_NAME_RULE });
     }
@@ -524,18 +459,8 @@ export function parseCreateStaffAccountDto(
     }
   }
 
-  const rawPassword = readPassword(
-    source,
-    ["initialPassword", "password", "newPassword"],
-    "initialPassword",
-    issues,
-  );
-  const initialPassword = validatePassword(
-    rawPassword,
-    "initialPassword",
-    issues,
-    true,
-  );
+  const rawPassword = readPassword(source, ["initialPassword", "password", "newPassword"], "initialPassword", issues);
+  const initialPassword = validatePassword(rawPassword, "initialPassword", issues, true);
 
   throwIfInvalid(issues);
 
@@ -549,27 +474,17 @@ export function parseCreateStaffAccountDto(
 }
 
 /** Parses the shared staff-edit form and its explicit action intent. */
-export function parseUpdateStaffAccountDto(
-  body: unknown,
-): UpdateStaffAccountDto {
+export function parseUpdateStaffAccountDto(body: unknown): UpdateStaffAccountDto {
   const source = requireFormBody(body);
   const issues: StaffAccountRequestIssue[] = [];
   rejectUnknownFields(source, UPDATE_FIELDS, issues);
 
   const intent = requireUpdateIntent(readAction(source, issues));
   const hasDisplayName = hasOwn(source, "displayName");
-  const rawDisplayName = readString(
-    source,
-    "displayName",
-    issues,
-    DISPLAY_NAME_RULE,
-  );
+  const rawDisplayName = readString(source, "displayName", issues, DISPLAY_NAME_RULE);
   const displayName = normalizeStaffDisplayName(rawDisplayName);
 
-  if (
-    hasDisplayName &&
-    (rawDisplayName === undefined || !isStaffDisplayNameValid(displayName))
-  ) {
+  if (hasDisplayName && (rawDisplayName === undefined || !isStaffDisplayNameValid(displayName))) {
     if (rawDisplayName !== undefined) {
       issues.push({ field: "displayName", rule: DISPLAY_NAME_RULE });
     }
@@ -577,17 +492,11 @@ export function parseUpdateStaffAccountDto(
 
   const hasRole = hasOwn(source, "role");
   const rawRole = readString(source, "role", issues, ROLE_RULE);
-  const parsedRole =
-    hasRole && rawRole !== undefined
-      ? parseRoleValue(rawRole, issues)
-      : null;
+  const parsedRole = hasRole && rawRole !== undefined ? parseRoleValue(rawRole, issues) : null;
 
   const hasStatus = hasOwn(source, "status");
   const rawStatus = readString(source, "status", issues, STATUS_RULE);
-  const parsedStatus =
-    hasStatus && rawStatus !== undefined
-      ? parseStatusValue(rawStatus, issues)
-      : null;
+  const parsedStatus = hasStatus && rawStatus !== undefined ? parseStatusValue(rawStatus, issues) : null;
 
   throwIfInvalid(issues);
 
@@ -606,27 +515,15 @@ export function parseUpdateStaffAccountDto(
  * Parses the Administrator password-reset form. Password values are only
  * returned for an executable reset; callers must never render them back.
  */
-export function parseStaffPasswordResetDto(
-  body: unknown,
-): StaffPasswordResetDto {
+export function parseStaffPasswordResetDto(body: unknown): StaffPasswordResetDto {
   const source = requireFormBody(body);
   const issues: StaffAccountRequestIssue[] = [];
   rejectUnknownFields(source, PASSWORD_RESET_FIELDS, issues);
 
   const intent = requirePasswordResetIntent(readAction(source, issues));
-  const rawPassword = readPassword(
-    source,
-    ["newPassword", "initialPassword", "password"],
-    "newPassword",
-    issues,
-  );
+  const rawPassword = readPassword(source, ["newPassword", "initialPassword", "password"], "newPassword", issues);
   const required = intent !== STAFF_ACCOUNT_ACTIONS.Cancel;
-  const newPassword = validatePassword(
-    rawPassword,
-    "newPassword",
-    issues,
-    required,
-  );
+  const newPassword = validatePassword(rawPassword, "newPassword", issues, required);
 
   throwIfInvalid(issues);
 
@@ -636,8 +533,7 @@ export function parseStaffPasswordResetDto(
   });
 }
 
-const CANONICAL_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isStaffAccountUuid(value: unknown): value is string {
   return typeof value === "string" && CANONICAL_UUID.test(value);
@@ -646,9 +542,7 @@ export function isStaffAccountUuid(value: unknown): value is string {
 /** Rejects malformed route identifiers before any service lookup or write. */
 export function parseStaffAccountId(value: unknown): string {
   if (!isStaffAccountUuid(value)) {
-    throw new StaffAccountRequestValidationError([
-      { field: "id", rule: UUID_RULE },
-    ]);
+    throw new StaffAccountRequestValidationError([{ field: "id", rule: UUID_RULE }]);
   }
 
   return value.toLowerCase();
@@ -661,14 +555,11 @@ export function parseStaffAccountId(value: unknown): string {
  * submit button. Unknown fields and invalid values have already failed
  * before this point.
  */
-export function assertStaffUpdateIntentFields(
-  dto: UpdateStaffAccountDto,
-): void {
+export function assertStaffUpdateIntentFields(dto: UpdateStaffAccountDto): void {
   const hasAnyField = dto.hasDisplayName || dto.hasRole || dto.hasStatus;
 
   if (
-    (dto.intent === STAFF_ACCOUNT_ACTIONS.Save ||
-      dto.intent === STAFF_ACCOUNT_ACTIONS.ConfirmUpdate) &&
+    (dto.intent === STAFF_ACCOUNT_ACTIONS.Save || dto.intent === STAFF_ACCOUNT_ACTIONS.ConfirmUpdate) &&
     !hasAnyField
   ) {
     throw new StaffAccountRequestValidationError([

@@ -1,15 +1,6 @@
-import type {
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 
-import {
-  clearSessionCookie,
-  parseSessionCookie,
-  SessionCookieConfig,
-} from "./session-cookie";
+import { clearSessionCookie, parseSessionCookie, SessionCookieConfig } from "./session-cookie";
 import type { ResolvedSession, SessionService } from "./session.service";
 
 /** Fixed browser destination for protected requests without a usable session. */
@@ -27,7 +18,8 @@ export const LOGIN_REDIRECT_PATH = "/login";
 export const SESSION_MIDDLEWARE_ORDER = Object.freeze({
   after: "configureCommonHttp(app)",
   before:
-    "AdminPathAuthorizationMiddleware, CSRF, authentication guards, Nest route/controller resolution, and FINAL_NOT_FOUND_BOUNDARY",
+    "AdminPathAuthorizationMiddleware, CSRF, authentication guards, " +
+    "Nest route/controller resolution, and FINAL_NOT_FOUND_BOUNDARY",
   registration: "app.use before app.init()/app.listen()",
 } as const);
 
@@ -79,15 +71,8 @@ declare global {
  * uses getRequestSession()/denyProtectedRequest() only for protected routes.
  * Unexpected lookup failures go to the normal safe error boundary.
  */
-export function createSessionMiddleware(
-  sessionService: SessionResolver,
-  config: SessionCookieConfig,
-): RequestHandler {
-  return (
-    request: Request,
-    response: Response,
-    next: NextFunction,
-  ): void => {
+export function createSessionMiddleware(sessionService: SessionResolver, config: SessionCookieConfig): RequestHandler {
+  return (request: Request, response: Response, next: NextFunction): void => {
     const cookie = parseSessionCookie(readCookieHeader(request));
 
     if (cookie.status === "missing") {
@@ -173,16 +158,12 @@ export function registerSessionMiddleware(
 }
 
 /** Returns the resolved session, or null when the request has none. */
-export function getRequestSession(
-  request: Request,
-): ResolvedSession | null {
+export function getRequestSession(request: Request): ResolvedSession | null {
   return (request as Partial<SessionRequest>).session ?? null;
 }
 
 /** Returns the full resolution outcome, including invalid-cookie state. */
-export function getRequestSessionState(
-  request: Request,
-): RequestSessionState | undefined {
+export function getRequestSessionState(request: Request): RequestSessionState | undefined {
   return (request as Partial<SessionRequest>).sessionState;
 }
 
@@ -208,11 +189,7 @@ export function redirectToLogin(response: Response): void {
  * Denies a protected request: expires a presented invalid cookie if the
  * session layer has not already done so, then redirects to login.
  */
-export function denyProtectedRequest(
-  request: Request,
-  response: Response,
-  config: SessionCookieConfig,
-): void {
+export function denyProtectedRequest(request: Request, response: Response, config: SessionCookieConfig): void {
   const state = getRequestSessionState(request);
 
   if (state?.status === "invalid" && !state.cookieCleared) {
@@ -223,9 +200,7 @@ export function denyProtectedRequest(
 }
 
 function readCookieHeader(request: Request): string | undefined {
-  const headers = request.headers as
-    | Record<string, unknown>
-    | undefined;
+  const headers = request.headers as Record<string, unknown> | undefined;
   const header = headers?.cookie;
 
   if (typeof header === "string") {
@@ -239,10 +214,7 @@ function readCookieHeader(request: Request): string | undefined {
   return undefined;
 }
 
-function attachSessionState(
-  request: Request,
-  state: RequestSessionState,
-): void {
+function attachSessionState(request: Request, state: RequestSessionState): void {
   const sessionRequest = request as SessionRequest;
 
   sessionRequest.session = state.session;
@@ -263,8 +235,4 @@ export {
   shouldUseSecureSessionCookie,
 } from "./session-cookie";
 
-export type {
-  SessionCookieConfig,
-  SessionCookiePolicy,
-  SessionCookieRead,
-} from "./session-cookie";
+export type { SessionCookieConfig, SessionCookiePolicy, SessionCookieRead } from "./session-cookie";

@@ -1,21 +1,11 @@
 import { DataSource, EntityMetadata } from "typeorm";
 
 import { AuditEvent } from "../../../src/audit/audit-event.entity";
-import {
-  LoginAttemptRecord,
-} from "../../../src/auth/login-attempt-record.entity";
-import {
-  LoginRateLimitBucket,
-} from "../../../src/auth/login-rate-limit-bucket.entity";
-import {
-  SessionRecord,
-} from "../../../src/auth/session-record.entity";
-import {
-  ApplicationBootstrapState,
-} from "../../../src/cli/application-bootstrap-state.entity";
-import {
-  registeredEntities,
-} from "../../../src/database/data-source";
+import { LoginAttemptRecord } from "../../../src/auth/login-attempt-record.entity";
+import { LoginRateLimitBucket } from "../../../src/auth/login-rate-limit-bucket.entity";
+import { SessionRecord } from "../../../src/auth/session-record.entity";
+import { ApplicationBootstrapState } from "../../../src/cli/application-bootstrap-state.entity";
+import { registeredEntities } from "../../../src/database/data-source";
 import { Room } from "../../../src/rooms/room.entity";
 import { StaffAccount } from "../../../src/staff/staff-account.entity";
 
@@ -49,12 +39,7 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
       }
     ).buildMetadatas();
 
-    metadataByTable = new Map(
-      dataSource.entityMetadatas.map((metadata) => [
-        metadata.tableName,
-        metadata,
-      ]),
-    );
+    metadataByTable = new Map(dataSource.entityMetadatas.map((metadata) => [metadata.tableName, metadata]));
   });
 
   it("registers the Phase 1 and Phase 2 entities", () => {
@@ -130,19 +115,8 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
         "revoked_at",
         "revocation_reason",
       ],
-      login_attempt_records: [
-        "id",
-        "normalized_login",
-        "source_ip",
-        "attempted_at",
-      ],
-      login_rate_limit_buckets: [
-        "id",
-        "scope",
-        "scope_key_hash",
-        "blocked_until",
-        "updated_at",
-      ],
+      login_attempt_records: ["id", "normalized_login", "source_ip", "attempted_at"],
+      login_rate_limit_buckets: ["id", "scope", "scope_key_hash", "blocked_until", "updated_at"],
       audit_events: [
         "id",
         "occurred_at",
@@ -153,64 +127,41 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
         "outcome",
         "metadata",
       ],
-      application_bootstrap_state: [
-        "id",
-        "initial_admin_completed_at",
-      ],
+      application_bootstrap_state: ["id", "initial_admin_completed_at"],
     };
 
     for (const [tableName, expected] of Object.entries(expectedColumns)) {
       const metadata = metadataByTable.get(tableName);
       expect(metadata).toBeDefined();
-      expect(metadata!.columns.map((column) => column.databaseName)).toEqual(
-        expected,
-      );
+      expect(metadata!.columns.map((column) => column.databaseName)).toEqual(expected);
     }
 
-    const staffId = metadataByTable
-      .get("staff_accounts")!
-      .columns.find((column) => column.databaseName === "id")!;
+    const staffId = metadataByTable.get("staff_accounts")!.columns.find((column) => column.databaseName === "id")!;
     expect(staffId.type).toBe("char");
     expect(staffId.length).toBe("36");
 
-    const sessionId = metadataByTable
-      .get("session_records")!
-      .columns.find((column) => column.databaseName === "id")!;
+    const sessionId = metadataByTable.get("session_records")!.columns.find((column) => column.databaseName === "id")!;
     expect(sessionId.type).toBe("char");
     expect(sessionId.length).toBe("36");
 
-    for (const tableName of [
-      "audit_events",
-      "login_attempt_records",
-      "login_rate_limit_buckets",
-    ]) {
-      const id = metadataByTable
-        .get(tableName)!
-        .columns.find((column) => column.databaseName === "id")!;
+    for (const tableName of ["audit_events", "login_attempt_records", "login_rate_limit_buckets"]) {
+      const id = metadataByTable.get(tableName)!.columns.find((column) => column.databaseName === "id")!;
       expect(id.type).toBe("bigint");
       expect(id.unsigned).toBe(true);
       expect(id.generationStrategy).toBe("increment");
     }
 
     expect(
-      metadataByTable
-        .get("staff_accounts")!
-        .columns.find((column) => column.databaseName === "role")!.enum,
+      metadataByTable.get("staff_accounts")!.columns.find((column) => column.databaseName === "role")!.enum,
     ).toEqual(["Admin", "Staff"]);
     expect(
-      metadataByTable
-        .get("session_records")!
-        .columns.find((column) => column.databaseName === "mode")!.enum,
+      metadataByTable.get("session_records")!.columns.find((column) => column.databaseName === "mode")!.enum,
     ).toEqual(["anonymous", "authenticated", "restricted"]);
     expect(
-      metadataByTable
-        .get("login_rate_limit_buckets")!
-        .columns.find((column) => column.databaseName === "scope")!.enum,
+      metadataByTable.get("login_rate_limit_buckets")!.columns.find((column) => column.databaseName === "scope")!.enum,
     ).toEqual(["account_ip", "ip"]);
     expect(
-      metadataByTable
-        .get("audit_events")!
-        .columns.find((column) => column.databaseName === "outcome")!.enum,
+      metadataByTable.get("audit_events")!.columns.find((column) => column.databaseName === "outcome")!.enum,
     ).toEqual(["success", "failure"]);
   });
 
@@ -243,17 +194,10 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
       metadataByTable
         .get(tableName)!
         .indices.filter((index) => index.isUnique)
-        .map(
-          (index) =>
-            `${index.name}:${index.columns
-              .map((column) => column.databaseName)
-              .join(",")}`,
-        )
+        .map((index) => `${index.name}:${index.columns.map((column) => column.databaseName).join(",")}`)
         .sort();
 
-    expect(uniqueIndexes("staff_accounts")).toEqual([
-      "UQ_staff_accounts_login_identifier:login_identifier",
-    ]);
+    expect(uniqueIndexes("staff_accounts")).toEqual(["UQ_staff_accounts_login_identifier:login_identifier"]);
     expect(uniqueIndexes("session_records")).toEqual([
       "UQ_session_records_public_token_id:public_token_id",
       "UQ_session_records_session_token_hash:session_token_hash",
@@ -268,11 +212,7 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
     ] as const) {
       const foreignKey = metadataByTable
         .get(tableName)!
-        .foreignKeys.find(
-          (candidate) =>
-            candidate.columnNames.length === 1 &&
-            candidate.columnNames[0] === columnName,
-        );
+        .foreignKeys.find((candidate) => candidate.columnNames.length === 1 && candidate.columnNames[0] === columnName);
       expect(foreignKey).toBeDefined();
       expect(foreignKey!.referencedTablePath).toBe("staff_accounts");
       expect(foreignKey!.onDelete).toBe("RESTRICT");
@@ -283,9 +223,7 @@ describe("Phase 1 and Phase 2 persistence entity metadata", () => {
     const indexedColumns = (tableName: string): string[] =>
       metadataByTable
         .get(tableName)!
-        .indices.map((index) =>
-          index.columns.map((column) => column.databaseName).join(","),
-        )
+        .indices.map((index) => index.columns.map((column) => column.databaseName).join(","))
         .sort();
 
     expect(indexedColumns("login_attempt_records")).toEqual([

@@ -1,0 +1,62 @@
+<section
+  class="staff-form-section"
+  aria-labelledby="guest-status-title"
+>
+  <h2 id="guest-status-title">Guest status</h2>
+  <p>{{#if guest.isActive}}Deactivate this guest to prevent new bookings. Existing records are kept.{{else}}Reactivate
+  this guest to allow new bookings.{{/if}}</p>
+  <div class="form-actions">
+    {{#if guest.isActive}}
+      <form
+        class="inline-form"
+        method="post"
+        action="/guests/{{guest.id}}/status"
+        aria-label="Deactivate {{guest.fullName}}"
+      >
+        {{> csrf-field token=csrfToken}}
+        <input
+          type="hidden"
+          name="action"
+          value="deactivate"
+        >
+        <input
+          type="hidden"
+          name="status"
+          value="deactivated"
+        >
+        <button
+          type="submit"
+          name="intent"
+          value="deactivate"
+          class="button button-secondary"
+        >Deactivate guest</button>
+      </form>
+    {{else}}
+      <form
+        class="inline-form"
+        method="post"
+        action="/guests/{{guest.id}}/status"
+        aria-label="Reactivate {{guest.fullName}}"
+      >
+        {{> csrf-field token=csrfToken}}
+        <input
+          type="hidden"
+          name="action"
+          value="activate"
+        >
+        <input
+          type="hidden"
+          name="status"
+          value="active"
+        >
+        <button
+          type="submit"
+          name="intent"
+          value="activate"
+          class="button button-secondary"
+        >Reactivate guest</button>
+      </form>
+    {{/if}}
+  </div>
+</section>
+

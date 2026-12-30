@@ -8,12 +8,11 @@ export class AgreedPriceAndUpi1798267582687 implements MigrationInterface {
   name = "AgreedPriceAndUpi1798267582687";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      "ALTER TABLE `bookings` ADD COLUMN `agreed_nightly_rate` DECIMAL(12,2) NULL",
-    );
-    await queryRunner.query(
-      "ALTER TABLE `payments` MODIFY COLUMN `method` ENUM('cash','card_recorded','bank_transfer','other','upi') NOT NULL",
-    );
+    await queryRunner.query("ALTER TABLE `bookings` ADD COLUMN `agreed_nightly_rate` DECIMAL(12,2) NULL");
+    await queryRunner.query(`
+      ALTER TABLE \`payments\`
+      MODIFY COLUMN \`method\` ENUM('cash','card_recorded','bank_transfer','other','upi') NOT NULL
+    `);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

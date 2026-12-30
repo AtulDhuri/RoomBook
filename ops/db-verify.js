@@ -39,9 +39,12 @@ lib.main(async () => {
       const granted = scope.replace(/\\/g, "");
       return granted !== `\`${database}\`.*` || !privileges.split(", ").every((p) => ALLOWED.has(p));
     });
-    check(excess.length === 0, excess.length === 0
-      ? `only SELECT, INSERT, UPDATE, DELETE on ${database}`
-      : `extra privileges: ${excess.join(" | ")}`);
+    check(
+      excess.length === 0,
+      excess.length === 0
+        ? `only SELECT, INSERT, UPDATE, DELETE on ${database}`
+        : `extra privileges: ${excess.join(" | ")}`,
+    );
 
     const [cipher] = await query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
     check(Boolean(cipher?.Value), `connection is encrypted (${cipher?.Value || "no TLS"})`);
@@ -54,16 +57,24 @@ lib.main(async () => {
     check(account.includes("'caching_sha2_password'"), "account uses caching_sha2_password");
 
     const variables = Object.fromEntries(
-      (await query("SHOW GLOBAL VARIABLES WHERE Variable_name IN ('require_secure_transport','local_infile','bind_address','mysqlx_bind_address')"))
-        .map((row) => [row.Variable_name, row.Value]),
+      (
+        await query(
+          "SHOW GLOBAL VARIABLES WHERE Variable_name IN " +
+            "('require_secure_transport','local_infile','bind_address','mysqlx_bind_address')",
+        )
+      ).map((row) => [row.Variable_name, row.Value]),
     );
-    server(variables.require_secure_transport === "ON",
-      `require_secure_transport is ${variables.require_secure_transport}`);
+    server(
+      variables.require_secure_transport === "ON",
+      `require_secure_transport is ${variables.require_secure_transport}`,
+    );
     server(variables.local_infile === "OFF", `local_infile is ${variables.local_infile}`);
     const open = (address) => /(^|,)\s*(\*|0\.0\.0\.0|::)\s*(,|$)/.test(address);
     server(!open(variables.bind_address ?? "*"), `bind_address is ${variables.bind_address}`);
-    server(variables.mysqlx_bind_address === undefined || !open(variables.mysqlx_bind_address),
-      `X Protocol address is ${variables.mysqlx_bind_address ?? "disabled"}`);
+    server(
+      variables.mysqlx_bind_address === undefined || !open(variables.mysqlx_bind_address),
+      `X Protocol address is ${variables.mysqlx_bind_address ?? "disabled"}`,
+    );
     if (remote) {
       process.stdout.write("NOTE  confirm from another network that this database is not reachable\n");
     }

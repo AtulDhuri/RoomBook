@@ -1,0 +1,46 @@
+<nav
+  class="quick-actions"
+  aria-label="Quick actions"
+>
+  <a
+    class="qa qa-primary"
+    href="/bookings/new"
+  ><span
+  class="qa-ic ic-plus"
+  aria-hidden="true"
+></span><span><strong>Book
+        Room</strong><small>Advance booking</small></span></a>
+  <a
+    class="qa qa-teal"
+    href="/bookings/walk-in"
+  ><span
+  class="qa-ic ic-walk"
+  aria-hidden="true"
+></span><span><strong
+      >Walk-in Guest</strong><small>Book &amp; check in now</small></span></a>
+  <a
+    class="qa qa-blue"
+    href="/bookings?arrivalDate={{businessDate}}"
+  ><span
+  class="qa-ic ic-login"
+  aria-hidden="true"
+></span><span><strong>Check In</strong><small>Guests waiting: {{stats.waiting}}</small></span></a>
+  <a
+    class="qa qa-red"
+    href="#departures-title"
+  ><span
+  class="qa-ic ic-logout"
+  aria-hidden="true"
+></span><span><strong
+      >Check Out</strong><small>Guests leaving:
+        {{stats.leaving}}</small></span></a>
+  <a
+    class="qa qa-amber"
+    href="#pending-title"
+  ><span
+  class="qa-ic ic-rupee"
+  aria-hidden="true"
+></span><span><strong
+      >Receive Payment</strong><small>{{formatRupee stats.pendingTotal}}
+        pending</small></span></a>
+</nav>

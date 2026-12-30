@@ -9,9 +9,11 @@ export class PaymentSubmissionKey1798267582686 implements MigrationInterface {
   name = "PaymentSubmissionKey1798267582686";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      "ALTER TABLE `payments` ADD COLUMN `submission_key` CHAR(36) NULL, ADD UNIQUE KEY `UQ_payments_submission_key` (`submission_key`)",
-    );
+    await queryRunner.query(`
+      ALTER TABLE \`payments\`
+      ADD COLUMN \`submission_key\` CHAR(36) NULL,
+      ADD UNIQUE KEY \`UQ_payments_submission_key\` (\`submission_key\`)
+    `);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

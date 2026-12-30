@@ -1,33 +1,15 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 
 import { CancellationPolicy } from "../cancellation-policies/cancellation-policy.entity";
 import { Guest } from "../guests/guest.entity";
 import { Room } from "../rooms/room.entity";
 import { StaffAccount } from "../staff/staff-account.entity";
 
-export const BOOKING_STATUSES = [
-  "confirmed",
-  "checked_in",
-  "checked_out",
-  "cancelled",
-  "no_show",
-] as const;
+export const BOOKING_STATUSES = ["confirmed", "checked_in", "checked_out", "cancelled", "no_show"] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
-export const CANCELLATION_CHARGE_TYPES = [
-  "none",
-  "fixed",
-  "percent",
-] as const;
-export type CancellationChargeType =
-  (typeof CANCELLATION_CHARGE_TYPES)[number];
+export const CANCELLATION_CHARGE_TYPES = ["none", "fixed", "percent"] as const;
+export type CancellationChargeType = (typeof CANCELLATION_CHARGE_TYPES)[number];
 
 /** Statuses that occupy Room inventory for an overlapping Stay_Interval. */
 export const INVENTORY_OCCUPYING_BOOKING_STATUSES = [
@@ -45,12 +27,7 @@ export const INVENTORY_OCCUPYING_BOOKING_STATUSES = [
  */
 @Entity({ name: "bookings", engine: "InnoDB" })
 @Index("UQ_bookings_booking_reference", ["bookingReference"], { unique: true })
-@Index("IDX_bookings_room_status_dates", [
-  "roomId",
-  "status",
-  "arrivalDate",
-  "departureDate",
-])
+@Index("IDX_bookings_room_status_dates", ["roomId", "status", "arrivalDate", "departureDate"])
 @Index("IDX_bookings_guest_arrival", ["guestId", "arrivalDate"])
 @Index("IDX_bookings_status_arrival", ["status", "arrivalDate"])
 @Index("IDX_bookings_created_by", ["createdByStaffAccountId"])

@@ -1,22 +1,9 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 
 import { Booking } from "../bookings/booking.entity";
 import { StaffAccount } from "../staff/staff-account.entity";
 
-export const PAYMENT_METHODS = [
-  "cash",
-  "card_recorded",
-  "bank_transfer",
-  "other",
-  "upi",
-] as const;
+export const PAYMENT_METHODS = ["cash", "card_recorded", "bank_transfer", "other", "upi"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 /**

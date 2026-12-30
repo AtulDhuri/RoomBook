@@ -1,10 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 
-import {
-  PASSWORD_MAX_CODE_POINTS,
-  PASSWORD_MIN_CODE_POINTS,
-  isNewPasswordAllowed,
-} from "./password.service";
+import { PASSWORD_MAX_CODE_POINTS, PASSWORD_MIN_CODE_POINTS, isNewPasswordAllowed } from "./password.service";
 import {
   STAFF_LOGIN_MAX_CHARACTERS,
   STAFF_LOGIN_MIN_CHARACTERS,
@@ -71,14 +67,14 @@ export interface PasswordChangeDto {
 }
 
 const LOGIN_IDENTIFIER_RULE =
-  `Enter ${STAFF_LOGIN_MIN_CHARACTERS} to ${STAFF_LOGIN_MAX_CHARACTERS} characters using letters, numbers, ., _, -, @, or +.`;
+  `Enter ${STAFF_LOGIN_MIN_CHARACTERS} to ${STAFF_LOGIN_MAX_CHARACTERS} characters using ` +
+  "letters, numbers, ., _, -, @, or +.";
 const LOGIN_PASSWORD_RULE = "Enter your password.";
 const CURRENT_PASSWORD_RULE = "Enter your current password.";
 const NEW_PASSWORD_RULE =
-  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters. Do not use a common password.`;
+  `Enter ${PASSWORD_MIN_CODE_POINTS} to ${PASSWORD_MAX_CODE_POINTS} characters. ` + "Do not use a common password.";
 const CONFIRM_PASSWORD_RULE = "Enter the same new password in both fields.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const FORM_RULE = "Submit the form again.";
 
 /**
@@ -87,11 +83,7 @@ const FORM_RULE = "Submit the form again.";
  * a submitted credential, so any non-empty bounded value reaches the
  * generic invalid-credentials path.
  */
-export const LOGIN_FORM_FIELDS = Object.freeze([
-  "_csrf",
-  "loginIdentifier",
-  "password",
-] as const);
+export const LOGIN_FORM_FIELDS = Object.freeze(["_csrf", "loginIdentifier", "password"] as const);
 
 export const PASSWORD_CHANGE_FORM_FIELDS = Object.freeze([
   "_csrf",
@@ -104,9 +96,7 @@ export const PASSWORD_CHANGE_FORM_FIELDS = Object.freeze([
 export const LOGOUT_FORM_FIELDS = Object.freeze(["_csrf"] as const);
 
 const LOGIN_FIELD_SET: ReadonlySet<string> = new Set(LOGIN_FORM_FIELDS);
-const PASSWORD_CHANGE_FIELD_SET: ReadonlySet<string> = new Set(
-  PASSWORD_CHANGE_FORM_FIELDS,
-);
+const PASSWORD_CHANGE_FIELD_SET: ReadonlySet<string> = new Set(PASSWORD_CHANGE_FORM_FIELDS);
 const LOGOUT_FIELD_SET: ReadonlySet<string> = new Set(LOGOUT_FORM_FIELDS);
 const LOGIN_PASSWORD_MAX_CODE_POINTS = 1024;
 
@@ -141,9 +131,7 @@ function rejectUnknownFields(
 
 function requireBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new AuthRequestValidationError([
-      { field: "form", rule: FORM_RULE },
-    ]);
+    throw new AuthRequestValidationError([{ field: "form", rule: FORM_RULE }]);
   }
 
   return body;
@@ -182,35 +170,21 @@ export function parseLoginDto(body: unknown): LoginDto {
   const issues: AuthRequestIssue[] = [];
   rejectUnknownFields(source, LOGIN_FIELD_SET, issues);
 
-  const rawLogin = readRequiredString(
-    source,
-    "loginIdentifier",
-    LOGIN_IDENTIFIER_RULE,
-    issues,
-  );
-  const rawPassword = readRequiredString(
-    source,
-    "password",
-    LOGIN_PASSWORD_RULE,
-    issues,
-  );
+  const rawLogin = readRequiredString(source, "loginIdentifier", LOGIN_IDENTIFIER_RULE, issues);
+  const rawPassword = readRequiredString(source, "password", LOGIN_PASSWORD_RULE, issues);
 
   if (rawLogin !== undefined) {
     const trimmed = rawLogin.trim();
     const normalized = normalizeStaffLoginIdentifier(rawLogin);
 
-    if (
-      !isStaffLoginDisplayValid(trimmed) ||
-      !isStaffLoginIdentifierValid(normalized)
-    ) {
+    if (!isStaffLoginDisplayValid(trimmed) || !isStaffLoginIdentifierValid(normalized)) {
       issues.push({ field: "loginIdentifier", rule: LOGIN_IDENTIFIER_RULE });
     }
   }
 
   if (
     rawPassword !== undefined &&
-    (rawPassword.length === 0 ||
-      codePointLength(rawPassword) > LOGIN_PASSWORD_MAX_CODE_POINTS)
+    (rawPassword.length === 0 || codePointLength(rawPassword) > LOGIN_PASSWORD_MAX_CODE_POINTS)
   ) {
     issues.push({ field: "password", rule: LOGIN_PASSWORD_RULE });
   }
@@ -234,18 +208,8 @@ export function parsePasswordChangeDto(body: unknown): PasswordChangeDto {
   const issues: AuthRequestIssue[] = [];
   rejectUnknownFields(source, PASSWORD_CHANGE_FIELD_SET, issues);
 
-  const currentPassword = readRequiredString(
-    source,
-    "currentPassword",
-    CURRENT_PASSWORD_RULE,
-    issues,
-  );
-  const newPassword = readRequiredString(
-    source,
-    "newPassword",
-    NEW_PASSWORD_RULE,
-    issues,
-  );
+  const currentPassword = readRequiredString(source, "currentPassword", CURRENT_PASSWORD_RULE, issues);
+  const newPassword = readRequiredString(source, "newPassword", NEW_PASSWORD_RULE, issues);
 
   if (currentPassword !== undefined && currentPassword.length === 0) {
     issues.push({ field: "currentPassword", rule: CURRENT_PASSWORD_RULE });
@@ -258,11 +222,7 @@ export function parsePasswordChangeDto(body: unknown): PasswordChangeDto {
   if (hasOwn(source, "confirmPassword")) {
     const confirmation = source.confirmPassword;
 
-    if (
-      typeof confirmation !== "string" ||
-      newPassword === undefined ||
-      confirmation !== newPassword
-    ) {
+    if (typeof confirmation !== "string" || newPassword === undefined || confirmation !== newPassword) {
       issues.push({ field: "confirmPassword", rule: CONFIRM_PASSWORD_RULE });
     }
   }

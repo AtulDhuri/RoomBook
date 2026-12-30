@@ -1,4 +1,8 @@
-<section class="confirmation-page" aria-labelledby="booking-check-out-title" data-confirmation-page>
+<section
+  class="confirmation-page"
+  aria-labelledby="booking-check-out-title"
+  data-confirmation-page
+>
   <header class="page-heading">
     <h1 id="booking-check-out-title">{{pageTitle}}</h1>
     <p class="page-intro">Booking {{booking.bookingReference}}</p>
@@ -9,24 +13,49 @@
   <div class="confirmation-summary">
     <p class="confirmation-person"><strong>Booking reference:</strong> {{booking.bookingReference}}</p>
     <p><strong>Guest:</strong> {{#if booking.guest}}{{booking.guest.fullName}}{{else}}Not available{{/if}}</p>
-    <p><strong>Room:</strong> {{#if booking.room}}Room {{booking.room.roomNumber}}{{#if booking.room.roomType}} ({{booking.room.roomType}}){{/if}}{{else}}Not available{{/if}}</p>
+    <p><strong>Room:</strong> {{#if booking.room}}Room {{booking.room.roomNumber}}{{#if booking.room.roomType}}
+    ({{booking.room.roomType}}){{/if}}{{else}}Not available{{/if}}</p>
     <p><strong>Stay dates:</strong> {{formatDate booking.arrivalDate}} to {{formatDate booking.departureDate}}</p>
     <p><strong>Accommodation total:</strong> {{formatInr booking.accommodationTotal}}</p>
-    <p>Normal check-out is for the scheduled departure date, {{formatDate booking.departureDate}}. Confirming check-out closes the stay. Payments already recorded are not changed, and any balance still to be received stays on the booking.</p>
+    <p>Normal check-out is for the scheduled departure date, {{formatDate booking.departureDate}}. Confirming check-out
+    closes the stay. Payments already recorded are not changed, and any balance still to be received stays on the
+    booking.</p>
   </div>
 
   {{#if overdue}}
-    <p class="form-alert" role="note">The departure date has passed. Extend the stay to today before checking out.
+    <p
+      class="form-alert"
+      role="note"
+    >The departure date has passed. Extend the stay to today before checking out.
       <a href="/bookings/{{booking.id}}/extend">Extend stay</a></p>
   {{/if}}
   <div class="confirmation-actions">
-    <form class="form-region" method="post" action="{{formAction}}" aria-label="Confirm check-out for booking {{booking.bookingReference}}">
+    <form
+      class="form-region"
+      method="post"
+      action="{{formAction}}"
+      aria-label="Confirm check-out for booking {{booking.bookingReference}}"
+    >
       {{> csrf-field token=csrfToken}}
-      <input type="hidden" name="action" value="confirm">
+      <input
+        type="hidden"
+        name="action"
+        value="confirm"
+      >
       <div class="form-actions">
-        <button type="submit" name="intent" value="confirm" class="button button-primary">Confirm check-out</button>
+        <button
+          type="submit"
+          name="intent"
+          value="confirm"
+          class="button button-primary"
+        >Confirm check-out</button>
       </div>
     </form>
-    <a class="button button-secondary confirmation-cancel" data-confirmation-cancel href="/bookings/{{booking.id}}" aria-keyshortcuts="Escape">Cancel</a>
+    <a
+      class="button button-secondary confirmation-cancel"
+      data-confirmation-cancel
+      href="/bookings/{{booking.id}}"
+      aria-keyshortcuts="Escape"
+    >Cancel</a>
   </div>
 </section>

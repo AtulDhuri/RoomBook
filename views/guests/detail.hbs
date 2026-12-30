@@ -1,31 +1,61 @@
-<section class="guests-page" aria-labelledby="guest-detail-title">
+<section
+  class="guests-page"
+  aria-labelledby="guest-detail-title"
+>
   <header class="guest-detail-head">
-    <a class="guest-back-link" href="/guests">← All guests</a>
+    <a
+      class="guest-back-link"
+      href="/guests"
+    >← All guests</a>
     <div class="guest-detail-actions">
-      <a class="button button-secondary" href="/guests/{{guest.id}}/edit" data-guest-modal>Edit guest</a>
-      {{#if guest.isActive}}<a class="button button-primary" href="/bookings/new" data-preselect-guest="{{guest.id}}"><span class="btn-ic ic-plus" aria-hidden="true"></span>Book room</a>{{/if}}
+      <a
+        class="button button-secondary"
+        href="/guests/{{guest.id}}/edit"
+        data-guest-modal
+      >Edit guest</a>
+      {{#if guest.isActive}}<a
+  class="button button-primary"
+  href="/bookings/new"
+  data-preselect-guest="{{guest.id}}"
+><span
+  class="btn-ic ic-plus"
+  aria-hidden="true"
+></span>Book room</a>{{/if}}
     </div>
   </header>
 
   {{> field-error-summary}}
 
-  <section class="guest-hero" aria-labelledby="guest-detail-title">
-    <span class="guest-avatar guest-avatar-large" aria-hidden="true">{{initials guest.fullName}}</span>
+  <section
+    class="guest-hero"
+    aria-labelledby="guest-detail-title"
+  >
+    <span
+      class="guest-avatar guest-avatar-large"
+      aria-hidden="true"
+    >{{initials guest.fullName}}</span>
     <div class="guest-hero-main">
       <h1 id="guest-detail-title">{{guest.fullName}}</h1>
       <p>{{#if guest.phone}}{{guest.phone}}{{else}}No phone{{/if}}{{#if guest.email}} · {{guest.email}}{{/if}}</p>
       <p>{{#if guest.address}}{{guest.address}}{{else}}No address recorded{{/if}}</p>
     </div>
-    <span class="status-badge{{#if guest.isActive}} status-active{{else}} status-deactivated{{/if}}">{{#if guest.isActive}}Active{{else}}Deactivated{{/if}}</span>
+    <span
+      {{#if guest.isActive}}class="status-badge status-active"
+      {{else}}class="status-badge status-deactivated"{{/if}}
+    >{{#if guest.isActive}}Active{{else}}Deactivated{{/if}}</span>
   </section>
 
   <div class="guest-money">
     <div><span>Stays</span><strong>{{summary.bookingCount}}</strong></div>
     <div><span>Total paid</span><strong>{{formatRupee summary.totalPaid}}</strong></div>
-    <div class="{{#if summary.hasBalance}}is-due{{else}}is-clear{{/if}}"><span>Balance due</span><strong>{{formatRupee summary.balance}}</strong></div>
+    <div class="{{#if summary.hasBalance}}is-due{{else}}is-clear{{/if}}"><span>Balance
+    due</span><strong>{{formatRupee summary.balance}}</strong></div>
   </div>
 
-  <section class="guest-history panel" aria-labelledby="guest-history-title">
+  <section
+    class="guest-history panel"
+    aria-labelledby="guest-history-title"
+  >
     <h2 id="guest-history-title">Booking history</h2>
     <ul class="dash-list">
       {{#each summary.bookings}}
@@ -33,7 +63,8 @@
           <span class="room-chip">{{roomNumber}}</span>
           <div class="dash-main">
             <a href="/bookings/{{id}}">{{formatDate arrivalDate}} – {{formatDate departureDate}}</a>
-            <small>{{bookingReference}} · {{formatRupee total}}{{#if hasBalance}} · <span class="t-red">Due {{formatRupee balance}}</span>{{/if}}</small>
+            <small>{{bookingReference}} · {{formatRupee total}}{{#if hasBalance}} · <span class="t-red">Due
+            {{formatRupee balance}}</span>{{/if}}</small>
           </div>
           <span class="status-badge status-{{status}}">{{statusLabel}}</span>
         </li>
@@ -47,104 +78,20 @@
     <summary>Contact and identity details</summary>
     <dl class="account-summary">
       <div class="account-summary-item"><dt>Full name</dt><dd>{{guest.fullName}}</dd></div>
-      <div class="account-summary-item"><dt>Phone</dt><dd>{{#if guest.phone}}{{guest.phone}}{{else}}Not provided{{/if}}</dd></div>
-      <div class="account-summary-item"><dt>Email</dt><dd>{{#if guest.email}}{{guest.email}}{{else}}Not provided{{/if}}</dd></div>
-      <div class="account-summary-item"><dt>Address</dt><dd>{{#if guest.address}}{{guest.address}}{{else}}Not provided{{/if}}</dd></div>
-      <div class="account-summary-item"><dt>Identity reference</dt><dd>{{#if guest.identityReference}}{{guest.identityReference}}{{else}}Not provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Phone</dt><dd>{{#if guest.phone}}{{guest.phone}}{{else}}Not
+      provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Email</dt><dd>{{#if guest.email}}{{guest.email}}{{else}}Not
+      provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Address</dt><dd>{{#if guest.address}}{{guest.address}}{{else}}Not
+      provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Identity
+      reference</dt><dd>{{#if guest.identityReference}}{{guest.identityReference}}{{else}}Not provided{{/if}}</dd></div>
     </dl>
   </details>
 
-  <section class="staff-form-section" aria-labelledby="guest-status-title">
-    <h2 id="guest-status-title">Guest status</h2>
-    <p>{{#if guest.isActive}}Deactivate this guest to prevent new bookings. Existing records are kept.{{else}}Reactivate this guest to allow new bookings.{{/if}}</p>
-    <div class="form-actions">
-      {{#if guest.isActive}}
-        <form class="inline-form" method="post" action="/guests/{{guest.id}}/status" aria-label="Deactivate {{guest.fullName}}">
-          {{> csrf-field token=csrfToken}}
-          <input type="hidden" name="action" value="deactivate">
-          <input type="hidden" name="status" value="deactivated">
-          <button type="submit" name="intent" value="deactivate" class="button button-secondary">Deactivate guest</button>
-        </form>
-      {{else}}
-        <form class="inline-form" method="post" action="/guests/{{guest.id}}/status" aria-label="Reactivate {{guest.fullName}}">
-          {{> csrf-field token=csrfToken}}
-          <input type="hidden" name="action" value="activate">
-          <input type="hidden" name="status" value="active">
-          <button type="submit" name="intent" value="activate" class="button button-secondary">Reactivate guest</button>
-        </form>
-      {{/if}}
-    </div>
-  </section>
+  {{> guests/detail/status}}
 
   {{#if preferencesEnabled}}
-    <section class="staff-form-section guest-preferences" aria-labelledby="guest-preferences-title">
-      <h2 id="guest-preferences-title">Guest preferences</h2>
-      <p>Reusable notes about this guest's general, dietary, room, or other needs.</p>
-
-      {{#if preferences}}
-        <ul class="preference-list">
-          {{#each preferences}}
-            <li class="preference-record">
-              <div class="preference-summary">
-                <h3 class="preference-category">{{category}}</h3>
-                <p class="preference-details">{{details}}</p>
-              </div>
-
-              <form class="form-region preference-edit-form" method="post" action="/guests/{{../guest.id}}/preferences/{{id}}" aria-label="Edit {{category}} preference">
-                {{> csrf-field token=../csrfToken}}
-                <div class="form-field">
-                  <label class="field-label" for="preference-category-{{id}}">Category</label>
-                  <select id="preference-category-{{id}}" name="category" required>
-                    <option value="general"{{#if (eq category "general")}} selected{{/if}}>General</option>
-                    <option value="dietary"{{#if (eq category "dietary")}} selected{{/if}}>Dietary</option>
-                    <option value="room"{{#if (eq category "room")}} selected{{/if}}>Room</option>
-                    <option value="other"{{#if (eq category "other")}} selected{{/if}}>Other</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label class="field-label" for="preference-details-{{id}}">Details</label>
-                  <textarea id="preference-details-{{id}}" name="details" rows="3" maxlength="1000" required>{{details}}</textarea>
-                </div>
-                <input type="hidden" name="action" value="save">
-                <div class="form-actions">
-                  <button type="submit" name="intent" value="save" class="button button-secondary">Save preference</button>
-                </div>
-              </form>
-
-              <form class="inline-form" method="post" action="/guests/{{../guest.id}}/preferences/{{id}}/delete" aria-label="Remove {{category}} preference">
-                {{> csrf-field token=../csrfToken}}
-                <input type="hidden" name="action" value="delete">
-                <button type="submit" name="intent" value="delete" class="button button-secondary">Remove</button>
-              </form>
-            </li>
-          {{/each}}
-        </ul>
-      {{else}}
-        <p class="staff-empty">No preferences recorded yet. Add one below.</p>
-      {{/if}}
-
-      <form class="form-region preference-add-form" method="post" action="/guests/{{guest.id}}/preferences" aria-labelledby="guest-preference-add-title">
-        <h3 class="form-region-title" id="guest-preference-add-title">Add a preference</h3>
-        {{> csrf-field token=csrfToken}}
-        <div class="form-field">
-          <label class="field-label" for="new-preference-category">Category</label>
-          <select id="new-preference-category" name="category" required>
-            <option value="general">General</option>
-            <option value="dietary">Dietary</option>
-            <option value="room">Room</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-        <div class="form-field">
-          <label class="field-label" for="new-preference-details">Details</label>
-          <p class="field-help" id="new-preference-details-help">Enter 1 to 1,000 characters.</p>
-          <textarea id="new-preference-details" name="details" rows="4" maxlength="1000" required aria-describedby="new-preference-details-help"></textarea>
-        </div>
-        <input type="hidden" name="action" value="create">
-        <div class="form-actions">
-          <button type="submit" name="intent" value="create" class="button button-primary">Add preference</button>
-        </div>
-      </form>
-    </section>
+    {{> guests/detail/preferences}}
   {{/if}}
 </section>

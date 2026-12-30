@@ -1,0 +1,54 @@
+<div class="stats">
+  <a
+    class="stat stat-total"
+    href="{{#if @root.isAdmin}}/rooms{{else}}/bookings/availability{{/if}}"
+  >
+    <span class="stat-label">Total rooms</span><span class="stat-value">{{stats.totalRooms}}</span>
+    <span class="stat-sub">{{#if stats.deactivated}}{{stats.deactivated}} deactivated{{else}}All in
+    service{{/if}}</span>
+  </a>
+  <a
+    class="stat stat-available"
+    href="{{#if @root.isAdmin}}/rooms?status=available{{else}}/bookings/availability{{/if}}"
+  >
+    <span class="stat-label">Available rooms</span><span class="stat-value">{{stats.available}}</span>
+    <span class="stat-sub">Ready to book</span>
+  </a>
+  <a
+    class="stat stat-occupied"
+    href="{{#if @root.isAdmin}}/rooms?status=occupied{{else}}/bookings?status=checked_in{{/if}}"
+  >
+    <span class="stat-label">Occupied rooms</span><span class="stat-value">{{stats.occupied}}</span>
+    <span class="stat-sub">Guests staying</span>
+  </a>
+  <a
+    class="stat stat-reserved"
+    href="/bookings?status=confirmed"
+  >
+    <span class="stat-label">Reserved rooms</span><span class="stat-value">{{stats.reserved}}</span>
+    <span class="stat-sub">View reservations</span>
+  </a>
+  <a
+    class="stat stat-in"
+    href="/bookings?arrivalDate={{businessDate}}"
+  >
+    <span class="stat-label">Today's check-ins</span><span class="stat-value">{{stats.checkIns}}</span>
+    <span class="stat-sub">{{stats.arrived}} arrived</span>
+  </a>
+  <a
+    class="stat stat-out"
+    href="#departures-title"
+  >
+    <span class="stat-label">Today's check-outs</span><span class="stat-value">{{stats.checkOuts}}</span>
+    <span class="stat-sub">{{stats.departed}} checked out</span>
+  </a>
+  <a
+    class="stat stat-pay"
+    href="#pending-title"
+  >
+    <span class="stat-label">Pending payments</span><span
+      class="stat-value stat-money">{{formatRupee stats.pendingTotal}}</span>
+    <span class="stat-sub">Bookings: {{stats.pendingCount}}</span>
+  </a>
+</div>
+

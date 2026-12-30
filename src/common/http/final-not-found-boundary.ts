@@ -3,10 +3,7 @@ import { HttpAdapterHost } from "@nestjs/core";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
 import { buildErrorPageModel, prefersJson, safeErrorCopy } from "./safe-error";
-import {
-  renderSafeErrorPage,
-  sendSafeErrorJson,
-} from "./safe-error-renderer";
+import { renderSafeErrorPage, sendSafeErrorJson } from "./safe-error-renderer";
 
 /**
  * Stable ordering marker for the terminal 404 boundary.
@@ -19,8 +16,7 @@ import {
  * `app.listen()`. Those handlers then execute earlier in the Express stack
  * than this boundary and can protect Administrator_Paths before a 404.
  */
-export const FINAL_NOT_FOUND_BOUNDARY =
-  "room-booking-system/final-not-found-boundary";
+export const FINAL_NOT_FOUND_BOUNDARY = "room-booking-system/final-not-found-boundary";
 
 export const FINAL_NOT_FOUND_BOUNDARY_ORDER = Object.freeze({
   after: "Nest route/controller resolution",
@@ -53,26 +49,16 @@ export function createFinalNotFoundHandler(): RequestHandler {
       return;
     }
 
-    if (
-      (request.method === "GET" || request.method === "HEAD") &&
-      request.path !== "/"
-    ) {
+    if ((request.method === "GET" || request.method === "HEAD") && request.path !== "/") {
       response.redirect(302, "/");
       return;
     }
 
-    renderSafeErrorPage(
-      response,
-      statusCode,
-      copy.view,
-      buildErrorPageModel(statusCode, undefined, request),
-    );
+    renderSafeErrorPage(response, statusCode, copy.view, buildErrorPageModel(statusCode, undefined, request));
   };
 }
 
-export function registerFinalNotFoundBoundary(adapter: {
-  use: (...args: unknown[]) => unknown;
-}): void {
+export function registerFinalNotFoundBoundary(adapter: { use: (...args: unknown[]) => unknown }): void {
   adapter.use(createFinalNotFoundHandler());
 }
 

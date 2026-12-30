@@ -1,11 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 
 import { StaffAccount } from "../staff/staff-account.entity";
 
@@ -23,10 +16,7 @@ export enum SessionMode {
 @Index("UQ_session_records_public_token_id", ["publicTokenId"], {
   unique: true,
 })
-@Index("IDX_session_records_staff_account_revoked_at", [
-  "staffAccountId",
-  "revokedAt",
-])
+@Index("IDX_session_records_staff_account_revoked_at", ["staffAccountId", "revokedAt"])
 @Index("IDX_session_records_absolute_expires_at", ["absoluteExpiresAt"])
 @Index("IDX_session_records_revoked_at", ["revokedAt"])
 export class SessionRecord {

@@ -1,12 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, In, MoreThanOrEqual, Repository } from "typeorm";
 
@@ -29,13 +23,7 @@ export const DUPLICATE_WARNING_MINUTES = 15;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const PAYMENT_METHOD_SET = new Set<string>(PAYMENT_METHODS);
 
-const PAYMENT_COMMAND_FIELDS = [
-  "amount",
-  "method",
-  "externalReference",
-  "submissionKey",
-  "confirmDuplicate",
-] as const;
+const PAYMENT_COMMAND_FIELDS = ["amount", "method", "externalReference", "submissionKey", "confirmDuplicate"] as const;
 
 /**
  * Field names that must never enter the offline register even when a caller
@@ -165,8 +153,7 @@ export class PaymentBalanceExceededError extends ConflictException {
     super({
       statusCode: 409,
       code: "PAYMENT_BALANCE_EXCEEDED",
-      message:
-        "The payment is more than the outstanding balance. Refresh the booking and try again.",
+      message: "The payment is more than the outstanding balance. Refresh the booking and try again.",
     });
     this.name = "PaymentBalanceExceededError";
   }
@@ -183,8 +170,7 @@ export class PossibleDuplicatePaymentError extends ConflictException {
     super({
       statusCode: 409,
       code: "PAYMENT_POSSIBLE_DUPLICATE",
-      message:
-        "A similar payment was recently recorded for this booking. Confirm to record another payment.",
+      message: "A similar payment was recently recorded for this booking. Confirm to record another payment.",
     });
     this.name = "PossibleDuplicatePaymentError";
   }
@@ -198,8 +184,7 @@ export class PaymentSubmissionReusedError extends ConflictException {
     super({
       statusCode: 409,
       code: "PAYMENT_ALREADY_RECORDED",
-      message:
-        "A payment from this form was already recorded. Open the booking to check it before recording another.",
+      message: "A payment from this form was already recorded. Open the booking to check it before recording another.",
     });
     this.name = "PaymentSubmissionReusedError";
   }
@@ -208,10 +193,7 @@ export class PaymentSubmissionReusedError extends ConflictException {
 function isDuplicateSubmissionKey(error: unknown): boolean {
   const candidate = error as { code?: unknown; message?: unknown } | null;
 
-  return (
-    candidate?.code === "ER_DUP_ENTRY" &&
-    String(candidate.message).includes("UQ_payments_submission_key")
-  );
+  return candidate?.code === "ER_DUP_ENTRY" && String(candidate.message).includes("UQ_payments_submission_key");
 }
 
 /** HTTP 409 after repeated deadlock or lock-wait timeout failures. */
@@ -262,11 +244,7 @@ export type PaymentBalance = PaymentBalanceProjection;
 
 export type BalanceBooking = Pick<
   Booking,
-  | "id"
-  | "currencyCode"
-  | "status"
-  | "accommodationTotal"
-  | "assessedCancellationCharge"
+  "id" | "currencyCode" | "status" | "accommodationTotal" | "assessedCancellationCharge"
 >;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -283,9 +261,7 @@ function codePointLength(value: string): number {
 
 function requireBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new PaymentValidationError([
-      { field: "bookingId", rule: "must be a valid booking identifier" },
-    ]);
+    throw new PaymentValidationError([{ field: "bookingId", rule: "must be a valid booking identifier" }]);
   }
 
   return value.toLowerCase();
@@ -293,40 +269,28 @@ function requireBookingId(value: unknown): string {
 
 function resolveActor(context: PaymentActorContext): ResolvedPaymentActor {
   const staffAccountId =
-    typeof context?.actorStaffAccountId === "string"
-      ? context.actorStaffAccountId.trim().toLowerCase()
-      : "";
-  const loginIdentifier =
-    isNonEmptyString(context?.actorLoginIdentifier)
-      ? context.actorLoginIdentifier
-          .trim()
-          .slice(0, MAX_ACTOR_LOGIN_LENGTH)
-      : null;
+    typeof context?.actorStaffAccountId === "string" ? context.actorStaffAccountId.trim().toLowerCase() : "";
+  const loginIdentifier = isNonEmptyString(context?.actorLoginIdentifier)
+    ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
+    : null;
 
   if (!isRoomUuid(staffAccountId)) {
-    throw new PaymentValidationError([
-      { field: "actor", rule: "an authenticated staff account is required" },
-    ]);
+    throw new PaymentValidationError([{ field: "actor", rule: "an authenticated staff account is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: PaymentActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
 function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
   if (!isRecord(command)) {
-    throw new PaymentValidationError([
-      { field: "payment", rule: "a payment command is required" },
-    ]);
+    throw new PaymentValidationError([{ field: "payment", rule: "a payment command is required" }]);
   }
 
   const issues: PaymentFieldIssue[] = [];
@@ -353,10 +317,7 @@ function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
   }
 
   const method = command.method;
-  if (
-    typeof method !== "string" ||
-    !PAYMENT_METHOD_SET.has(method)
-  ) {
+  if (typeof method !== "string" || !PAYMENT_METHOD_SET.has(method)) {
     issues.push({
       field: "method",
       rule: `must be one of ${PAYMENT_METHODS.join(", ")}`,
@@ -372,10 +333,7 @@ function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
       });
     } else {
       const trimmed = command.externalReference.trim();
-      if (
-        codePointLength(trimmed) > MAX_REFERENCE_CHARACTERS ||
-        CONTROL_CHARACTERS.test(trimmed)
-      ) {
+      if (codePointLength(trimmed) > MAX_REFERENCE_CHARACTERS || CONTROL_CHARACTERS.test(trimmed)) {
         issues.push({
           field: "externalReference",
           rule: "must be a non-card receipt or transfer reference of at most 120 characters",
@@ -386,9 +344,7 @@ function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
     }
   }
 
-  const submissionKey = isRoomUuid(command.submissionKey)
-    ? command.submissionKey.toLowerCase()
-    : null;
+  const submissionKey = isRoomUuid(command.submissionKey) ? command.submissionKey.toLowerCase() : null;
   if (submissionKey === null) {
     issues.push({
       field: "submissionKey",
@@ -405,18 +361,14 @@ function validatePaymentCommand(command: unknown): ValidatedPaymentCommand {
     method: method as PaymentMethod,
     externalReference,
     submissionKey: submissionKey as string,
-    confirmDuplicate: isRoomUuid(command.confirmDuplicate)
-      ? command.confirmDuplicate.toLowerCase()
-      : null,
+    confirmDuplicate: isRoomUuid(command.confirmDuplicate) ? command.confirmDuplicate.toLowerCase() : null,
   };
 }
 
 function storedMoney(value: unknown, label: string): ExactMoney {
   // Stored totals and charges are DECIMAL(12,2), wider than the per-payment
   // and nightly-rate limit that parseExactRoomRate enforces.
-  const parsed = parseExactMoney(
-    typeof value === "string" ? value : String(value),
-  );
+  const parsed = parseExactMoney(typeof value === "string" ? value : String(value));
 
   if (parsed === null) {
     throw new Error(`A stored ${label} is not an exact decimal value.`);
@@ -498,10 +450,7 @@ export class PaymentService {
     const sourceIp = resolveSourceIp(actorContext);
     const now = this.serverClock.now();
 
-    const record = async (
-      manager: EntityManager,
-      booking: Booking,
-    ): Promise<Payment> => {
+    const record = async (manager: EntityManager, booking: Booking): Promise<Payment> => {
       // Checked before the balance, so repeating the payment that settled the
       // booking returns it rather than reporting that nothing is owed. The
       // Booking lock is already held, so an earlier submit has committed.
@@ -522,10 +471,7 @@ export class PaymentService {
 
       const paidMinor = await this.sumPaymentMinorUnits(manager, id);
       const effectiveChargeMinor = this.effectiveChargeMinorUnits(booking);
-      const outstandingMinor = Math.max(
-        effectiveChargeMinor - paidMinor,
-        0,
-      );
+      const outstandingMinor = Math.max(effectiveChargeMinor - paidMinor, 0);
 
       if (outstandingMinor <= 0) {
         throw new PaymentNoBalanceError();
@@ -542,9 +488,7 @@ export class PaymentService {
           bookingId: booking.id,
           amount: validated.amount.normalized,
           method: validated.method,
-          paidAt: MoreThanOrEqual(
-            new Date(now.getTime() - DUPLICATE_WARNING_MINUTES * 60_000),
-          ),
+          paidAt: MoreThanOrEqual(new Date(now.getTime() - DUPLICATE_WARNING_MINUTES * 60_000)),
         },
         order: { paidAt: "DESC", id: "DESC" },
       });
@@ -614,9 +558,7 @@ export class PaymentService {
     let remaining = storedMoney(advance.amount, "advance amount").minorUnits;
     const total = bookings.reduce((sum, booking) => sum + this.effectiveChargeMinorUnits(booking), 0);
     if (remaining > total) {
-      throw new PaymentValidationError([
-        { field: "advanceAmount", rule: "The payment is more than the total." },
-      ]);
+      throw new PaymentValidationError([{ field: "advanceAmount", rule: "The payment is more than the total." }]);
     }
 
     for (const booking of bookings) {
@@ -684,18 +626,12 @@ export class PaymentService {
     });
   }
 
-  async projectBalances(
-    bookingIds: readonly string[],
-  ): Promise<PaymentBalanceProjection[]> {
+  async projectBalances(bookingIds: readonly string[]): Promise<PaymentBalanceProjection[]> {
     if (!Array.isArray(bookingIds)) {
-      throw new PaymentValidationError([
-        { field: "bookingIds", rule: "must be a list of booking identifiers" },
-      ]);
+      throw new PaymentValidationError([{ field: "bookingIds", rule: "must be a list of booking identifiers" }]);
     }
 
-    const ids = [
-      ...new Set(bookingIds.map((bookingId) => requireBookingId(bookingId))),
-    ];
+    const ids = [...new Set(bookingIds.map((bookingId) => requireBookingId(bookingId)))];
 
     if (ids.length === 0) {
       return [];
@@ -752,10 +688,7 @@ export class PaymentService {
    * which lets a modification review show the balance that would result from
    * a proposed accommodation total without writing anything.
    */
-  async projectBalanceWithin(
-    manager: EntityManager,
-    booking: BalanceBooking,
-  ): Promise<PaymentBalanceProjection> {
+  async projectBalanceWithin(manager: EntityManager, booking: BalanceBooking): Promise<PaymentBalanceProjection> {
     const paidMinor = await this.sumPaymentMinorUnits(manager, booking.id);
 
     return this.projectBalance(booking, paidMinor);
@@ -763,10 +696,7 @@ export class PaymentService {
 
   private async runWithBookingLock<T>(
     bookingId: string,
-    operation: (
-      manager: EntityManager,
-      booking: Booking,
-    ) => Promise<T>,
+    operation: (manager: EntityManager, booking: Booking) => Promise<T>,
   ): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
       try {
@@ -794,10 +724,7 @@ export class PaymentService {
     }
   }
 
-  private async sumPaymentMinorUnits(
-    manager: EntityManager,
-    bookingId: string,
-  ): Promise<number> {
+  private async sumPaymentMinorUnits(manager: EntityManager, bookingId: string): Promise<number> {
     const rows = await manager.find(Payment, {
       where: { bookingId },
       select: { amount: true },
@@ -817,22 +744,13 @@ export class PaymentService {
 
   private effectiveChargeMinorUnits(booking: BalanceBooking): number {
     if (booking.status === "cancelled" || booking.status === "no_show") {
-      return storedMoney(
-        booking.assessedCancellationCharge ?? "0.00",
-        "assessed cancellation charge",
-      ).minorUnits;
+      return storedMoney(booking.assessedCancellationCharge ?? "0.00", "assessed cancellation charge").minorUnits;
     }
 
-    return storedMoney(
-      booking.accommodationTotal,
-      "accommodation total",
-    ).minorUnits;
+    return storedMoney(booking.accommodationTotal, "accommodation total").minorUnits;
   }
 
-  private projectBalance(
-    booking: BalanceBooking,
-    paidMinor: number,
-  ): PaymentBalanceProjection {
+  private projectBalance(booking: BalanceBooking, paidMinor: number): PaymentBalanceProjection {
     const effectiveChargeMinor = this.effectiveChargeMinorUnits(booking);
     const outstandingMinor = Math.max(effectiveChargeMinor - paidMinor, 0);
     const overpaymentMinor = Math.max(paidMinor - effectiveChargeMinor, 0);

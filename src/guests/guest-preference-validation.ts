@@ -1,14 +1,8 @@
 /** Shared Guest_Preference validation used by DTO and service boundaries. */
 
-export const GUEST_PREFERENCE_CATEGORIES = [
-  "general",
-  "dietary",
-  "room",
-  "other",
-] as const;
+export const GUEST_PREFERENCE_CATEGORIES = ["general", "dietary", "room", "other"] as const;
 
-export type GuestPreferenceCategory =
-  (typeof GUEST_PREFERENCE_CATEGORIES)[number];
+export type GuestPreferenceCategory = (typeof GUEST_PREFERENCE_CATEGORIES)[number];
 
 /** Enum-style aliases for callers that prefer named category members. */
 export const GuestPreferenceCategory = Object.freeze({
@@ -21,8 +15,7 @@ export const GuestPreferenceCategory = Object.freeze({
 export const GUEST_PREFERENCE_DETAILS_MIN_CHARACTERS = 1;
 export const GUEST_PREFERENCE_DETAILS_MAX_CHARACTERS = 1000;
 
-const CANONICAL_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function codePointLength(value: string): number {
   return [...value].length;
@@ -44,13 +37,8 @@ function hasDisallowedControlCharacters(value: string): boolean {
   return false;
 }
 
-export function isGuestPreferenceCategory(
-  value: unknown,
-): value is GuestPreferenceCategory {
-  return (
-    typeof value === "string" &&
-    (GUEST_PREFERENCE_CATEGORIES as readonly string[]).includes(value)
-  );
+export function isGuestPreferenceCategory(value: unknown): value is GuestPreferenceCategory {
+  return typeof value === "string" && (GUEST_PREFERENCE_CATEGORIES as readonly string[]).includes(value);
 }
 
 /**
@@ -65,9 +53,7 @@ export function normalizeGuestPreferenceDetails(value: unknown): string {
   return value.replace(/\r\n?/g, "\n").trim();
 }
 
-export function isGuestPreferenceDetailsValid(
-  value: unknown,
-): value is string {
+export function isGuestPreferenceDetailsValid(value: unknown): value is string {
   const normalized = normalizeGuestPreferenceDetails(value);
   if (normalized.length === 0) {
     return false;

@@ -67,6 +67,9 @@ export function configureDesktopOnly(app: NestExpressApplication, config: AppCon
     const read = request.method === "GET" || request.method === "HEAD";
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("Vary", "User-Agent");
-    response.status(read ? 200 : 403).type("html").send(DESKTOP_REQUIRED_PAGE);
+    response
+      .status(read ? 200 : 403)
+      .type("html")
+      .send(DESKTOP_REQUIRED_PAGE);
   });
 }

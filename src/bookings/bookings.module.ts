@@ -18,16 +18,29 @@ import { AvailabilityService } from "./availability.service";
 import { BookingFoodNote } from "./booking-food-note.entity";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
 import { FoodNoteService } from "./food-note.service";
+import { BookingListViewService } from "./booking-list-view.service";
 import { BookingModificationService } from "./booking-modification.service";
+import { DateRoomChangeService } from "./date-room-change.service";
+import { EarlyCheckOutService } from "./early-check-out.service";
+import { StayExtensionService } from "./stay-extension.service";
 import { CancellationService } from "./cancellation.service";
 import { BookingQueryService } from "./booking-query.service";
 import { BookingReferenceService } from "./booking-reference.service";
 import { BookingService } from "./booking.service";
 import { Booking } from "./booking.entity";
 import { InventoryLockService } from "./inventory-lock.service";
-import { BookingsController } from "./bookings.controller";
+import {
+  BookingCancellationController,
+  BookingCreationController,
+  BookingDetailController,
+  BookingModificationController,
+  BookingPriceController,
+  BookingStayController,
+  BookingsController,
+} from "./bookings.controller";
 import { RoomOptionsService } from "./room-options.service";
 import { PriceAdjustmentService } from "./price-adjustment.service";
+import { StayPricingService } from "./stay-pricing.service";
 import { StayService } from "./stay.service";
 
 /**
@@ -52,18 +65,31 @@ import { StayService } from "./stay.service";
       BookingFoodNote,
     ]),
   ],
-  controllers: [BookingsController],
+  controllers: [
+    BookingsController,
+    BookingCreationController,
+    BookingDetailController,
+    BookingPriceController,
+    BookingStayController,
+    BookingCancellationController,
+    BookingModificationController,
+  ],
   providers: [
     BookingService,
+    StayPricingService,
     RoomOptionsService,
     PriceAdjustmentService,
     BookingQueryService,
+    BookingListViewService,
     GuestService,
     BookingReferenceService,
     InventoryLockService,
     AvailabilityService,
     StayService,
     CancellationService,
+    DateRoomChangeService,
+    StayExtensionService,
+    EarlyCheckOutService,
     BookingModificationService,
     PropertySettingsService,
     PricingService,

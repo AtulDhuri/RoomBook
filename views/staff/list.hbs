@@ -1,4 +1,7 @@
-<section class="staff-page" aria-labelledby="staff-list-title">
+<section
+  class="staff-page"
+  aria-labelledby="staff-list-title"
+>
   <header class="page-heading">
     <h1 id="staff-list-title">{{pageTitle}}</h1>
     <p class="page-intro">Manage staff accounts, roles, and access.</p>
@@ -7,7 +10,10 @@
   {{> field-error-summary}}
 
   <div class="page-actions">
-    <a class="button button-primary" href="/staff/new">Add staff member</a>
+    <a
+      class="button button-primary"
+      href="/staff/new"
+    >Add staff member</a>
   </div>
 
   {{#if accounts}}
@@ -26,20 +32,41 @@
         <tbody>
           {{#each accounts}}
             <tr class="staff-record">
-              <td class="staff-record-field" data-label="Name">
+              <td
+                class="staff-record-field"
+                data-label="Name"
+              >
                 <span class="staff-record-value">{{displayName}}</span>
               </td>
-              <td class="staff-record-field" data-label="Staff login">
-                <span class="staff-record-value">{{#if loginDisplay}}{{loginDisplay}}{{else}}{{loginIdentifier}}{{/if}}</span>
+              <td
+                class="staff-record-field"
+                data-label="Staff login"
+              >
+                <span
+                  class="staff-record-value"
+                >{{#if loginDisplay}}{{loginDisplay}}{{else}}{{loginIdentifier}}{{/if}}</span>
               </td>
-              <td class="staff-record-field" data-label="Role">
+              <td
+                class="staff-record-field"
+                data-label="Role"
+              >
                 <span class="staff-record-value">{{role}}</span>
               </td>
-              <td class="staff-record-field" data-label="Status">
+              <td
+                class="staff-record-field"
+                data-label="Status"
+              >
                 <span class="staff-record-value">{{#if isActive}}Active{{else}}Deactivated{{/if}}</span>
               </td>
-              <td class="staff-record-field staff-record-actions" data-label="Actions">
-                <a class="button button-secondary staff-edit-link" href="/staff/{{id}}/edit" aria-label="Edit {{displayName}}">Edit</a>
+              <td
+                class="staff-record-field staff-record-actions"
+                data-label="Actions"
+              >
+                <a
+                  class="button button-secondary staff-edit-link"
+                  href="/staff/{{id}}/edit"
+                  aria-label="Edit {{displayName}}"
+                >Edit</a>
               </td>
             </tr>
           {{/each}}

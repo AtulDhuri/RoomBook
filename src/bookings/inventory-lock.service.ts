@@ -1,17 +1,8 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager } from "typeorm";
 
-import {
-  DEADLOCK_ATTEMPTS,
-  deadlockBackoff,
-  isDeadlockError,
-} from "../database/transaction-retry";
+import { DEADLOCK_ATTEMPTS, deadlockBackoff, isDeadlockError } from "../database/transaction-retry";
 
 import { Room } from "../rooms/room.entity";
 import { isRoomUuid } from "../rooms/room-validation";
@@ -83,16 +74,11 @@ export class InventoryLockBookingNotFoundError extends NotFoundException {
   }
 }
 
-export type InventoryLockOperation<T> = (
-  manager: EntityManager,
-) => Promise<T>;
+export type InventoryLockOperation<T> = (manager: EntityManager) => Promise<T>;
 
 function requireUuid(value: unknown, field: string): string {
   if (!isRoomUuid(value)) {
-    throw new InventoryLockValidationError(
-      field,
-      "must be a valid identifier",
-    );
+    throw new InventoryLockValidationError(field, "must be a valid identifier");
   }
 
   return value.toLowerCase();
@@ -100,10 +86,7 @@ function requireUuid(value: unknown, field: string): string {
 
 function normalizeRoomIds(roomIds: unknown): string[] {
   if (!Array.isArray(roomIds)) {
-    throw new InventoryLockValidationError(
-      "roomIds",
-      "must be a list of valid room identifiers",
-    );
+    throw new InventoryLockValidationError("roomIds", "must be a list of valid room identifiers");
   }
 
   const normalized = roomIds.map((roomId) => requireUuid(roomId, "roomIds"));
@@ -184,28 +167,23 @@ export class InventoryLockService {
 
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.dataSource.transaction(
-          "READ COMMITTED",
-          async (manager) => {
-            for (const roomId of rooms) {
-              await this.lockRoom(manager, roomId);
-            }
+        return await this.dataSource.transaction("READ COMMITTED", async (manager) => {
+          for (const roomId of rooms) {
+            await this.lockRoom(manager, roomId);
+          }
 
-            if (booking !== null) {
-              await this.lockBooking(manager, booking);
-            }
+          if (booking !== null) {
+            await this.lockBooking(manager, booking);
+          }
 
-            return operation(manager);
-          },
-        );
+          return operation(manager);
+        });
       } catch (error) {
         if (!isRetryableLockError(error)) {
           throw error;
         }
 
-        const limit = isDeadlockError(error)
-          ? INVENTORY_LOCK_ATTEMPTS
-          : INVENTORY_LOCK_WAIT_ATTEMPTS;
+        const limit = isDeadlockError(error) ? INVENTORY_LOCK_ATTEMPTS : INVENTORY_LOCK_WAIT_ATTEMPTS;
         if (attempt >= limit) {
           throw new InventoryLockConflictError();
         }
@@ -215,10 +193,7 @@ export class InventoryLockService {
     }
   }
 
-  private async lockRoom(
-    manager: EntityManager,
-    roomId: string,
-  ): Promise<void> {
+  private async lockRoom(manager: EntityManager, roomId: string): Promise<void> {
     const room = await manager.findOne(Room, {
       where: { id: roomId },
       select: { id: true },
@@ -230,10 +205,7 @@ export class InventoryLockService {
     }
   }
 
-  private async lockBooking(
-    manager: EntityManager,
-    bookingId: string,
-  ): Promise<void> {
+  private async lockBooking(manager: EntityManager, bookingId: string): Promise<void> {
     const booking = await manager.findOne(Booking, {
       where: { id: bookingId },
       select: { id: true },

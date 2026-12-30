@@ -12,8 +12,6 @@ import { migrationEnvironment } from "./migration-environment";
  * bootstrap processes. Keeping this instance in a CLI-only file prevents
  * HTTP module imports from reading or validating the environment early.
  */
-const dataSource = createDataSourceFromEnvironment(
-  migrationEnvironment(process.env),
-);
+const dataSource = createDataSourceFromEnvironment(migrationEnvironment(process.env));
 
 export default dataSource;

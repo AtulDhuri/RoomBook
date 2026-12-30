@@ -4,9 +4,7 @@
  */
 import { createConnection, Connection } from "mysql2/promise";
 import { LoginRateLimitService } from "../../src/auth/login-rate-limit.service";
-import {
-  ADMIN, bookingFields, Client, Harness, makeGuest, makeRoom, STAFF, startHarness, suite,
-} from "./harness";
+import { ADMIN, bookingFields, Client, Harness, makeGuest, makeRoom, STAFF, startHarness, suite } from "./harness";
 
 jest.setTimeout(300_000);
 const json = { accept: "application/json" };
@@ -83,32 +81,37 @@ suite("concurrency", () => {
   });
 
   // Each size and round uses its own dates, so every booking should succeed.
-  it.each([[10, 0], [20, 1], [25, 2]])(
-    "%i simultaneous bookings of different rooms all succeed, five rounds",
-    async (size, block) => {
-      const saved = async () =>
-        Number((await h.sql("SELECT COUNT(*) AS n FROM bookings WHERE room_id IN (?)", [rooms.slice(0, size)]))[0].n);
-      const initial = await saved();
-      const before = await deadlocks();
-      for (let round = 0; round < 5; round += 1) {
-        const from = 1 + (block * 5 + round) * 3;
-        const results = await Promise.all(clients.slice(0, size).map((client, i) =>
-          client.post("/bookings", bookingFields(guests[i], rooms[i], from, from + 2), json)));
-        expect(await count(results)).toEqual({ 303: size });
-        await expectConnectionsReturned();
-      }
-      expect((await saved()) - initial).toBe(size * 5);
-      await expectNoDoubleBooking();
-      await expectResponsive();
-      process.stdout.write(`BOOKINGS size=${size} rounds=5 deadlocks=${(await deadlocks()) - before}\n`);
-    },
-  );
+  it.each([
+    [10, 0],
+    [20, 1],
+    [25, 2],
+  ])("%i simultaneous bookings of different rooms all succeed, five rounds", async (size, block) => {
+    const saved = async () =>
+      Number((await h.sql("SELECT COUNT(*) AS n FROM bookings WHERE room_id IN (?)", [rooms.slice(0, size)]))[0].n);
+    const initial = await saved();
+    const before = await deadlocks();
+    for (let round = 0; round < 5; round += 1) {
+      const from = 1 + (block * 5 + round) * 3;
+      const results = await Promise.all(
+        clients
+          .slice(0, size)
+          .map((client, i) => client.post("/bookings", bookingFields(guests[i], rooms[i], from, from + 2), json)),
+      );
+      expect(await count(results)).toEqual({ 303: size });
+      await expectConnectionsReturned();
+    }
+    expect((await saved()) - initial).toBe(size * 5);
+    await expectNoDoubleBooking();
+    await expectResponsive();
+    process.stdout.write(`BOOKINGS size=${size} rounds=5 deadlocks=${(await deadlocks()) - before}\n`);
+  });
 
   it("25 simultaneous bookings of one room save exactly one, ten rounds", async () => {
     for (let round = 0; round < 10; round += 1) {
       const room = (await makeRoom(h, admin)).id;
-      const results = await Promise.all(clients.map((client, i) =>
-        client.post("/bookings", bookingFields(guests[i], room, 1 + (i % 2), 4), json)));
+      const results = await Promise.all(
+        clients.map((client, i) => client.post("/bookings", bookingFields(guests[i], room, 1 + (i % 2), 4), json)),
+      );
       expect(await count(results)).toEqual({ 303: 1, 409: 24 });
       expect(results.filter((r) => r.status === 409 && /INVENTORY_LOCK/.test(r.text))).toEqual([]);
       const [{ n }] = await h.sql("SELECT COUNT(*) AS n FROM bookings WHERE room_id = ?", [room]);
@@ -121,11 +124,18 @@ suite("concurrency", () => {
   it("multi-room bookings listing the same rooms in opposite order never partly save", async () => {
     for (let round = 0; round < 5; round += 1) {
       const pair = [(await makeRoom(h, admin)).id, (await makeRoom(h, admin)).id];
-      const results = await Promise.all(clients.slice(0, 10).map((client, i) =>
-        client.post("/bookings", {
-          ...bookingFields(guests[i], i % 2 ? [...pair].reverse() : pair, 1, 3),
-          adultCount: "2",
-        }, json)));
+      const results = await Promise.all(
+        clients.slice(0, 10).map((client, i) =>
+          client.post(
+            "/bookings",
+            {
+              ...bookingFields(guests[i], i % 2 ? [...pair].reverse() : pair, 1, 3),
+              adultCount: "2",
+            },
+            json,
+          ),
+        ),
+      );
       expect(await count(results)).toEqual({ 303: 1, 409: 9 });
       const [{ n }] = await h.sql("SELECT COUNT(*) AS n FROM bookings WHERE room_id IN (?)", [pair]);
       expect(Number(n)).toBe(2);
@@ -135,11 +145,13 @@ suite("concurrency", () => {
   });
 
   const anonymous = async (size: number, portal: string) =>
-    Promise.all(Array.from({ length: size }, async () => {
-      const client = h.client();
-      await client.get(`/login/${portal}`);
-      return client;
-    }));
+    Promise.all(
+      Array.from({ length: size }, async () => {
+        const client = h.client();
+        await client.get(`/login/${portal}`);
+        return client;
+      }),
+    );
   const signIn = (client: Client, portal: string, loginIdentifier: string, password: string) =>
     client.post(`/login/${portal}`, { loginIdentifier, password });
 
@@ -163,7 +175,9 @@ suite("concurrency", () => {
       const results = await Promise.all(users.map((u) => signIn(u, "staff", login, "wrong-password")));
       expect(await count(results)).toEqual({ 401: expect.any(Number), 429: expect.any(Number) });
       expect(results.filter((r) => r.status === 401).length).toBeLessThanOrEqual(5);
-      const [{ n }] = await h.sql("SELECT COUNT(*) AS n FROM login_attempt_records WHERE normalized_login = ?", [login]);
+      const [{ n }] = await h.sql("SELECT COUNT(*) AS n FROM login_attempt_records WHERE normalized_login = ?", [
+        login,
+      ]);
       expect(Number(n)).toBe(5);
       await expectConnectionsReturned();
     }
@@ -201,9 +215,13 @@ suite("concurrency", () => {
     } as never);
     for (let round = 0; round < 5; round += 1) {
       const addresses = [1, 2, 3, 4].map((n) => `10.${round}.0.${n}`);
-      await Promise.all(addresses.flatMap((sourceIp) =>
-        Array.from({ length: 30 }, (_, i) =>
-          limiter.checkAndRecordFailure({ normalizedLogin: `user${i}@example.invalid`, sourceIp }))));
+      await Promise.all(
+        addresses.flatMap((sourceIp) =>
+          Array.from({ length: 30 }, (_, i) =>
+            limiter.checkAndRecordFailure({ normalizedLogin: `user${i}@example.invalid`, sourceIp }),
+          ),
+        ),
+      );
       for (const sourceIp of addresses) {
         const [{ n }] = await h.sql("SELECT COUNT(*) AS n FROM login_attempt_records WHERE source_ip = ?", [sourceIp]);
         expect(Number(n)).toBe(20);

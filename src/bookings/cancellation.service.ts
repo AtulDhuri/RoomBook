@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 
@@ -16,11 +10,7 @@ import { Payment } from "../payments/payment.entity";
 import { PropertySettingsService } from "../property/property-settings.service";
 import { SERVER_CLOCK, ServerClock } from "../property/server-clock";
 import { isCanonicalDate, isRoomUuid } from "../rooms/room-validation";
-import {
-  Booking,
-  BookingStatus,
-  CancellationChargeType,
-} from "./booking.entity";
+import { Booking, BookingStatus, CancellationChargeType } from "./booking.entity";
 import type { BookingActorContext } from "./booking.service";
 import { InventoryLockService } from "./inventory-lock.service";
 
@@ -110,44 +100,26 @@ export interface CancellationChargeInput {
  * minor units; a percentage is converted to basis points and rounded half up
  * with exact integer arithmetic.
  */
-export function calculateCancellationCharge(
-  input: CancellationChargeInput,
-): CancellationChargeCalculation {
-  if (
-    !isCanonicalDate(input.businessDate) ||
-    !isCanonicalDate(input.arrivalDate)
-  ) {
+export function calculateCancellationCharge(input: CancellationChargeInput): CancellationChargeCalculation {
+  if (!isCanonicalDate(input.businessDate) || !isCanonicalDate(input.arrivalDate)) {
     throw new Error("A cancellation date is not a canonical calendar date.");
   }
-  if (
-    !Number.isSafeInteger(input.cutoffDays) ||
-    input.cutoffDays < 0
-  ) {
+  if (!Number.isSafeInteger(input.cutoffDays) || input.cutoffDays < 0) {
     throw new Error("A stored cancellation cutoff is invalid.");
   }
 
   const cutoffDate = subtractDays(input.arrivalDate, input.cutoffDays);
   const beforeCutoff = input.businessDate <= cutoffDate;
   const isLate = input.noShow === true || !beforeCutoff;
-  const totalMinor = parseStoredMoney(
-    input.accommodationTotal,
-    "accommodation total",
-  );
+  const totalMinor = parseStoredMoney(input.accommodationTotal, "accommodation total");
 
   let chargeMinor = 0;
   if (isLate) {
     if (input.chargeType === "fixed") {
-      chargeMinor = Math.min(
-        parseStoredMoney(input.chargeValue, "cancellation charge value"),
-        totalMinor,
-      );
+      chargeMinor = Math.min(parseStoredMoney(input.chargeValue, "cancellation charge value"), totalMinor);
     } else if (input.chargeType === "percent") {
-      const basisPoints = BigInt(
-        parseStoredMoney(input.chargeValue, "cancellation charge value"),
-      );
-      const rounded =
-        (BigInt(totalMinor) * basisPoints + HALF_BASIS_POINT_DENOMINATOR) /
-        BASIS_POINTS_DENOMINATOR;
+      const basisPoints = BigInt(parseStoredMoney(input.chargeValue, "cancellation charge value"));
+      const rounded = (BigInt(totalMinor) * basisPoints + HALF_BASIS_POINT_DENOMINATOR) / BASIS_POINTS_DENOMINATOR;
       chargeMinor = Math.min(Number(rounded), totalMinor);
     } else if (input.chargeType !== "none") {
       throw new Error("A stored cancellation charge type is invalid.");
@@ -204,41 +176,29 @@ interface ResolvedActor {
 
 function resolveActor(context: BookingActorContext): ResolvedActor {
   const staffAccountId =
-    typeof context?.actorStaffAccountId === "string"
-      ? context.actorStaffAccountId.trim().toLowerCase()
-      : "";
+    typeof context?.actorStaffAccountId === "string" ? context.actorStaffAccountId.trim().toLowerCase() : "";
   const loginIdentifier =
-    typeof context?.actorLoginIdentifier === "string" &&
-    context.actorLoginIdentifier.trim().length > 0
-      ? context.actorLoginIdentifier
-          .trim()
-          .slice(0, MAX_ACTOR_LOGIN_LENGTH)
+    typeof context?.actorLoginIdentifier === "string" && context.actorLoginIdentifier.trim().length > 0
+      ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
       : null;
 
   if (!isRoomUuid(staffAccountId)) {
-    throw new CancellationValidationError([
-      { field: "actor", rule: "an authenticated staff account is required" },
-    ]);
+    throw new CancellationValidationError([{ field: "actor", rule: "an authenticated staff account is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: BookingActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
 function requireBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new CancellationValidationError([
-      { field: "bookingId", rule: "must be a valid identifier" },
-    ]);
+    throw new CancellationValidationError([{ field: "bookingId", rule: "must be a valid identifier" }]);
   }
 
   return value.toLowerCase();
@@ -250,8 +210,7 @@ function requireBookingId(value: unknown): string {
  * reuse the nightly-rate parser.
  */
 function parseStoredMoney(value: unknown, label: string): number {
-  const match =
-    typeof value === "string" ? MONEY_PATTERN.exec(value.trim()) : null;
+  const match = typeof value === "string" ? MONEY_PATTERN.exec(value.trim()) : null;
 
   if (match === null) {
     throw new Error(`A stored ${label} is not an exact decimal value.`);
@@ -321,9 +280,7 @@ export class CancellationService {
   ) {}
 
   /** Read-only cancellation confirmation model. Mutates nothing. */
-  async previewCancellation(
-    bookingId: string,
-  ): Promise<CancellationAssessment> {
+  async previewCancellation(bookingId: string): Promise<CancellationAssessment> {
     return this.preview(bookingId, "cancellation");
   }
 
@@ -332,24 +289,15 @@ export class CancellationService {
     return this.preview(bookingId, "no_show");
   }
 
-  async cancelBooking(
-    bookingId: string,
-    actorContext: BookingActorContext,
-  ): Promise<CancellationOutcome> {
+  async cancelBooking(bookingId: string, actorContext: BookingActorContext): Promise<CancellationOutcome> {
     return this.commit(bookingId, actorContext, "cancellation");
   }
 
-  async markNoShow(
-    bookingId: string,
-    actorContext: BookingActorContext,
-  ): Promise<CancellationOutcome> {
+  async markNoShow(bookingId: string, actorContext: BookingActorContext): Promise<CancellationOutcome> {
     return this.commit(bookingId, actorContext, "no_show");
   }
 
-  private async preview(
-    bookingId: string,
-    kind: CancellationKind,
-  ): Promise<CancellationAssessment> {
+  private async preview(bookingId: string, kind: CancellationKind): Promise<CancellationAssessment> {
     const id = requireBookingId(bookingId);
     const businessDate = await this.propertySettings.getBusinessDate();
     const booking = await this.bookings.findOne({ where: { id } });
@@ -360,12 +308,7 @@ export class CancellationService {
 
     this.assertEligible(booking, kind, businessDate);
 
-    return this.buildAssessment(
-      this.dataSource.manager,
-      booking,
-      kind,
-      businessDate,
-    );
+    return this.buildAssessment(this.dataSource.manager, booking, kind, businessDate);
   }
 
   private async commit(
@@ -380,77 +323,64 @@ export class CancellationService {
     const businessDate = await this.propertySettings.getBusinessDate();
     const roomId = await this.findRoomId(id);
 
-    return this.inventoryLocks.runWithInventoryLocks(
-      [roomId],
-      id,
-      async (manager) => {
-        const booking = await manager.findOne(Booking, {
-          where: { id },
-          lock: { mode: "pessimistic_write" },
-        });
+    return this.inventoryLocks.runWithInventoryLocks([roomId], id, async (manager) => {
+      const booking = await manager.findOne(Booking, {
+        where: { id },
+        lock: { mode: "pessimistic_write" },
+      });
 
-        if (booking === null) {
-          throw new CancellationBookingNotFoundError();
-        }
-        if (booking.roomId !== roomId) {
-          throw new CancellationConflictError(
-            "CANCELLATION_BOOKING_CHANGED",
-            "The booking changed while the request was being processed. Try again.",
-          );
-        }
-
-        this.assertEligible(booking, kind, businessDate);
-
-        const assessment = await this.buildAssessment(
-          manager,
-          booking,
-          kind,
-          businessDate,
+      if (booking === null) {
+        throw new CancellationBookingNotFoundError();
+      }
+      if (booking.roomId !== roomId) {
+        throw new CancellationConflictError(
+          "CANCELLATION_BOOKING_CHANGED",
+          "The booking changed while the request was being processed. Try again.",
         );
+      }
 
-        const previousStatus = booking.status;
-        const newStatus: BookingStatus =
-          kind === "cancellation" ? "cancelled" : "no_show";
+      this.assertEligible(booking, kind, businessDate);
 
-        booking.status = newStatus;
-        booking.assessedCancellationCharge = assessment.assessedCharge;
-        if (kind === "cancellation") {
-          booking.cancelledAt = new Date(now.getTime());
-        } else {
-          booking.noShowAt = new Date(now.getTime());
-        }
-        booking.updatedByStaffAccountId = actor.staffAccountId;
-        booking.updatedAt = new Date(now.getTime());
-        await manager.save(booking);
+      const assessment = await this.buildAssessment(manager, booking, kind, businessDate);
 
-        await this.audit.record(
-          {
-            action:
-              kind === "cancellation"
-                ? AuditAction.BookingCancelled
-                : AuditAction.BookingNoShow,
-            outcome: AuditOutcome.Success,
-            sourceIp,
-            actorStaffAccountId: actor.staffAccountId,
-            actorLoginIdentifier: actor.loginIdentifier,
-            occurredAt: now,
-            metadata: {
-              bookingId: booking.id,
-              bookingReference: booking.bookingReference,
-              guestId: booking.guestId,
-              roomId: booking.roomId,
-              policyId: booking.cancellationPolicyId ?? undefined,
-              changedFields: ["status"],
-              previousBookingStatus: previousStatus,
-              newBookingStatus: newStatus,
-            },
+      const previousStatus = booking.status;
+      const newStatus: BookingStatus = kind === "cancellation" ? "cancelled" : "no_show";
+
+      booking.status = newStatus;
+      booking.assessedCancellationCharge = assessment.assessedCharge;
+      if (kind === "cancellation") {
+        booking.cancelledAt = new Date(now.getTime());
+      } else {
+        booking.noShowAt = new Date(now.getTime());
+      }
+      booking.updatedByStaffAccountId = actor.staffAccountId;
+      booking.updatedAt = new Date(now.getTime());
+      await manager.save(booking);
+
+      await this.audit.record(
+        {
+          action: kind === "cancellation" ? AuditAction.BookingCancelled : AuditAction.BookingNoShow,
+          outcome: AuditOutcome.Success,
+          sourceIp,
+          actorStaffAccountId: actor.staffAccountId,
+          actorLoginIdentifier: actor.loginIdentifier,
+          occurredAt: now,
+          metadata: {
+            bookingId: booking.id,
+            bookingReference: booking.bookingReference,
+            guestId: booking.guestId,
+            roomId: booking.roomId,
+            policyId: booking.cancellationPolicyId ?? undefined,
+            changedFields: ["status"],
+            previousBookingStatus: previousStatus,
+            newBookingStatus: newStatus,
           },
-          manager,
-        );
+        },
+        manager,
+      );
 
-        return { booking, assessment };
-      },
-    );
+      return { booking, assessment };
+    });
   }
 
   /**
@@ -458,16 +388,10 @@ export class CancellationService {
    * no-show additionally requires the Business_Date to be on or after the
    * arrival date. Nothing is written when this throws.
    */
-  private assertEligible(
-    booking: Booking,
-    kind: CancellationKind,
-    businessDate: string,
-  ): void {
+  private assertEligible(booking: Booking, kind: CancellationKind, businessDate: string): void {
     if (booking.status !== "confirmed") {
       const terminal =
-        booking.status === "checked_out" ||
-        booking.status === "cancelled" ||
-        booking.status === "no_show";
+        booking.status === "checked_out" || booking.status === "cancelled" || booking.status === "no_show";
 
       throw new CancellationConflictError(
         terminal
@@ -483,10 +407,7 @@ export class CancellationService {
       );
     }
 
-    if (
-      kind === "no_show" &&
-      businessDate < dateOnly(booking.arrivalDate, "arrival date")
-    ) {
+    if (kind === "no_show" && businessDate < dateOnly(booking.arrivalDate, "arrival date")) {
       throw new CancellationConflictError(
         "NO_SHOW_BEFORE_ARRIVAL",
         "A booking can be marked as a no-show only on or after its arrival date.",
@@ -550,17 +471,11 @@ export class CancellationService {
       chargeType: booking.cancellationChargeType,
       chargeValue: booking.cancellationChargeValue,
       isLate: calculation.isLate,
-      accommodationTotal: formatMinorUnits(
-        parseStoredMoney(booking.accommodationTotal, "accommodation total"),
-      ),
+      accommodationTotal: formatMinorUnits(parseStoredMoney(booking.accommodationTotal, "accommodation total")),
       assessedCharge: calculation.charge,
       paymentTotal: formatMinorUnits(paidMinor),
-      outstandingBalance: formatMinorUnits(
-        Math.max(calculation.chargeMinorUnits - paidMinor, 0),
-      ),
-      overpaymentAmount: formatMinorUnits(
-        Math.max(paidMinor - calculation.chargeMinorUnits, 0),
-      ),
+      outstandingBalance: formatMinorUnits(Math.max(calculation.chargeMinorUnits - paidMinor, 0)),
+      overpaymentAmount: formatMinorUnits(Math.max(paidMinor - calculation.chargeMinorUnits, 0)),
     });
   }
 

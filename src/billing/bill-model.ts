@@ -35,11 +35,8 @@ export function buildBill(
   let taxIncluded = false;
 
   const rooms = bookings.map((booking) => {
-    const closed =
-      booking.status === "cancelled" || booking.status === "no_show";
-    const charge = minor(
-      closed ? booking.assessedCancellationCharge : booking.accommodationTotal,
-    );
+    const closed = booking.status === "cancelled" || booking.status === "no_show";
+    const charge = minor(closed ? booking.assessedCancellationCharge : booking.accommodationTotal);
     const received = payments
       .filter((payment) => payment.bookingId === booking.id)
       .reduce((sum, payment) => sum + minor(payment.amount), 0);
@@ -70,15 +67,9 @@ export function buildBill(
       arrivalDate: booking.arrivalDate,
       departureDate: booking.departureDate,
       chargeLabel:
-        booking.status === "cancelled"
-          ? "Cancellation charge"
-          : booking.status === "no_show"
-            ? "No-show charge"
-            : "",
+        booking.status === "cancelled" ? "Cancellation charge" : booking.status === "no_show" ? "No-show charge" : "",
       charge: formatMinorUnits(charge),
-      nights: closed
-        ? []
-        : nightlyRates.filter((rate) => rate.bookingId === booking.id),
+      nights: closed ? [] : nightlyRates.filter((rate) => rate.bookingId === booking.id),
     };
   });
 

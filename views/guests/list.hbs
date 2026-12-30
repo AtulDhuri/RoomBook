@@ -1,22 +1,58 @@
-<section class="guests-page" aria-labelledby="guests-list-title">
+<section
+  class="guests-page"
+  aria-labelledby="guests-list-title"
+>
   <header class="guests-page-head">
     <div>
       <h1 id="guests-list-title">{{pageTitle}}</h1>
       <p class="page-intro">Search by name, phone, email or identity reference.</p>
     </div>
-    <a class="button button-primary" href="/guests/new" data-guest-modal><span class="btn-ic ic-users" aria-hidden="true"></span>Add guest</a>
+    <a
+      class="button button-primary"
+      href="/guests/new"
+      data-guest-modal
+    ><span
+  class="btn-ic ic-users"
+  aria-hidden="true"
+></span>Add guest</a>
   </header>
 
   {{> field-error-summary}}
 
-  <form class="guest-toolbar" method="get" action="/guests" role="search" aria-label="Search guests">
+  <form
+    class="guest-toolbar"
+    method="get"
+    action="/guests"
+    role="search"
+    aria-label="Search guests"
+  >
     <div class="search-control">
-      <label class="visually-hidden" for="guest-search-q">Search guest name, phone, email, or identity reference</label>
-      <span class="search-control__icon" aria-hidden="true"></span>
-      <input id="guest-search-q" name="q" type="search" value="{{search}}" maxlength="254" autocomplete="off" placeholder="Search guest name, phone, email, or identity reference">
+      <label
+        class="visually-hidden"
+        for="guest-search-q"
+      >Search guest name, phone, email, or identity reference</label>
+      <span
+        class="search-control__icon"
+        aria-hidden="true"
+      ></span>
+      <input
+        id="guest-search-q"
+        name="q"
+        type="search"
+        value="{{search}}"
+        maxlength="254"
+        autocomplete="off"
+        placeholder="Search guest name, phone, email, or identity reference"
+      >
     </div>
-    <button type="submit" class="button button-secondary">Search</button>
-    {{#if search}}<a class="button button-secondary" href="/guests">Clear search</a>{{/if}}
+    <button
+      type="submit"
+      class="button button-secondary"
+    >Search</button>
+    {{#if search}}<a
+  class="button button-secondary"
+  href="/guests"
+>Clear search</a>{{/if}}
   </form>
 
   {{#if guests}}
@@ -27,9 +63,15 @@
           <tr>
             <th scope="col">Guest</th>
             <th scope="col">Mobile</th>
-            <th scope="col" class="num">Bookings</th>
+            <th
+              scope="col"
+              class="num"
+            >Bookings</th>
             <th scope="col">Current status</th>
-            <th scope="col" class="num guest-balance-column">Balance</th>
+            <th
+              scope="col"
+              class="num guest-balance-column"
+            >Balance</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
@@ -38,22 +80,36 @@
             <tr class="guest-row{{#unless isActive}} is-deactivated{{/unless}}">
               <td data-label="Guest">
                 <div class="guest-identity">
-                  <span class="guest-avatar" aria-hidden="true">{{initials fullName}}</span>
+                  <span
+                    class="guest-avatar"
+                    aria-hidden="true"
+                  >{{initials fullName}}</span>
                   <div>
-                    <a class="guest-name-link" href="/guests/{{id}}">{{fullName}}</a>
-                    <small>{{#if address}}{{address}}{{else}}{{#if email}}{{email}}{{else}}No address recorded{{/if}}{{/if}}</small>
+                    <a
+                      class="guest-name-link"
+                      href="/guests/{{id}}"
+                    >{{fullName}}</a>
+                    <small>{{#if address}}{{address}}{{else}}{{#if email}}{{email}}{{else}}No address
+                    recorded{{/if}}{{/if}}</small>
                     {{#unless isActive}}<span class="status-badge status-deactivated">Deactivated</span>{{/unless}}
                   </div>
                 </div>
               </td>
-              <td data-label="Mobile" class="guest-mobile">{{#if phone}}{{phone}}{{else}}Not provided{{/if}}</td>
-              <td data-label="Bookings" class="num">{{bookingCount}}</td>
+              <td
+                data-label="Mobile"
+                class="guest-mobile"
+              >{{#if phone}}{{phone}}{{else}}Not provided{{/if}}</td>
+              <td
+                data-label="Bookings"
+                class="num"
+              >{{bookingCount}}</td>
               <td data-label="Current status">
                 {{#if (eq currentStatusKind "staying")}}
                   <span class="guest-stay-badge is-staying">Staying · Room {{currentRoomNumber}}</span>
                 {{else}}
                   {{#if (eq currentStatusKind "arriving")}}
-                    <span class="guest-stay-badge is-arriving">Arriving {{formatDate currentDate}} · Room {{currentRoomNumber}}</span>
+                    <span class="guest-stay-badge is-arriving">Arriving {{formatDate currentDate}} · Room
+                    {{currentRoomNumber}}</span>
                   {{else}}
                     {{#if (eq currentStatusKind "past")}}
                       <span class="guest-past">Last stay {{formatDate currentDate}}</span>
@@ -63,11 +119,30 @@
                   {{/if}}
                 {{/if}}
               </td>
-              <td data-label="Balance" class="num guest-balance-column">{{#if hasBalance}}<span class="t-red">{{formatRupee balance}}</span>{{else}}—{{/if}}</td>
+              <td
+                data-label="Balance"
+                class="num guest-balance-column"
+              >{{#if hasBalance}}<span
+                class="t-red">{{formatRupee balance}}</span>{{else}}—{{/if}}</td>
               <td class="guest-actions">
-                <a class="button button-secondary button-small" href="/guests/{{id}}">History</a>
-                <a class="button button-secondary button-small" href="/guests/{{id}}/edit" data-guest-modal aria-label="Edit {{fullName}}">Edit</a>
-                {{#if isActive}}<a class="button button-secondary button-small" href="/bookings/new" data-preselect-guest="{{id}}"><span class="btn-ic ic-plus" aria-hidden="true"></span>Book</a>{{/if}}
+                <a
+                  class="button button-secondary button-small"
+                  href="/guests/{{id}}"
+                >History</a>
+                <a
+                  class="button button-secondary button-small"
+                  href="/guests/{{id}}/edit"
+                  data-guest-modal
+                  aria-label="Edit {{fullName}}"
+                >Edit</a>
+                {{#if isActive}}<a
+  class="button button-secondary button-small"
+  href="/bookings/new"
+  data-preselect-guest="{{id}}"
+><span
+  class="btn-ic ic-plus"
+  aria-hidden="true"
+></span>Book</a>{{/if}}
               </td>
             </tr>
           {{/each}}
@@ -77,15 +152,25 @@
     {{> pagination}}
   {{else}}
     <div class="guest-empty-card">
-      <span class="empty-ic ic-users" aria-hidden="true"></span>
+      <span
+        class="empty-ic ic-users"
+        aria-hidden="true"
+      ></span>
       {{#if search}}
         <h2>No guest found</h2>
         <p>No guest matches “{{search}}”.</p>
-        <a class="button button-secondary" href="/guests">Clear search</a>
+        <a
+          class="button button-secondary"
+          href="/guests"
+        >Clear search</a>
       {{else}}
         <h2>No guests yet</h2>
         <p>Guests are added when you make a booking, or you can add one now.</p>
-        <a class="button button-primary" href="/guests/new" data-guest-modal>Add guest</a>
+        <a
+          class="button button-primary"
+          href="/guests/new"
+          data-guest-modal
+        >Add guest</a>
       {{/if}}
     </div>
   {{/if}}

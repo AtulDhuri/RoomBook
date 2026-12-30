@@ -6,11 +6,7 @@ import { CsrfService } from "../auth/csrf.service";
 import { navigationForSession } from "../auth/navigation-policy";
 import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
-import {
-  paginate,
-  parsePagination,
-  withoutPagination,
-} from "../common/pagination";
+import { paginate, parsePagination, withoutPagination } from "../common/pagination";
 import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
 import { PropertySettingsService } from "../property/property-settings.service";
 import { StaffRole } from "../staff/staff-account.entity";
@@ -29,16 +25,10 @@ export class CaReportController {
   @Get()
   @Roles(StaffRole.Admin)
   @Render("reports/ca")
-  async page(
-    @Req() request: Request,
-    @Query() query: Record<string, unknown>,
-  ) {
+  async page(@Req() request: Request, @Query() query: Record<string, unknown>) {
     const paginationRequest = parsePagination(query);
     const reportQuery = withoutPagination(query, "page");
-    const period = parseCaReportPeriod(
-      reportQuery,
-      await this.settings.getBusinessDate(),
-    );
+    const period = parseCaReportPeriod(reportQuery, await this.settings.getBusinessDate());
     const report = await this.reports.build(period);
     const invoicePage = paginate(report.invoices, paginationRequest, {
       basePath: "/reports/ca",
@@ -50,8 +40,7 @@ export class CaReportController {
     await this.audit.record({
       action: AuditAction.CaReportGenerated,
       outcome: AuditOutcome.Success,
-      sourceIp:
-        request.ip ?? request.socket.remoteAddress ?? "unknown",
+      sourceIp: request.ip ?? request.socket.remoteAddress ?? "unknown",
       actorStaffAccountId: session.staffAccountId,
       metadata: {
         reportFrom: period.from,
@@ -88,21 +77,14 @@ export class CaReportController {
     @Res() response: Response,
     @Query() query: Record<string, unknown>,
   ): Promise<void> {
-    const period = parseCaReportPeriod(
-      query,
-      await this.settings.getBusinessDate(),
-    );
+    const period = parseCaReportPeriod(query, await this.settings.getBusinessDate());
     const session = getRequestSession(request)!;
     const buffer = await this.reports.workbook(period, {
       staffAccountId: session.staffAccountId!,
-      sourceIp:
-        request.ip ?? request.socket.remoteAddress ?? "unknown",
+      sourceIp: request.ip ?? request.socket.remoteAddress ?? "unknown",
     });
 
-    response.setHeader(
-      "Content-Type",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    );
+    response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     response.setHeader(
       "Content-Disposition",
       `attachment; filename="ca-report-${period.from}-to-${period.toInclusive}.xlsx"`,

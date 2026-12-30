@@ -22,69 +22,68 @@ export interface NavigationPermissionEntry {
  * requires an explicit server-side permission; template conditionals are not
  * an authorization boundary.
  */
-export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] =
-  Object.freeze([
-    Object.freeze({
-      label: "Dashboard",
-      href: "/",
-      permission: PERMISSION_MAP.common,
-    }),
-    Object.freeze({
-      label: "Rooms",
-      href: "/rooms",
-      permission: PERMISSION_MAP.admin,
-    }),
-    Object.freeze({
-      label: "Bookings",
-      href: "/bookings",
-      permission: PERMISSION_MAP.common,
-    }),
-    Object.freeze({
-      label: "Guests",
-      href: "/guests",
-      permission: PERMISSION_MAP.common,
-    }),
-    Object.freeze({
-      label: "Payments",
-      href: "/payments",
-      permission: PERMISSION_MAP.common,
-    }),
-    Object.freeze({
-      label: "Settings",
-      href: "/settings",
-      permission: PERMISSION_MAP.admin,
-    }),
-    Object.freeze({
-      label: "Staff",
-      href: "/staff",
-      permission: PERMISSION_MAP.admin,
-    }),
-    Object.freeze({
-      label: "Cancellation policies",
-      href: "/cancellation-policies",
-      permission: PERMISSION_MAP.admin,
-    }),
-    Object.freeze({
-      label: "Activity log",
-      href: "/activity-log",
-      permission: PERMISSION_MAP.admin,
-    }),
-    Object.freeze({
-      label: "CA Reports",
-      href: "/reports/ca",
-      permission: PERMISSION_MAP.admin,
-    }),
-    Object.freeze({
-      label: "Change password",
-      href: "/account/password",
-      permission: PERMISSION_MAP.restrictedSession,
-    }),
-    Object.freeze({
-      label: "Sign out",
-      href: "/logout",
-      permission: PERMISSION_MAP.restrictedSession,
-    }),
-  ]);
+export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] = Object.freeze([
+  Object.freeze({
+    label: "Dashboard",
+    href: "/",
+    permission: PERMISSION_MAP.common,
+  }),
+  Object.freeze({
+    label: "Rooms",
+    href: "/rooms",
+    permission: PERMISSION_MAP.admin,
+  }),
+  Object.freeze({
+    label: "Bookings",
+    href: "/bookings",
+    permission: PERMISSION_MAP.common,
+  }),
+  Object.freeze({
+    label: "Guests",
+    href: "/guests",
+    permission: PERMISSION_MAP.common,
+  }),
+  Object.freeze({
+    label: "Payments",
+    href: "/payments",
+    permission: PERMISSION_MAP.common,
+  }),
+  Object.freeze({
+    label: "Settings",
+    href: "/settings",
+    permission: PERMISSION_MAP.admin,
+  }),
+  Object.freeze({
+    label: "Staff",
+    href: "/staff",
+    permission: PERMISSION_MAP.admin,
+  }),
+  Object.freeze({
+    label: "Cancellation policies",
+    href: "/cancellation-policies",
+    permission: PERMISSION_MAP.admin,
+  }),
+  Object.freeze({
+    label: "Activity log",
+    href: "/activity-log",
+    permission: PERMISSION_MAP.admin,
+  }),
+  Object.freeze({
+    label: "CA Reports",
+    href: "/reports/ca",
+    permission: PERMISSION_MAP.admin,
+  }),
+  Object.freeze({
+    label: "Change password",
+    href: "/account/password",
+    permission: PERMISSION_MAP.restrictedSession,
+  }),
+  Object.freeze({
+    label: "Sign out",
+    href: "/logout",
+    permission: PERMISSION_MAP.restrictedSession,
+  }),
+]);
 
 /** Alias for callers that name the policy after its output. */
 export const NAVIGATION_POLICY = NAVIGATION_PERMISSION_MAP;
@@ -93,14 +92,8 @@ export const NAVIGATION_POLICY = NAVIGATION_PERMISSION_MAP;
  * Returns the destinations permitted for a resolved session. Anonymous and
  * invalid sessions receive no authenticated navigation.
  */
-export function navigationForSession(
-  session: ResolvedSession | null | undefined,
-  currentPath = "",
-): NavigationItem[] {
-  return buildNavigation(
-    permissionSubjectFromSession(session),
-    currentPath,
-  );
+export function navigationForSession(session: ResolvedSession | null | undefined, currentPath = ""): NavigationItem[] {
+  return buildNavigation(permissionSubjectFromSession(session), currentPath);
 }
 
 /** Returns the destinations permitted for a role. */
@@ -119,10 +112,7 @@ export function navigationForRole(
     return [];
   }
 
-  return buildNavigation(
-    { role: normalized, restricted: restricted === true },
-    currentPath,
-  );
+  return buildNavigation({ role: normalized, restricted: restricted === true }, currentPath);
 }
 
 /**
@@ -131,10 +121,7 @@ export function navigationForRole(
  * `Sign out` is exposed as the navigation representation of the logout
  * destination; the layout renders it as a CSRF-protected form.
  */
-export function buildNavigation(
-  subject: PermissionSubject | null,
-  currentPath = "",
-): NavigationItem[] {
+export function buildNavigation(subject: PermissionSubject | null, currentPath = ""): NavigationItem[] {
   if (subject === null) {
     return [];
   }
@@ -143,10 +130,7 @@ export function buildNavigation(
   const items: NavigationItem[] = [];
 
   for (const entry of NAVIGATION_PERMISSION_MAP) {
-    if (
-      evaluatePermissionForSubject(entry.permission, subject) !==
-      "allow"
-    ) {
+    if (evaluatePermissionForSubject(entry.permission, subject) !== "allow") {
       continue;
     }
 
@@ -161,10 +145,7 @@ export function buildNavigation(
 }
 
 /** Returns true when the current page is the destination or one of its children. */
-export function isActiveNavigationPath(
-  currentPath: string,
-  href: string,
-): boolean {
+export function isActiveNavigationPath(currentPath: string, href: string): boolean {
   const path = normalizeNavigationPath(currentPath);
   const destination = normalizeNavigationPath(href);
 
@@ -176,8 +157,7 @@ export function isActiveNavigationPath(
 }
 
 function normalizeNavigationPath(path: string): string {
-  const raw =
-    typeof path === "string" && path.length > 0 ? path : "/";
+  const raw = typeof path === "string" && path.length > 0 ? path : "/";
   const withoutQuery = raw.split(/[?#]/, 1)[0] || "/";
   let decoded = withoutQuery;
 

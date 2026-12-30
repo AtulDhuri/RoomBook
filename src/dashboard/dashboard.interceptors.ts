@@ -1,9 +1,4 @@
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-  NestInterceptor,
-} from "@nestjs/common";
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from "@nestjs/common";
 import type { Request } from "express";
 import { mergeMap, Observable } from "rxjs";
 import { paginate } from "../common/pagination";
@@ -57,14 +52,9 @@ export class RoomStatusInterceptor implements NestInterceptor {
           ...room,
           occupancy: occupancy.get(room.id)!,
         }));
-        const selected =
-          ROOM_FILTERS.find(
-            (filter) => filter.value === request.query?.status,
-          )?.value ?? "all";
+        const selected = ROOM_FILTERS.find((filter) => filter.value === request.query?.status)?.value ?? "all";
         const matching = (value: RoomState | "all") =>
-          value === "all"
-            ? rooms
-            : rooms.filter((room) => room.occupancy.state === value);
+          value === "all" ? rooms : rooms.filter((room) => room.occupancy.state === value);
         const paginated = paginate(matching(selected), model.paginationRequest, {
           basePath: "/rooms",
           query: { status: selected },

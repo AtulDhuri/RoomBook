@@ -32,11 +32,11 @@ Profiles: Chromium at 1280, 768, 375 and 320 px wide, Firefox desktop, and WebKi
 
 ## Results
 
-| Suite | Passed | Failed |
-|---|---|---|
-| Workflows, administration, interruptions, sessions (46 tests x 6 profiles) | 246 | 30 |
-| Every screen: 40 screens x 6 profiles, plus navigation and room picker | 12 | 0 |
-| Mobile menu and balance amounts (4 profiles x 2 checks) | 1 | 7 |
+| Suite                                                                      | Passed | Failed |
+| -------------------------------------------------------------------------- | ------ | ------ |
+| Workflows, administration, interruptions, sessions (46 tests x 6 profiles) | 246    | 30     |
+| Every screen: 40 screens x 6 profiles, plus navigation and room picker     | 12     | 0      |
+| Mobile menu and balance amounts (4 profiles x 2 checks)                    | 1      | 7      |
 
 The 30 failures are the same 5 tests on each of the 6 profiles (D1 and D5 below). Some first-run failures were timing faults in the new tests; those were fixed and rerun, and are counted by their final result.
 

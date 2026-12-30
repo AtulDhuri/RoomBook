@@ -1,10 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import {
-  argon2id,
-  hash as argon2Hash,
-  needsRehash as argon2NeedsRehash,
-  verify as argon2Verify,
-} from "argon2";
+import { argon2id, hash as argon2Hash, needsRehash as argon2NeedsRehash, verify as argon2Verify } from "argon2";
 
 /**
  * Minimum length of a new password, counted in Unicode code points. Passwords
@@ -59,15 +54,49 @@ export const DUMMY_PASSWORD_HASH =
 
 /** Words that stay guessable with digits or symbols added around them. */
 const COMMON_WORDS = new Set([
-  "abc", "abcd", "abcde", "abcdef", "admin", "administrator", "booking", "changeme", "football",
-  "guest", "hello", "hotel", "iloveyou", "india", "letmein", "login", "monkey", "passw0rd",
-  "password", "qwerty", "qwertyui", "qwertyuiop", "reception", "room", "secret", "staff",
-  "sunshine", "test", "user", "welcome",
+  "abc",
+  "abcd",
+  "abcde",
+  "abcdef",
+  "admin",
+  "administrator",
+  "booking",
+  "changeme",
+  "football",
+  "guest",
+  "hello",
+  "hotel",
+  "iloveyou",
+  "india",
+  "letmein",
+  "login",
+  "monkey",
+  "passw0rd",
+  "password",
+  "qwerty",
+  "qwertyui",
+  "qwertyuiop",
+  "reception",
+  "room",
+  "secret",
+  "staff",
+  "sunshine",
+  "test",
+  "user",
+  "welcome",
 ]);
 /** Common passwords that are not covered by the rules below. */
 const COMMON_PASSWORDS = new Set([
-  "1q2w3e4r", "1q2w3e4r5t", "1qaz2wsx", "a1b2c3d4", "asdfghjkl", "p@ssw0rd", "p@ssword",
-  "passw0rd123", "qazwsxedc", "zaq12wsx",
+  "1q2w3e4r",
+  "1q2w3e4r5t",
+  "1qaz2wsx",
+  "a1b2c3d4",
+  "asdfghjkl",
+  "p@ssw0rd",
+  "p@ssword",
+  "passw0rd123",
+  "qazwsxedc",
+  "zaq12wsx",
 ]);
 
 /**
@@ -100,7 +129,8 @@ export class PasswordPolicyError extends Error {
 
   constructor() {
     super(
-      `Password must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters and must not be a common password.`,
+      `Password must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters ` +
+        "and must not be a common password.",
     );
     this.name = "PasswordPolicyError";
   }
@@ -127,9 +157,7 @@ export function countPasswordCodePoints(value: string): number {
 /** Returns true when the code-point length is within the inclusive policy. */
 export function isPasswordLengthValid(value: string): boolean {
   const length = countPasswordCodePoints(value);
-  return (
-    length >= PASSWORD_MIN_CODE_POINTS && length <= PASSWORD_MAX_CODE_POINTS
-  );
+  return length >= PASSWORD_MIN_CODE_POINTS && length <= PASSWORD_MAX_CODE_POINTS;
 }
 
 /**
@@ -195,10 +223,7 @@ export class PasswordService implements PasswordServiceContract {
    * configured parameters, or cannot be parsed.
    */
   needsRehash(encodedHash: string): boolean {
-    if (
-      typeof encodedHash !== "string" ||
-      !encodedHash.startsWith("$argon2id$v=19$")
-    ) {
+    if (typeof encodedHash !== "string" || !encodedHash.startsWith("$argon2id$v=19$")) {
       return true;
     }
 

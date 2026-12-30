@@ -8,33 +8,89 @@ jest.setTimeout(120_000);
 const ZERO = "00000000-0000-4000-8000-000000000009";
 
 const ADMIN_GETS = [
-  "/settings", "/rooms", "/rooms/new", `/rooms/${ZERO}/edit`, `/rooms/${ZERO}/prices/new`,
-  `/rooms/${ZERO}/prices/${ZERO}/edit`, `/rooms/${ZERO}/prices/${ZERO}/delete`, `/rooms/${ZERO}/deactivate`,
-  "/cancellation-policies", "/cancellation-policies/new", `/cancellation-policies/${ZERO}/edit`,
-  "/staff", "/staff/new", `/staff/${ZERO}/edit`, "/activity-log", "/reports/ca", "/reports/ca/download",
+  "/settings",
+  "/rooms",
+  "/rooms/new",
+  `/rooms/${ZERO}/edit`,
+  `/rooms/${ZERO}/prices/new`,
+  `/rooms/${ZERO}/prices/${ZERO}/edit`,
+  `/rooms/${ZERO}/prices/${ZERO}/delete`,
+  `/rooms/${ZERO}/deactivate`,
+  "/cancellation-policies",
+  "/cancellation-policies/new",
+  `/cancellation-policies/${ZERO}/edit`,
+  "/staff",
+  "/staff/new",
+  `/staff/${ZERO}/edit`,
+  "/activity-log",
+  "/reports/ca",
+  "/reports/ca/download",
 ];
 const ADMIN_POSTS = [
-  "/settings", "/rooms", `/rooms/${ZERO}`, `/rooms/${ZERO}/status`, `/rooms/${ZERO}/prices`,
-  `/rooms/${ZERO}/prices/${ZERO}`, `/rooms/${ZERO}/prices/${ZERO}/delete`, "/cancellation-policies",
-  `/cancellation-policies/${ZERO}`, `/cancellation-policies/${ZERO}/status`,
-  `/cancellation-policies/${ZERO}/default`, "/staff", `/staff/${ZERO}`, `/staff/${ZERO}/password`,
+  "/settings",
+  "/rooms",
+  `/rooms/${ZERO}`,
+  `/rooms/${ZERO}/status`,
+  `/rooms/${ZERO}/prices`,
+  `/rooms/${ZERO}/prices/${ZERO}`,
+  `/rooms/${ZERO}/prices/${ZERO}/delete`,
+  "/cancellation-policies",
+  `/cancellation-policies/${ZERO}`,
+  `/cancellation-policies/${ZERO}/status`,
+  `/cancellation-policies/${ZERO}/default`,
+  "/staff",
+  `/staff/${ZERO}`,
+  `/staff/${ZERO}/password`,
 ];
 const SHARED_GETS = [
-  "/", "/payments", `/bookings/${ZERO}/bill`, "/bookings", "/bookings/availability", "/bookings/rooms",
-  "/bookings/created", "/bookings/new", "/bookings/walk-in", `/bookings/${ZERO}`,
-  `/bookings/${ZERO}/check-out`, `/bookings/${ZERO}/cancel`, `/bookings/${ZERO}/no-show`,
-  `/bookings/${ZERO}/edit`, `/bookings/${ZERO}/extend`, `/bookings/${ZERO}/early-check-out`,
-  `/bookings/${ZERO}/food-notes`, `/bookings/${ZERO}/payments/new`, "/guests", "/guests/new",
-  `/guests/${ZERO}`, `/guests/${ZERO}/edit`, "/account/password", "/logout",
+  "/",
+  "/payments",
+  `/bookings/${ZERO}/bill`,
+  "/bookings",
+  "/bookings/availability",
+  "/bookings/rooms",
+  "/bookings/created",
+  "/bookings/new",
+  "/bookings/walk-in",
+  `/bookings/${ZERO}`,
+  `/bookings/${ZERO}/check-out`,
+  `/bookings/${ZERO}/cancel`,
+  `/bookings/${ZERO}/no-show`,
+  `/bookings/${ZERO}/edit`,
+  `/bookings/${ZERO}/extend`,
+  `/bookings/${ZERO}/early-check-out`,
+  `/bookings/${ZERO}/food-notes`,
+  `/bookings/${ZERO}/payments/new`,
+  "/guests",
+  "/guests/new",
+  `/guests/${ZERO}`,
+  `/guests/${ZERO}/edit`,
+  "/account/password",
+  "/logout",
 ];
 const SHARED_POSTS = [
-  "/bookings", "/bookings/walk-in", `/bookings/${ZERO}/check-in`, `/bookings/${ZERO}/check-out`,
-  `/bookings/${ZERO}/cancel`, `/bookings/${ZERO}/no-show`, `/bookings/${ZERO}/edit`,
-  `/bookings/${ZERO}/extend`, `/bookings/${ZERO}/early-check-out`, `/bookings/${ZERO}/food-notes`,
-  `/bookings/${ZERO}/food-notes/${ZERO}`, `/bookings/${ZERO}/food-notes/${ZERO}/delete`,
-  `/bookings/${ZERO}/payments`, "/guests", `/guests/${ZERO}`, `/guests/${ZERO}/status`,
-  `/guests/${ZERO}/preferences`, `/guests/${ZERO}/preferences/${ZERO}`,
-  `/guests/${ZERO}/preferences/${ZERO}/delete`, `/bookings/${ZERO}/invoice`, "/logout", "/account/password",
+  "/bookings",
+  "/bookings/walk-in",
+  `/bookings/${ZERO}/check-in`,
+  `/bookings/${ZERO}/check-out`,
+  `/bookings/${ZERO}/cancel`,
+  `/bookings/${ZERO}/no-show`,
+  `/bookings/${ZERO}/edit`,
+  `/bookings/${ZERO}/extend`,
+  `/bookings/${ZERO}/early-check-out`,
+  `/bookings/${ZERO}/food-notes`,
+  `/bookings/${ZERO}/food-notes/${ZERO}`,
+  `/bookings/${ZERO}/food-notes/${ZERO}/delete`,
+  `/bookings/${ZERO}/payments`,
+  "/guests",
+  `/guests/${ZERO}`,
+  `/guests/${ZERO}/status`,
+  `/guests/${ZERO}/preferences`,
+  `/guests/${ZERO}/preferences/${ZERO}`,
+  `/guests/${ZERO}/preferences/${ZERO}/delete`,
+  `/bookings/${ZERO}/invoice`,
+  "/logout",
+  "/account/password",
 ];
 
 suite("security regression", () => {
@@ -87,7 +143,9 @@ suite("security regression", () => {
       await admin.get("/guests/new");
       await staff.get("/guests/new");
       const response = await admin.request("POST", "/guests", {
-        _csrf: staff.token, action: "create", fullName: "Cross Session",
+        _csrf: staff.token,
+        action: "create",
+        fullName: "Cross Session",
       });
       expect(response.status).toBe(403);
     });
@@ -118,7 +176,9 @@ suite("security regression", () => {
     });
     it("expires an idle session", async () => {
       const client = await h.admin();
-      await h.sql("UPDATE session_records SET last_activity_at = UTC_TIMESTAMP(3) - INTERVAL 31 MINUTE WHERE revoked_at IS NULL");
+      await h.sql(
+        "UPDATE session_records SET last_activity_at = UTC_TIMESTAMP(3) - INTERVAL 31 MINUTE WHERE revoked_at IS NULL",
+      );
       expect((await client.get("/")).status).toBe(302);
       admin = await h.admin();
       staff = await h.staff();
@@ -137,23 +197,28 @@ suite("security regression", () => {
         Number((await h.sql(`SELECT COUNT(*) n FROM session_records WHERE ${where}`))[0].n);
       for (let i = 0; i < 5; i += 1) await h.client().get("/login/staff");
       // Idle, expired and revoked anonymous rows, and one idle signed-in row.
-      await h.sql("UPDATE session_records SET last_activity_at = DATE_SUB(last_activity_at, INTERVAL 2 HOUR) WHERE mode = 'anonymous'");
+      await h.sql(
+        "UPDATE session_records SET last_activity_at = DATE_SUB(last_activity_at, INTERVAL 2 HOUR) " +
+          "WHERE mode = 'anonymous'",
+      );
       const signedIn = await count("mode <> 'anonymous'");
       expect(signedIn).toBeGreaterThan(0);
       // A new service instance cleans up on its first sign-in page.
-      const sessions = () => new SessionService(
-        h.db.getRepository(SessionRecord), deriveSessionTokenLookupKey("x".repeat(40)),
-        { session: { idleTimeoutSeconds: 1800, absoluteTimeoutSeconds: 43200 } } as never,
-      );
+      const sessions = () =>
+        new SessionService(h.db.getRepository(SessionRecord), deriveSessionTokenLookupKey("x".repeat(40)), {
+          session: { idleTimeoutSeconds: 1800, absoluteTimeoutSeconds: 43200 },
+        } as never);
       await sessions().createAnonymous({} as never);
       expect(await count("mode = 'anonymous'")).toBe(1);
       expect(await count("mode <> 'anonymous'")).toBe(signedIn);
 
       // Over the cap, the oldest anonymous rows go.
-      await h.sql(`INSERT INTO session_records (id, session_token_hash, public_token_id, csrf_secret, staff_account_id, mode,
-          created_at, last_activity_at, absolute_expires_at)
+      await h.sql(`INSERT INTO session_records
+          (id, session_token_hash, public_token_id, csrf_secret, staff_account_id, mode,
+           created_at, last_activity_at, absolute_expires_at)
         WITH RECURSIVE n AS (SELECT 1 i UNION ALL SELECT i + 1 FROM n WHERE i < ${MAX_ANONYMOUS_SESSIONS + 50})
-        SELECT /*+ SET_VAR(cte_max_recursion_depth = 100000) */ UUID(), UNHEX(SHA2(CONCAT('cap', i), 256)), UUID(), RANDOM_BYTES(32),
+        SELECT /*+ SET_VAR(cte_max_recursion_depth = 100000) */
+          UUID(), UNHEX(SHA2(CONCAT('cap', i), 256)), UUID(), RANDOM_BYTES(32),
           NULL, 'anonymous', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 HOUR) FROM n`);
       await sessions().createAnonymous({} as never);
       expect(await count("mode = 'anonymous'")).toBe(MAX_ANONYMOUS_SESSIONS);
@@ -169,9 +234,22 @@ suite("security regression", () => {
       await staff.get(`/guests/${guest.id}`);
       await staff.post(`/guests/${guest.id}/preferences`, { intent: "create", category: "general", details: payload });
       await staff.get(`/bookings/${booking.id}/food-notes`);
-      await staff.post(`/bookings/${booking.id}/food-notes`, { intent: "create", noteText: payload, serviceDate: day(0) });
-      for (const path of ["/", "/guests", `/guests/${guest.id}`, `/guests/${guest.id}/edit`, "/bookings",
-        `/bookings/${booking.id}`, `/bookings/${booking.id}/bill`, "/bookings/new", `/bookings/${booking.id}/food-notes`]) {
+      await staff.post(`/bookings/${booking.id}/food-notes`, {
+        intent: "create",
+        noteText: payload,
+        serviceDate: day(0),
+      });
+      for (const path of [
+        "/",
+        "/guests",
+        `/guests/${guest.id}`,
+        `/guests/${guest.id}/edit`,
+        "/bookings",
+        `/bookings/${booking.id}`,
+        `/bookings/${booking.id}/bill`,
+        "/bookings/new",
+        `/bookings/${booking.id}/food-notes`,
+      ]) {
         const page = await staff.get(path);
         expect(page.status).toBe(200);
         expect(page.text).not.toContain("<script>alert(1)");
@@ -191,10 +269,21 @@ suite("security regression", () => {
       expect(page.text).not.toContain("Wildcard Person");
     });
     it.each([
-      "/bookings/abc", "/bookings/1%27%20OR%201=1", `/bookings/${ZERO}`, `/guests/${ZERO}`,
-      "/payments?page=abc", "/payments?page=-5", "/bookings?status=bogus", "/activity-log?from=notadate",
-      "/bookings/rooms?arrivalDate=x&departureDate=y", "/bookings/availability?arrivalDate=2026-02-30&departureDate=2026-03-01&occupants=1",
-      "/bookings/created?ids=zzz", "/guests?q=a&q=b", "/?date=garbage", "/assets/..%2f..%2f.env", "/assets/%2e%2e/%2e%2e/package.json",
+      "/bookings/abc",
+      "/bookings/1%27%20OR%201=1",
+      `/bookings/${ZERO}`,
+      `/guests/${ZERO}`,
+      "/payments?page=abc",
+      "/payments?page=-5",
+      "/bookings?status=bogus",
+      "/activity-log?from=notadate",
+      "/bookings/rooms?arrivalDate=x&departureDate=y",
+      "/bookings/availability?arrivalDate=2026-02-30&departureDate=2026-03-01&occupants=1",
+      "/bookings/created?ids=zzz",
+      "/guests?q=a&q=b",
+      "/?date=garbage",
+      "/assets/..%2f..%2f.env",
+      "/assets/%2e%2e/%2e%2e/package.json",
     ])("GET %s does not return a server error or leak internals", async (path) => {
       const response = await admin.get(path);
       expect(response.status).toBeLessThan(500);
@@ -221,18 +310,22 @@ suite("security regression", () => {
 
   describe("brute force", () => {
     it("lets different staff sign in at the same moment from one address", async () => {
-      const clients = await Promise.all([ADMIN, STAFF].map(async (who, i) => {
-        const client = h.client();
-        const portal = i === 0 ? "admin" : "staff";
-        await client.get(`/login/${portal}`);
-        return { client, who, portal };
-      }));
-      for (let round = 0; round < 5; round += 1) {
-        const results = await Promise.all(clients.map(async ({ client, who, portal }) => {
-          client.cookies.clear();
+      const clients = await Promise.all(
+        [ADMIN, STAFF].map(async (who, i) => {
+          const client = h.client();
+          const portal = i === 0 ? "admin" : "staff";
           await client.get(`/login/${portal}`);
-          return client.post(`/login/${portal}`, { loginIdentifier: who.login, password: who.password });
-        }));
+          return { client, who, portal };
+        }),
+      );
+      for (let round = 0; round < 5; round += 1) {
+        const results = await Promise.all(
+          clients.map(async ({ client, who, portal }) => {
+            client.cookies.clear();
+            await client.get(`/login/${portal}`);
+            return client.post(`/login/${portal}`, { loginIdentifier: who.login, password: who.password });
+          }),
+        );
         expect(results.map((r) => r.status)).toEqual([303, 303]);
       }
     });
@@ -245,25 +338,37 @@ suite("security regression", () => {
       expect(results[6]).toBe(429);
     });
     it("holds the limit under concurrent guessing", async () => {
-      const clients = await Promise.all(Array.from({ length: 25 }, async () => {
-        const client = h.client();
-        await client.get("/login/staff");
-        return client;
-      }));
-      const results = await Promise.all(clients.map((client) =>
-        client.post("/login/staff", { loginIdentifier: "burst@example.invalid", password: "wrong-password" })));
+      const clients = await Promise.all(
+        Array.from({ length: 25 }, async () => {
+          const client = h.client();
+          await client.get("/login/staff");
+          return client;
+        }),
+      );
+      const results = await Promise.all(
+        clients.map((client) =>
+          client.post("/login/staff", { loginIdentifier: "burst@example.invalid", password: "wrong-password" }),
+        ),
+      );
       expect(results.filter((r) => r.status === 401).length).toBeLessThanOrEqual(5);
       expect(results.filter((r) => r.status >= 500).length).toBe(0);
     });
-    it.each(["123456", "12345678", "password123", "Welcome@2026"])("rejects the guessable password %s for new staff", async (initialPassword) => {
-      await admin.get("/staff/new");
-      await admin.post("/staff", {
-        intent: "create", loginIdentifier: "weak@example.invalid", displayName: "Weak", role: "Staff",
-        status: "active", initialPassword,
-      });
-      const rows = await h.sql("SELECT 1 FROM staff_accounts WHERE login_identifier = 'weak@example.invalid'");
-      expect(rows.length).toBe(0);
-    });
+    it.each(["123456", "12345678", "password123", "Welcome@2026"])(
+      "rejects the guessable password %s for new staff",
+      async (initialPassword) => {
+        await admin.get("/staff/new");
+        await admin.post("/staff", {
+          intent: "create",
+          loginIdentifier: "weak@example.invalid",
+          displayName: "Weak",
+          role: "Staff",
+          status: "active",
+          initialPassword,
+        });
+        const rows = await h.sql("SELECT 1 FROM staff_accounts WHERE login_identifier = 'weak@example.invalid'");
+        expect(rows.length).toBe(0);
+      },
+    );
   });
 });
 

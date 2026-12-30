@@ -1,0 +1,166 @@
+  <section
+    class="staff-form-section guest-preferences"
+    aria-labelledby="guest-preferences-title"
+  >
+    <h2 id="guest-preferences-title">Guest preferences</h2>
+    <p>Reusable notes about this guest's general, dietary, room, or other needs.</p>
+
+    {{#if preferences}}
+      <ul class="preference-list">
+        {{#each preferences}}
+          <li class="preference-record">
+            <div class="preference-summary">
+              <h3 class="preference-category">{{category}}</h3>
+              <p class="preference-details">{{details}}</p>
+            </div>
+
+            <form
+              class="form-region preference-edit-form"
+              method="post"
+              action="/guests/{{../guest.id}}/preferences/{{id}}"
+              aria-label="Edit {{category}} preference"
+            >
+              {{> csrf-field token=../csrfToken}}
+              <div class="form-field">
+                <label
+                  class="field-label"
+                  for="preference-category-{{id}}"
+                >Category</label>
+                <select
+                  id="preference-category-{{id}}"
+                  name="category"
+                  required
+                >
+                  <option
+                    value="general"{{#if (eq category "general")}}
+                    selected{{/if}}
+                  >General</option>
+                  <option
+                    value="dietary"{{#if (eq category "dietary")}}
+                    selected{{/if}}
+                  >Dietary</option>
+                  <option
+                    value="room"{{#if (eq category "room")}}
+                    selected{{/if}}
+                  >Room</option>
+                  <option
+                    value="other"{{#if (eq category "other")}}
+                    selected{{/if}}
+                  >Other</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label
+                  class="field-label"
+                  for="preference-details-{{id}}"
+                >Details</label>
+                <textarea
+                  id="preference-details-{{id}}"
+                  name="details"
+                  rows="3"
+                  maxlength="1000"
+                  required
+                >{{details}}</textarea>
+              </div>
+              <input
+                type="hidden"
+                name="action"
+                value="save"
+              >
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  name="intent"
+                  value="save"
+                  class="button button-secondary"
+                >Save
+                preference</button>
+              </div>
+            </form>
+
+            <form
+              class="inline-form"
+              method="post"
+              action="/guests/{{../guest.id}}/preferences/{{id}}/delete"
+              aria-label="Remove {{category}} preference"
+            >
+              {{> csrf-field token=../csrfToken}}
+              <input
+                type="hidden"
+                name="action"
+                value="delete"
+              >
+              <button
+                type="submit"
+                name="intent"
+                value="delete"
+                class="button button-secondary"
+              >Remove</button>
+            </form>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="staff-empty">No preferences recorded yet. Add one below.</p>
+    {{/if}}
+
+    <form
+      class="form-region preference-add-form"
+      method="post"
+      action="/guests/{{guest.id}}/preferences"
+      aria-labelledby="guest-preference-add-title"
+    >
+      <h3
+        class="form-region-title"
+        id="guest-preference-add-title"
+      >Add a preference</h3>
+      {{> csrf-field token=csrfToken}}
+      <div class="form-field">
+        <label
+          class="field-label"
+          for="new-preference-category"
+        >Category</label>
+        <select
+          id="new-preference-category"
+          name="category"
+          required
+        >
+          <option value="general">General</option>
+          <option value="dietary">Dietary</option>
+          <option value="room">Room</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label
+          class="field-label"
+          for="new-preference-details"
+        >Details</label>
+        <p
+          class="field-help"
+          id="new-preference-details-help"
+        >Enter 1 to 1,000 characters.</p>
+        <textarea
+          id="new-preference-details"
+          name="details"
+          rows="4"
+          maxlength="1000"
+          required
+          aria-describedby="new-preference-details-help"
+        ></textarea>
+      </div>
+      <input
+        type="hidden"
+        name="action"
+        value="create"
+      >
+      <div class="form-actions">
+        <button
+          type="submit"
+          name="intent"
+          value="create"
+          class="button button-primary"
+        >Add preference</button>
+      </div>
+    </form>
+  </section>

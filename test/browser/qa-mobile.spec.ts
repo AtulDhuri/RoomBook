@@ -12,7 +12,11 @@ test("every menu item is visible without sideways scrolling", async ({ page }, t
     const hidden = [...list.querySelectorAll("a")]
       .filter((a) => a.getBoundingClientRect().right > width + 1)
       .map((a) => a.textContent!.trim());
-    return { hidden, scrollable: list.scrollWidth - list.clientWidth, scrollbar: getComputedStyle(list).scrollbarWidth };
+    return {
+      hidden,
+      scrollable: list.scrollWidth - list.clientWidth,
+      scrollbar: getComputedStyle(list).scrollbarWidth,
+    };
   });
   record("observations", { topic: `menu on ${testInfo.project.name}`, text: JSON.stringify(result) });
   await shot(page, `menu-${testInfo.project.name}`, false);
@@ -29,8 +33,9 @@ test("amounts in the balance boxes are not split across lines", async ({ page },
   const split: string[] = [];
   for (const amount of ["INR 4,500.00", "INR 45,000.00", "INR 1,25,000.00", "INR 12,50,000.00"]) {
     const broken = await page.evaluate((value) => {
-      const nodes = [...document.querySelectorAll("main *")].filter((el) =>
-        el.children.length === 0 && /^INR [\d,]+\.\d\d$/.test(el.textContent!.trim()) && el.closest("aside"));
+      const nodes = [...document.querySelectorAll("main *")].filter(
+        (el) => el.children.length === 0 && /^INR [\d,]+\.\d\d$/.test(el.textContent!.trim()) && el.closest("aside"),
+      );
       return nodes.slice(0, 3).some((el) => {
         el.textContent = value;
         const range = document.createRange();
@@ -47,6 +52,9 @@ test("amounts in the balance boxes are not split across lines", async ({ page },
     if (broken) split.push(amount);
   }
   record("observations", { topic: `amounts split on ${testInfo.project.name}`, text: split.join(", ") || "none" });
-  await page.locator("aside").first().screenshot({ path: `${process.env.TEMP}/rb-browser-qa/shots/balance-${testInfo.project.name}.png` });
+  await page
+    .locator("aside")
+    .first()
+    .screenshot({ path: `${process.env.TEMP}/rb-browser-qa/shots/balance-${testInfo.project.name}.png` });
   expect(split).toEqual([]);
 });

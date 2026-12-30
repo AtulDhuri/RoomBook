@@ -38,59 +38,127 @@ async function main() {
   fs.mkdirSync(WORK, { recursive: true });
 
   run(path.join(BIN, "mysqld.exe"), ["--no-defaults", "--initialize-insecure", `--datadir=${DATA}`]);
-  children.push(spawn(path.join(BIN, "mysqld.exe"), ["--no-defaults", `--datadir=${DATA}`, `--port=${DB_PORT}`,
-    "--bind-address=127.0.0.1", "--mysqlx=OFF"], { stdio: "ignore" }));
+  children.push(
+    spawn(
+      path.join(BIN, "mysqld.exe"),
+      ["--no-defaults", `--datadir=${DATA}`, `--port=${DB_PORT}`, "--bind-address=127.0.0.1", "--mysqlx=OFF"],
+      { stdio: "ignore" },
+    ),
+  );
   const root = await connect();
 
-  run(process.execPath, [path.join(ROOT, "node_modules/typescript/bin/tsc"), "-p",
-    path.join(ROOT, "tsconfig.build.json"), "--outDir", BUILD], { cwd: ROOT });
+  run(
+    process.execPath,
+    [
+      path.join(ROOT, "node_modules/typescript/bin/tsc"),
+      "-p",
+      path.join(ROOT, "tsconfig.build.json"),
+      "--outDir",
+      BUILD,
+    ],
+    { cwd: ROOT },
+  );
   for (const folder of ["views", "public"]) {
     fs.cpSync(path.join(ROOT, folder), path.join(BUILD, folder), { recursive: true });
   }
 
-  run(OPENSSL, ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
-    "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1", "-keyout", "key.pem", "-out", "cert.pem"], { cwd: WORK });
+  run(
+    OPENSSL,
+    [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-days",
+      "2",
+      "-subj",
+      "/CN=localhost",
+      "-addext",
+      "subjectAltName=DNS:localhost,IP:127.0.0.1",
+      "-keyout",
+      "key.pem",
+      "-out",
+      "cert.pem",
+    ],
+    { cwd: WORK },
+  );
 
   await root.query("CREATE USER 'qa_app'@'127.0.0.1' IDENTIFIED BY 'qa-browser-app-password' REQUIRE SSL");
   await root.query("CREATE USER 'qa_migrator'@'127.0.0.1' IDENTIFIED BY 'qa-browser-migrator-pw' REQUIRE SSL");
 
   const instances = [
     { name: "main", port: 4443, database: "qa_browser", env: {} },
-    { name: "expiry", port: 4444, database: "qa_expiry",
-      env: { SESSION_IDLE_TIMEOUT_SECONDS: "6", SESSION_ABSOLUTE_TIMEOUT_SECONDS: "25" } },
+    {
+      name: "expiry",
+      port: 4444,
+      database: "qa_expiry",
+      env: { SESSION_IDLE_TIMEOUT_SECONDS: "6", SESSION_ABSOLUTE_TIMEOUT_SECONDS: "25" },
+    },
     // Phones are restricted elsewhere; here the flag is on, to check the mobile layout.
     { name: "mobile", port: 4445, database: "qa_mobile", env: { MOBILE_ACCESS_ENABLED: "true" } },
   ];
-  const info = { admin: ADMIN, dbPort: DB_PORT, adminPath: "/qa-adm-0123456789abcdef", staffPath: "/qa-stf-0123456789abcdef" };
+  const info = {
+    admin: ADMIN,
+    dbPort: DB_PORT,
+    adminPath: "/qa-adm-0123456789abcdef",
+    staffPath: "/qa-stf-0123456789abcdef",
+  };
 
   for (const instance of instances) {
     await root.query(`CREATE DATABASE ${instance.database} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
     await root.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ${instance.database}.* TO 'qa_app'@'127.0.0.1'`);
-    await root.query(`GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON ${instance.database}.* TO 'qa_migrator'@'127.0.0.1'`);
+    await root.query(
+      `GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON ` +
+        `${instance.database}.* TO 'qa_migrator'@'127.0.0.1'`,
+    );
     const env = {
       ...process.env,
-      APP_ENV_FILE: "", MIGRATION_ENV_FILE: "",
-      NODE_ENV: "production", PORT: String(instance.port), LISTEN_HOST: "127.0.0.1",
-      DB_HOST: "127.0.0.1", DB_PORT: String(DB_PORT), DB_NAME: instance.database,
-      DB_USERNAME: "qa_app", DB_PASSWORD: "qa-browser-app-password",
-      DB_MIGRATION_USERNAME: "qa_migrator", DB_MIGRATION_PASSWORD: "qa-browser-migrator-pw",
-      DB_SSL_MODE: "verify_ca", DB_SSL_CA: path.join(DATA, "ca.pem"),
-      SESSION_SECRET: "qa-browser-9fQ2mXv7Lp0Zr8Tn5Wb1Yc6Hd4Sg", COOKIE_SECURE: "true",
+      APP_ENV_FILE: "",
+      MIGRATION_ENV_FILE: "",
+      NODE_ENV: "production",
+      PORT: String(instance.port),
+      LISTEN_HOST: "127.0.0.1",
+      DB_HOST: "127.0.0.1",
+      DB_PORT: String(DB_PORT),
+      DB_NAME: instance.database,
+      DB_USERNAME: "qa_app",
+      DB_PASSWORD: "qa-browser-app-password",
+      DB_MIGRATION_USERNAME: "qa_migrator",
+      DB_MIGRATION_PASSWORD: "qa-browser-migrator-pw",
+      DB_SSL_MODE: "verify_ca",
+      DB_SSL_CA: path.join(DATA, "ca.pem"),
+      SESSION_SECRET: "qa-browser-9fQ2mXv7Lp0Zr8Tn5Wb1Yc6Hd4Sg",
+      COOKIE_SECURE: "true",
       PUBLIC_ORIGIN: `https://localhost:${instance.port}`,
-      TLS_CERT_PATH: path.join(WORK, "cert.pem"), TLS_KEY_PATH: path.join(WORK, "key.pem"),
-      ADMIN_LOGIN_PATH: info.adminPath, STAFF_LOGIN_PATH: info.staffPath,
+      TLS_CERT_PATH: path.join(WORK, "cert.pem"),
+      TLS_KEY_PATH: path.join(WORK, "key.pem"),
+      ADMIN_LOGIN_PATH: info.adminPath,
+      STAFF_LOGIN_PATH: info.staffPath,
       LOGIN_IP_MAX_FAILURES: "500",
-      INITIAL_ADMIN_LOGIN: ADMIN.login, INITIAL_ADMIN_PASSWORD: ADMIN.password, INITIAL_ADMIN_DISPLAY_NAME: "QA Admin",
+      INITIAL_ADMIN_LOGIN: ADMIN.login,
+      INITIAL_ADMIN_PASSWORD: ADMIN.password,
+      INITIAL_ADMIN_DISPLAY_NAME: "QA Admin",
       ...instance.env,
     };
     // Run from the work folder so the repository's .env is never read.
-    run(process.execPath, [path.join(ROOT, "node_modules/typeorm/cli.js"), "migration:run", "-d",
-      path.join(BUILD, "database/data-source.cli.js")], { env, cwd: WORK });
+    run(
+      process.execPath,
+      [
+        path.join(ROOT, "node_modules/typeorm/cli.js"),
+        "migration:run",
+        "-d",
+        path.join(BUILD, "database/data-source.cli.js"),
+      ],
+      { env, cwd: WORK },
+    );
     run(process.execPath, [path.join(BUILD, "cli/bootstrap-admin.js")], { env, cwd: WORK });
     // The forced first password change is covered by its own browser test.
     await root.query(`UPDATE ${instance.database}.staff_accounts SET must_change_password = 0`);
     const log = fs.openSync(path.join(WORK, `${instance.name}.log`), "a");
-    children.push(spawn(process.execPath, [path.join(BUILD, "main.js")], { env, cwd: WORK, stdio: ["ignore", log, log] }));
+    children.push(
+      spawn(process.execPath, [path.join(BUILD, "main.js")], { env, cwd: WORK, stdio: ["ignore", log, log] }),
+    );
     info[instance.name] = { url: `https://localhost:${instance.port}`, database: instance.database };
   }
   await root.end();

@@ -1,7 +1,11 @@
-<section class="bookings-page" aria-labelledby="booking-edit-title">
+<section
+  class="bookings-page"
+  aria-labelledby="booking-edit-title"
+>
   <header class="page-heading">
     <h1 id="booking-edit-title">{{pageTitle}}</h1>
-    <p class="page-intro">Booking {{bookingReference}}. You will review the new dates, room, and total before anything is saved.</p>
+    <p class="page-intro">Booking {{bookingReference}}. You will review the new dates, room, and total before anything
+    is saved.</p>
   </header>
 
   {{> field-error-summary}}
@@ -29,19 +33,49 @@
     }}
 
     <div class="form-field">
-      <label class="field-label" for="roomId">Room <span class="required-text">(required)</span></label>
-      <p class="field-help" id="roomId-help">Choose an active room.</p>
-      {{#if (fieldError fieldErrors "roomId")}}<p class="field-error" id="roomId-error">{{fieldError fieldErrors "roomId"}}</p>{{/if}}
-      <select id="roomId" name="roomId" required aria-required="true" aria-describedby="roomId-help{{#if (fieldError fieldErrors "roomId")}} roomId-error{{/if}}"{{#if (fieldError fieldErrors "roomId")}} aria-invalid="true"{{/if}}>
+      <label
+        class="field-label"
+        for="roomId"
+      >Room <span class="required-text">(required)</span></label>
+      <p
+        class="field-help"
+        id="roomId-help"
+      >Choose an active room.</p>
+      {{#if (fieldError fieldErrors "roomId")}}<p
+  class="field-error"
+  id="roomId-error"
+>{{fieldError fieldErrors "roomId"}}</p>{{/if}}
+      <select
+        id="roomId"
+        name="roomId"
+        required
+        aria-required="true"
+        {{#if (fieldError fieldErrors "roomId")}}
+        aria-describedby="roomId-help roomId-error"
+        aria-invalid="true"
+        {{else}}aria-describedby="roomId-help"{{/if}}
+      >
         {{#each rooms}}
-          <option value="{{id}}"{{#if (eq id ../form.roomId)}} selected{{/if}}>Room {{roomNumber}}{{#if roomType}} - {{roomType}}{{/if}} - capacity {{capacity}}</option>
+          <option
+            value="{{id}}"{{#if (eq id ../form.roomId)}}
+            selected{{/if}}
+          >Room {{roomNumber}}{{#if roomType}} -
+          {{roomType}}{{/if}} - capacity {{capacity}}</option>
         {{/each}}
       </select>
     </div>
 
     <div class="form-actions">
-      <button type="submit" name="intent" value="review" class="button button-primary">Review changes</button>
-      <a class="button button-secondary" href="{{backHref}}">Cancel</a>
+      <button
+        type="submit"
+        name="intent"
+        value="review"
+        class="button button-primary"
+      >Review changes</button>
+      <a
+        class="button button-secondary"
+        href="{{backHref}}"
+      >Cancel</a>
     </div>
   {{/form-region}}
 </section>

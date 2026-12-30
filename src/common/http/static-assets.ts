@@ -16,13 +16,8 @@ export const BOOTSTRAP_SCRIPT_PATH = `${BOOTSTRAP_ASSET_PREFIX}/js/bootstrap.bun
  * Serves all browser assets from this origin. Bootstrap is read directly from
  * the installed production dependency so no CDN or frontend build is needed.
  */
-export function registerLocalStaticAssets(
-  app: NestExpressApplication,
-): void {
-  const bootstrapDistribution = join(
-    dirname(require.resolve("bootstrap/package.json")),
-    "dist",
-  );
+export function registerLocalStaticAssets(app: NestExpressApplication): void {
+  const bootstrapDistribution = join(dirname(require.resolve("bootstrap/package.json")), "dist");
 
   app.useStaticAssets(bootstrapDistribution, {
     prefix: `${BOOTSTRAP_ASSET_PREFIX}/`,

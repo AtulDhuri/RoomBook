@@ -1,12 +1,28 @@
 import {
-  button, chooseRoom, count, createBooking, createRoom, day, expect, info, record, shot, signIn, test, unique, url,
+  button,
+  chooseRoom,
+  count,
+  createBooking,
+  createRoom,
+  day,
+  expect,
+  info,
+  record,
+  shot,
+  signIn,
+  test,
+  unique,
+  url,
 } from "./qa-helpers";
 
 test.skip(!info, "start test/browser/qa-server.js first");
 
 const errors = (page: any) => page.locator("[data-inline-error]");
 const observe = async (page: any, topic: string) =>
-  record("observations", { topic, text: (await errors(page).allTextContents()).join(" | ") || `(no message) ${new URL(page.url()).pathname}` });
+  record("observations", {
+    topic,
+    text: (await errors(page).allTextContents()).join(" | ") || `(no message) ${new URL(page.url()).pathname}`,
+  });
 const fillPayment = async (page: any, amount = "300") => {
   await page.fill('[name="amount"]', amount);
   await page.selectOption('[name="method"]', "cash");
@@ -108,7 +124,9 @@ test.describe("network interruptions", () => {
   test("an unexpected server error on save shows a message", async ({ page }) => {
     await page.goto(url("/guests/new"));
     await page.fill('[name="fullName"]', "Server Error Person");
-    await page.route("**/guests", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }));
+    await page.route("**/guests", (route) =>
+      route.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }),
+    );
     await page.locator("form.form-region button[type=submit]").click();
     await expect(errors(page).first()).toContainText("Something went wrong");
     await expect(page.locator('[name="fullName"]')).toHaveValue("Server Error Person");
@@ -132,14 +150,23 @@ test.describe("network interruptions", () => {
     await button(page, "Review changes").click();
     await page.goBack();
     await page.waitForLoadState("load");
-    record("observations", { topic: "Back on the edit review screen goes to", text: new URL(page.url()).pathname.replace(made.id, ":id") });
+    record("observations", {
+      topic: "Back on the edit review screen goes to",
+      text: new URL(page.url()).pathname.replace(made.id, ":id"),
+    });
   });
 });
 
 test.describe("signing out", () => {
   for (const [label, act] of [
     ["the top bar button", async (page: any) => page.locator(".topbar .logout-form button").click()],
-    ["the sign-out page", async (page: any) => { await page.goto(url("/logout")); await button(page, "Sign out").click(); }],
+    [
+      "the sign-out page",
+      async (page: any) => {
+        await page.goto(url("/logout"));
+        await button(page, "Sign out").click();
+      },
+    ],
   ] as const) {
     test(`signing out with ${label}: Back and direct links show no data`, async ({ page, context }) => {
       await signIn(page);
@@ -180,7 +207,10 @@ test.describe("session expiry (6 s idle, 25 s absolute on the second instance)",
     await start(page);
     await page.waitForTimeout(8000);
     await page.goto(at("/guests"));
-    record("observations", { topic: "opening a page after idle timeout lands on", text: `${new URL(page.url()).pathname} | ${await page.locator("h1").textContent()}` });
+    record("observations", {
+      topic: "opening a page after idle timeout lands on",
+      text: `${new URL(page.url()).pathname} | ${await page.locator("h1").textContent()}`,
+    });
     await expect(page.locator(".site-navigation")).toHaveCount(0);
     expect(new URL(page.url()).pathname).toBe(info.adminPath);
   });
@@ -195,9 +225,14 @@ test.describe("session expiry (6 s idle, 25 s absolute on the second instance)",
     await expect(errors(page).first()).toBeVisible();
     await observe(page, "saving after expiry says");
     await shot(page, "expired-save", false);
-    await expect.soft(errors(page).first(), "the message should say to sign in again").toContainText(/sign in|signed out|session/i);
+    await expect
+      .soft(errors(page).first(), "the message should say to sign in again")
+      .toContainText(/sign in|signed out|session/i);
     await page.reload();
-    record("observations", { topic: "after following 'reload the page'", text: `${new URL(page.url()).pathname} | ${await page.locator("h1").textContent()}` });
+    record("observations", {
+      topic: "after following 'reload the page'",
+      text: `${new URL(page.url()).pathname} | ${await page.locator("h1").textContent()}`,
+    });
     expect(await count("guests", "full_name = ?", [name])).toBe(0);
   });
 
@@ -211,7 +246,9 @@ test.describe("session expiry (6 s idle, 25 s absolute on the second instance)",
     const text = await page.locator("[data-room-status]").textContent();
     record("observations", { topic: "room cards after expiry say", text });
     await shot(page, "expired-room-picker", false);
-    expect.soft(text, "the message should not blame the network or dates for an expired session").toMatch(/sign in|signed out|session/i);
+    expect
+      .soft(text, "the message should not blame the network or dates for an expired session")
+      .toMatch(/sign in|signed out|session/i);
   });
 
   test("an active session still ends at the absolute limit", async ({ page }) => {

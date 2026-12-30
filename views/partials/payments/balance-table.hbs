@@ -1,0 +1,66 @@
+{{#if items}}
+  <p class="payment-result-count">{{resultCount}} {{#if (eq resultCount 1)}}booking matches{{else}}bookings
+  match{{/if}}</p>
+  <div class="payment-table-wrap">
+    <table class="payment-table">
+      <caption class="visually-hidden">Booking payment balances</caption>
+      <thead><tr><th>Booking</th><th>Guest</th><th>Room</th><th class="num">Total</th><th class="num">Paid</th><th
+        class="num">Balance</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {{#each items}}
+          <tr>
+            <td data-label="Booking"><a
+  class="booking-reference"
+  href="/bookings/{{id}}"
+>{{bookingReference}}</a></td>
+            <td
+              data-label="Guest"
+            ><strong>{{guestName}}</strong>{{#if guestPhone}}
+              <small>{{guestPhone}}</small>{{/if}}</td>
+            <td data-label="Room"><strong>{{roomNumber}}</strong></td>
+            <td
+              data-label="Total"
+              class="num"
+            >{{formatRupee total}}</td>
+            <td
+              data-label="Paid"
+              class="num"
+            >{{formatRupee paid}}</td>
+            <td
+              data-label="Balance"
+              class="num"
+            >{{#if hasOverpayment}}<span class="t-amber">Overpaid
+            {{formatRupee overpaid}}</span>{{else}}{{#if hasBalance}}<span
+              class="t-red">{{formatRupee balance}}</span>{{else}}<span
+              class="t-green">{{formatRupee balance}}</span>{{/if}}{{/if}}</td>
+            <td data-label="Status"><span class="payment-status is-{{paymentStatus}}">{{paymentStatusLabel}}</span></td>
+            <td class="payment-actions">
+              <a
+                class="button button-secondary button-small"
+                href="/bookings/{{id}}#booking-payments-title"
+              >History</a>
+              {{#if hasBalance}}<a
+  class="button button-primary button-small"
+  href="/bookings/{{id}}/payments/new"
+><span
+  class="btn-ic ic-rupee"
+  aria-hidden="true"
+></span>Receive payment</a>{{/if}}
+            </td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{> pagination pagination=balancesPagination}}
+{{else}}
+  <div class="payment-empty-card"><span
+  class="empty-ic ic-rupee"
+  aria-hidden="true"
+></span><h2>No bookings
+  match</h2><p>Try a different guest, booking or payment filter.</p>{{#if isFiltered}}<a
+  class="button button-secondary"
+  href="/payments"
+>Clear search and filters</a>{{/if}}</div>
+{{/if}}
+

@@ -8,10 +8,7 @@ import {
   parseRoomStatusDto,
   parseUpdateRoomDto,
 } from "../../../src/rooms/room.dto";
-import {
-  parseExactRoomRate,
-  parseRoomCapacity,
-} from "../../../src/rooms/room-validation";
+import { parseExactRoomRate, parseRoomCapacity } from "../../../src/rooms/room-validation";
 
 const ROOM_ID = "6f0f7d6f-56f3-4c9a-a6f6-1f0b4f57e010";
 
@@ -55,15 +52,11 @@ describe("Room DTO validation", () => {
       }),
     );
 
-    expect(result.issues).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: "form" })]),
-    );
+    expect(result.issues).toEqual(expect.arrayContaining([expect.objectContaining({ field: "form" })]));
   });
 
   it("rejects malformed room numbers and room types", () => {
-    expectBadRequest(() =>
-      parseCreateRoomDto({ ...validCreateBody(), roomNumber: "   " }),
-    );
+    expectBadRequest(() => parseCreateRoomDto({ ...validCreateBody(), roomNumber: "   " }));
     expectBadRequest(() =>
       parseCreateRoomDto({
         ...validCreateBody(),
@@ -77,9 +70,7 @@ describe("Room DTO validation", () => {
       }),
     );
 
-    expect(
-      parseCreateRoomDto({ ...validCreateBody(), roomType: "   " }).roomType,
-    ).toBeNull();
+    expect(parseCreateRoomDto({ ...validCreateBody(), roomType: "   " }).roomType).toBeNull();
   });
 
   it("accepts only whole-number capacity from 1 through 20", () => {
@@ -87,29 +78,16 @@ describe("Room DTO validation", () => {
     expect(parseRoomCapacity("20")).toBe(20);
 
     for (const capacity of ["0", "21", "1.5", "1e1", "-1", "abc"]) {
-      expectBadRequest(() =>
-        parseCreateRoomDto({ ...validCreateBody(), capacity }),
-      );
+      expectBadRequest(() => parseCreateRoomDto({ ...validCreateBody(), capacity }));
     }
   });
 
   it("accepts exact rates within range and rejects float-like input", () => {
     expect(parseExactRoomRate("0")?.normalized).toBe("0.00");
     expect(parseExactRoomRate("0.00")?.normalized).toBe("0.00");
-    expect(parseExactRoomRate("9999999.99")?.normalized).toBe(
-      "9999999.99",
-    );
+    expect(parseExactRoomRate("9999999.99")?.normalized).toBe("9999999.99");
 
-    for (const rate of [
-      "-1.00",
-      "9999999.999",
-      "10000000.00",
-      "1.2.3",
-      ".50",
-      "1.",
-      "1e2",
-      "1,000.00",
-    ]) {
+    for (const rate of ["-1.00", "9999999.999", "10000000.00", "1.2.3", ".50", "1.", "1e2", "1,000.00"]) {
       expectBadRequest(() =>
         parseCreateRoomDto({
           ...validCreateBody(),
@@ -123,14 +101,10 @@ describe("Room DTO validation", () => {
     expect(parseUpdateRoomDto({ capacity: "4" })).toEqual({
       capacity: 4,
     });
-    expect(
-      parseUpdateRoomDto({ roomType: "" }).roomType,
-    ).toBeNull();
+    expect(parseUpdateRoomDto({ roomType: "" }).roomType).toBeNull();
 
     expectBadRequest(() => parseUpdateRoomDto({}));
-    expectBadRequest(() =>
-      parseUpdateRoomDto({ baseNightlyRate: "12.345" }),
-    );
+    expectBadRequest(() => parseUpdateRoomDto({ baseNightlyRate: "12.345" }));
   });
 
   it("parses status from the status field or action intent", () => {
@@ -142,9 +116,7 @@ describe("Room DTO validation", () => {
     });
 
     expectBadRequest(() => parseRoomStatusDto({}));
-    expectBadRequest(() =>
-      parseRoomStatusDto({ status: "active", intent: "deactivate" }),
-    );
+    expectBadRequest(() => parseRoomStatusDto({ status: "active", intent: "deactivate" }));
     expectBadRequest(() => parseRoomStatusDto({ status: "deleted" }));
   });
 

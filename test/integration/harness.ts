@@ -76,9 +76,7 @@ export class Client {
       body: form,
       headers: {
         ...(form !== undefined ? { "content-type": "application/x-www-form-urlencoded" } : {}),
-        ...(this.cookies.size
-          ? { cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ") }
-          : {}),
+        ...(this.cookies.size ? { cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ") } : {}),
         ...headers,
       },
     });
@@ -167,11 +165,14 @@ export async function startHarness(extraEnv: Record<string, string> = {}): Promi
   // A passwordless root on the throwaway server needs a real app login.
   const appUser = "qa_harness";
   const grant = await createConnection({ host, port, user, password });
-  await grant.query(`CREATE USER IF NOT EXISTS '${appUser}'@'%' IDENTIFIED WITH mysql_native_password BY 'qa-harness-pw'`);
+  await grant.query(
+    `CREATE USER IF NOT EXISTS '${appUser}'@'%' IDENTIFIED WITH mysql_native_password BY 'qa-harness-pw'`,
+  );
   await grant.query(`GRANT ALL ON \`qa\\_%\`.* TO '${appUser}'@'%'`);
   const restricted = "qa_app";
   await grant.query(
-    `CREATE USER IF NOT EXISTS '${restricted}'@'%' IDENTIFIED WITH caching_sha2_password BY 'qa-app-password-0001' REQUIRE SSL`,
+    `CREATE USER IF NOT EXISTS '${restricted}'@'%' IDENTIFIED WITH caching_sha2_password ` +
+      "BY 'qa-app-password-0001' REQUIRE SSL",
   );
   await grant.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON \`${database}\`.* TO '${restricted}'@'%'`);
   const [[{ datadir }]] = (await grant.query("SELECT @@datadir AS datadir")) as any;
@@ -322,8 +323,16 @@ export async function payAgain(client: Client, bookingId: string, amount: string
   const warning = await pay(client, bookingId, amount);
   const earlier = /name="confirmDuplicate" value="([0-9a-f-]{36})"/.exec(warning.text);
   if (warning.status !== 200 || !earlier) throw new Error("Expected a duplicate warning: " + warning.status);
-  return client.post(`/bookings/${bookingId}/payments`, {
-    intent: "record", amount, method: "cash", externalReference: "",
-    submissionKey: client.submissionKey, confirmDuplicate: earlier[1],
-  }, { accept: "application/json" });
+  return client.post(
+    `/bookings/${bookingId}/payments`,
+    {
+      intent: "record",
+      amount,
+      method: "cash",
+      externalReference: "",
+      submissionKey: client.submissionKey,
+      confirmDuplicate: earlier[1],
+    },
+    { accept: "application/json" },
+  );
 }

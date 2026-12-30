@@ -41,8 +41,14 @@ export interface AvailabilityQueryDto {
 }
 
 export const BOOKING_LIST_FILTERS = [
-  "all", "arriving_today", "departing_today", "staying", "upcoming",
-  "checked_out", "cancelled", "no_show",
+  "all",
+  "arriving_today",
+  "departing_today",
+  "staying",
+  "upcoming",
+  "checked_out",
+  "cancelled",
+  "no_show",
 ] as const;
 export type BookingListFilter = (typeof BOOKING_LIST_FILTERS)[number];
 
@@ -98,14 +104,9 @@ const REFERENCE_RULE = "Enter a booking reference of at most 24 characters.";
 const SEARCH_RULE = "Enter at most 120 characters without control characters.";
 const LIST_FILTER_RULE = `Choose ${BOOKING_LIST_FILTERS.join(", ")}.`;
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 
-const AVAILABILITY_FIELDS = new Set([
-  "arrivalDate",
-  "departureDate",
-  "occupants",
-]);
+const AVAILABILITY_FIELDS = new Set(["arrivalDate", "departureDate", "occupants"]);
 const LIST_FIELDS = new Set(["q", "from", "to", "filter", "arrivalDate", "status", "reference"]);
 const ADVANCE_FIELDS = new Set([
   "_csrf",
@@ -165,10 +166,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -179,9 +177,7 @@ function rejectUnknownFields(
 
 function requireRecord(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new BookingRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new BookingRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -265,11 +261,7 @@ function readAction(
   }
 }
 
-function parseUuid(
-  source: Record<string, unknown>,
-  key: string,
-  issues: BookingRequestIssue[],
-): string | null {
+function parseUuid(source: Record<string, unknown>, key: string, issues: BookingRequestIssue[]): string | null {
   const value = requireString(source, key, UUID_RULE, issues);
   if (value === undefined) {
     return null;
@@ -286,10 +278,7 @@ function parseUuid(
 const MAX_ROOMS_PER_REQUEST = 10;
 
 /** One `roomId` field, or one per selected room card. */
-function parseRoomIds(
-  source: Record<string, unknown>,
-  issues: BookingRequestIssue[],
-): string[] {
+function parseRoomIds(source: Record<string, unknown>, issues: BookingRequestIssue[]): string[] {
   const raw = hasOwn(source, "roomId") ? source.roomId : undefined;
   const values = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
   if (values.length === 0) {
@@ -308,10 +297,7 @@ function parseRoomIds(
 }
 
 /** The total agreed for the whole stay, in whole rupees. */
-export function parseAgreedTotal(
-  raw: unknown,
-  issues: BookingRequestIssue[] = [],
-): number | undefined {
+export function parseAgreedTotal(raw: unknown, issues: BookingRequestIssue[] = []): number | undefined {
   if (raw === undefined) {
     return undefined;
   }
@@ -322,10 +308,7 @@ export function parseAgreedTotal(
   return Number(raw);
 }
 
-function parseAdvance(
-  source: Record<string, unknown>,
-  issues: BookingRequestIssue[],
-): AdvancePayment | undefined {
+function parseAdvance(source: Record<string, unknown>, issues: BookingRequestIssue[]): AdvancePayment | undefined {
   const amount = optionalString(source, "advanceAmount", "Enter the amount received.", issues)?.trim() ?? "";
   if (amount === "" || /^0+(\.0{1,2})?$/.test(amount)) {
     return undefined;
@@ -408,11 +391,7 @@ function parseCount(
   }
 
   const parsed = Number(trimmed);
-  if (
-    !Number.isSafeInteger(parsed) ||
-    parsed < minimum ||
-    parsed > maximum
-  ) {
+  if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum) {
     issues.push({ field: key, rule });
     return null;
   }
@@ -462,11 +441,7 @@ function validateOccupantTotal(
   childCount: number | null,
   issues: BookingRequestIssue[],
 ): void {
-  if (
-    adultCount !== null &&
-    childCount !== null &&
-    adultCount + childCount > MAX_OCCUPANTS
-  ) {
+  if (adultCount !== null && childCount !== null && adultCount + childCount > MAX_OCCUPANTS) {
     issues.push({
       field: "childCount",
       rule: "The combined adult and child count must not exceed 20.",
@@ -481,28 +456,14 @@ function throwIfInvalid(issues: readonly BookingRequestIssue[]): void {
 }
 
 /** Parses the read-only availability form query. */
-export function parseAvailabilityQuery(
-  query: unknown,
-): AvailabilityQueryDto {
+export function parseAvailabilityQuery(query: unknown): AvailabilityQueryDto {
   const source = requireRecord(query);
   const issues: BookingRequestIssue[] = [];
   rejectUnknownFields(source, AVAILABILITY_FIELDS, issues);
 
   const arrivalDate = parseDate(source, "arrivalDate", issues, true);
-  const departureDate = parseDate(
-    source,
-    "departureDate",
-    issues,
-    true,
-  );
-  const occupants = parseCount(
-    source,
-    "occupants",
-    1,
-    MAX_OCCUPANTS,
-    OCCUPANTS_RULE,
-    issues,
-  );
+  const departureDate = parseDate(source, "departureDate", issues, true);
+  const occupants = parseCount(source, "occupants", 1, MAX_OCCUPANTS, OCCUPANTS_RULE, issues);
 
   validateStayDates(arrivalDate, departureDate, issues);
   throwIfInvalid(issues);
@@ -520,8 +481,13 @@ export function parseBookingListQuery(query: unknown): BookingListQueryDto {
   const issues: BookingRequestIssue[] = [];
   rejectUnknownFields(source, LIST_FIELDS, issues);
   const filters: {
-    q?: string; from?: string; to?: string; filter?: BookingListFilter;
-    arrivalDate?: string; status?: BookingStatus; reference?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+    filter?: BookingListFilter;
+    arrivalDate?: string;
+    status?: BookingStatus;
+    reference?: string;
   } = {};
 
   const text = (key: string, rule: string, maximum: number): string | undefined => {
@@ -529,41 +495,49 @@ export function parseBookingListQuery(query: unknown): BookingListQueryDto {
     if (raw === undefined || raw.trim() === "") return undefined;
     const value = raw.trim();
     if ([...value].length > maximum || /[\u0000-\u001f\u007f]/.test(value)) {
-      issues.push({ field: key, rule }); return undefined;
+      issues.push({ field: key, rule });
+      return undefined;
     }
     return value;
   };
   const date = (key: string): string | undefined => {
     const raw = optionalString(source, key, DATE_RULE, issues);
     if (raw === undefined || raw.trim() === "") return undefined;
-    if (!isCanonicalDate(raw)) { issues.push({ field: key, rule: DATE_RULE }); return undefined; }
+    if (!isCanonicalDate(raw)) {
+      issues.push({ field: key, rule: DATE_RULE });
+      return undefined;
+    }
     return raw;
   };
 
-  const q = text("q", SEARCH_RULE, 120); if (q) filters.q = q;
-  const from = date("from"); if (from) filters.from = from;
-  const to = date("to"); if (to) filters.to = to;
+  const q = text("q", SEARCH_RULE, 120);
+  if (q) filters.q = q;
+  const from = date("from");
+  if (from) filters.from = from;
+  const to = date("to");
+  if (to) filters.to = to;
   if (from && to && from > to) issues.push({ field: "to", rule: "The To date must be on or after the From date." });
   const filter = text("filter", LIST_FILTER_RULE, 24);
   if (filter) {
-    if (!(BOOKING_LIST_FILTERS as readonly string[]).includes(filter)) issues.push({ field: "filter", rule: LIST_FILTER_RULE });
+    if (!(BOOKING_LIST_FILTERS as readonly string[]).includes(filter))
+      issues.push({ field: "filter", rule: LIST_FILTER_RULE });
     else filters.filter = filter as BookingListFilter;
   }
 
-  const arrivalDate = date("arrivalDate"); if (arrivalDate) filters.arrivalDate = arrivalDate;
+  const arrivalDate = date("arrivalDate");
+  if (arrivalDate) filters.arrivalDate = arrivalDate;
   const status = text("status", STATUS_RULE, 24);
   if (status) {
     if (!(BOOKING_STATUSES as readonly string[]).includes(status)) issues.push({ field: "status", rule: STATUS_RULE });
     else filters.status = status as BookingStatus;
   }
-  const reference = text("reference", REFERENCE_RULE, 24); if (reference) filters.reference = reference;
+  const reference = text("reference", REFERENCE_RULE, 24);
+  if (reference) filters.reference = reference;
   throwIfInvalid(issues);
   return Object.freeze(filters);
 }
 /** Parses the advance Booking form with a strict field allowlist. */
-export function parseCreateAdvanceBookingDto(
-  body: unknown,
-): CreateAdvanceBookingDto {
+export function parseCreateAdvanceBookingDto(body: unknown): CreateAdvanceBookingDto {
   const source = requireRecord(body);
   const issues: BookingRequestIssue[] = [];
   rejectUnknownFields(source, ADVANCE_FIELDS, issues);
@@ -571,34 +545,11 @@ export function parseCreateAdvanceBookingDto(
 
   const guestId = parseUuid(source, "guestId", issues);
   const roomIds = parseRoomIds(source, issues);
-  const cancellationPolicyId = parseUuid(
-    source,
-    "cancellationPolicyId",
-    issues,
-  );
+  const cancellationPolicyId = parseUuid(source, "cancellationPolicyId", issues);
   const arrivalDate = parseDate(source, "arrivalDate", issues, true);
-  const departureDate = parseDate(
-    source,
-    "departureDate",
-    issues,
-    true,
-  );
-  const adultCount = parseCount(
-    source,
-    "adultCount",
-    1,
-    MAX_OCCUPANTS,
-    ADULT_COUNT_RULE,
-    issues,
-  );
-  const childCount = parseCount(
-    source,
-    "childCount",
-    0,
-    MAX_OCCUPANTS - 1,
-    CHILD_COUNT_RULE,
-    issues,
-  );
+  const departureDate = parseDate(source, "departureDate", issues, true);
+  const adultCount = parseCount(source, "adultCount", 1, MAX_OCCUPANTS, ADULT_COUNT_RULE, issues);
+  const childCount = parseCount(source, "childCount", 0, MAX_OCCUPANTS - 1, CHILD_COUNT_RULE, issues);
 
   validateStayDates(arrivalDate, departureDate, issues);
   validateOccupantTotal(adultCount, childCount, issues);
@@ -619,9 +570,7 @@ export function parseCreateAdvanceBookingDto(
 }
 
 /** Parses the walk-in form. Arrival is always the server Business_Date. */
-export function parseCreateWalkInBookingDto(
-  body: unknown,
-): CreateWalkInBookingDto {
+export function parseCreateWalkInBookingDto(body: unknown): CreateWalkInBookingDto {
   const source = requireRecord(body);
   const issues: BookingRequestIssue[] = [];
   rejectUnknownFields(source, WALK_IN_FIELDS, issues);
@@ -629,33 +578,10 @@ export function parseCreateWalkInBookingDto(
 
   const guestId = parseUuid(source, "guestId", issues);
   const roomIds = parseRoomIds(source, issues);
-  const cancellationPolicyId = parseUuid(
-    source,
-    "cancellationPolicyId",
-    issues,
-  );
-  const departureDate = parseDate(
-    source,
-    "departureDate",
-    issues,
-    true,
-  );
-  const adultCount = parseCount(
-    source,
-    "adultCount",
-    1,
-    MAX_OCCUPANTS,
-    ADULT_COUNT_RULE,
-    issues,
-  );
-  const childCount = parseCount(
-    source,
-    "childCount",
-    0,
-    MAX_OCCUPANTS - 1,
-    CHILD_COUNT_RULE,
-    issues,
-  );
+  const cancellationPolicyId = parseUuid(source, "cancellationPolicyId", issues);
+  const departureDate = parseDate(source, "departureDate", issues, true);
+  const adultCount = parseCount(source, "adultCount", 1, MAX_OCCUPANTS, ADULT_COUNT_RULE, issues);
+  const childCount = parseCount(source, "childCount", 0, MAX_OCCUPANTS - 1, CHILD_COUNT_RULE, issues);
 
   validateOccupantTotal(adultCount, childCount, issues);
   validateAdultsPerRoom(roomIds, adultCount, issues);
@@ -676,9 +602,7 @@ export function parseCreateWalkInBookingDto(
 /** Rejects a malformed Booking route identifier before any lookup. */
 export function parseBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new BookingRequestValidationError([
-      { field: "id", rule: "Choose a valid booking." },
-    ]);
+    throw new BookingRequestValidationError([{ field: "id", rule: "Choose a valid booking." }]);
   }
 
   return value.toLowerCase();

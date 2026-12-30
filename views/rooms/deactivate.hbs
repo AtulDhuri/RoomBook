@@ -1,4 +1,8 @@
-<section class="confirmation-page" aria-labelledby="room-deactivate-title" data-confirmation-page>
+<section
+  class="confirmation-page"
+  aria-labelledby="room-deactivate-title"
+  data-confirmation-page
+>
   <header class="page-heading">
     <h1 id="room-deactivate-title">{{pageTitle}}</h1>
   </header>
@@ -14,14 +18,38 @@
   </div>
 
   <div class="confirmation-actions">
-    <form class="form-region" method="post" action="/rooms/{{room.id}}/status" aria-label="Deactivate room {{room.roomNumber}}">
+    <form
+      class="form-region"
+      method="post"
+      action="/rooms/{{room.id}}/status"
+      aria-label="Deactivate room {{room.roomNumber}}"
+    >
       {{> csrf-field token=csrfToken}}
-      <input type="hidden" name="action" value="confirm-deactivation">
-      <input type="hidden" name="status" value="deactivated">
+      <input
+        type="hidden"
+        name="action"
+        value="confirm-deactivation"
+      >
+      <input
+        type="hidden"
+        name="status"
+        value="deactivated"
+      >
       <div class="form-actions">
-        <button type="submit" name="intent" value="confirm-deactivation" class="button button-primary">Deactivate room</button>
+        <button
+          type="submit"
+          name="intent"
+          value="confirm-deactivation"
+          class="button button-primary"
+        >Deactivate
+        room</button>
       </div>
     </form>
-    <a class="button button-secondary confirmation-cancel" data-confirmation-cancel href="/rooms/{{room.id}}/edit" aria-keyshortcuts="Escape">Cancel</a>
+    <a
+      class="button button-secondary confirmation-cancel"
+      data-confirmation-cancel
+      href="/rooms/{{room.id}}/edit"
+      aria-keyshortcuts="Escape"
+    >Cancel</a>
   </div>
 </section>

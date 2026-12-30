@@ -1,0 +1,19 @@
+<div class="page-actions">
+  <a
+    class="button button-secondary"
+    href="/bookings"
+  >Back to bookings</a>
+  <a
+    class="button button-secondary"
+    href="/bookings/{{booking.id}}/bill"
+  >Print bill</a>
+  {{#if canAdjustPrice}}
+    <button
+      type="button"
+      class="button button-secondary"
+      data-adjust-price="{{booking.id}}"
+    >
+      Adjust price
+    </button>
+  {{/if}}
+</div>

@@ -1,21 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, In, Repository } from "typeorm";
 
 import { AuditAction, AuditService } from "../audit/audit.service";
 import { AuditOutcome } from "../audit/audit-event.entity";
 import { canonicalizeSourceIp } from "../auth/login-rate-limit.service";
-import {
-  Booking,
-  INVENTORY_OCCUPYING_BOOKING_STATUSES,
-} from "../bookings/booking.entity";
+import { Booking, INVENTORY_OCCUPYING_BOOKING_STATUSES } from "../bookings/booking.entity";
 import { Room } from "./room.entity";
 import {
   ROOM_CAPACITY_MAX,
@@ -131,7 +123,9 @@ export class RoomCapacityConflictError extends ConflictException {
     super({
       statusCode: 409,
       code: "ROOM_CAPACITY_CONFLICT",
-      message: `Booking ${bookingReference} has ${occupants} people in this room. The capacity cannot be lower than that.`,
+      message:
+        `Booking ${bookingReference} has ${occupants} people in this room. ` +
+        "The capacity cannot be lower than that.",
       bookingReference,
     });
     this.name = "RoomCapacityConflictError";
@@ -176,13 +170,10 @@ interface ResolvedActor {
 }
 
 const ROOM_NUMBER_RULE =
-  `must contain ${ROOM_NUMBER_MIN_CHARACTERS} through ${ROOM_NUMBER_MAX_CHARACTERS} characters after trimming`;
-const ROOM_TYPE_RULE =
-  `must contain at most ${ROOM_TYPE_MAX_CHARACTERS} characters after trimming`;
-const CAPACITY_RULE =
-  `must be a whole number from ${ROOM_CAPACITY_MIN} through ${ROOM_CAPACITY_MAX}`;
-const RATE_RULE =
-  "must be a decimal string from 0.00 through 9,999,999.99 with at most two fractional digits";
+  `must contain ${ROOM_NUMBER_MIN_CHARACTERS} through ${ROOM_NUMBER_MAX_CHARACTERS} characters ` + "after trimming";
+const ROOM_TYPE_RULE = `must contain at most ${ROOM_TYPE_MAX_CHARACTERS} characters after trimming`;
+const CAPACITY_RULE = `must be a whole number from ${ROOM_CAPACITY_MIN} through ${ROOM_CAPACITY_MAX}`;
+const RATE_RULE = "must be a decimal string from 0.00 through 9,999,999.99 with at most two fractional digits";
 const UNKNOWN_SOURCE_IP = "unknown";
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
@@ -195,13 +186,9 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function validateCreateCommand(
-  command: CreateRoomCommand,
-): ValidatedCreateRoom {
+function validateCreateCommand(command: CreateRoomCommand): ValidatedCreateRoom {
   const issues: RoomFieldIssue[] = [];
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
 
   const roomNumber = normalizeRoomNumber(source.roomNumber);
   if (!isRoomNumberValid(roomNumber)) {
@@ -242,13 +229,9 @@ function validateCreateCommand(
   };
 }
 
-function validateUpdateCommand(
-  command: UpdateRoomCommand,
-): ValidatedUpdateRoom {
+function validateUpdateCommand(command: UpdateRoomCommand): ValidatedUpdateRoom {
   const issues: RoomFieldIssue[] = [];
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
 
   const hasRoomNumber = source.roomNumber !== undefined;
   const roomNumber = normalizeRoomNumber(source.roomNumber);
@@ -270,27 +253,18 @@ function validateUpdateCommand(
   }
 
   const hasCapacity = source.capacity !== undefined;
-  const capacity = hasCapacity
-    ? parseRoomCapacity(source.capacity)
-    : null;
+  const capacity = hasCapacity ? parseRoomCapacity(source.capacity) : null;
   if (hasCapacity && capacity === null) {
     issues.push({ field: "capacity", rule: CAPACITY_RULE });
   }
 
   const hasBaseNightlyRate = source.baseNightlyRate !== undefined;
-  const rate = hasBaseNightlyRate
-    ? parseExactRoomRate(source.baseNightlyRate)
-    : null;
+  const rate = hasBaseNightlyRate ? parseExactRoomRate(source.baseNightlyRate) : null;
   if (hasBaseNightlyRate && rate === null) {
     issues.push({ field: "baseNightlyRate", rule: RATE_RULE });
   }
 
-  if (
-    !hasRoomNumber &&
-    !hasRoomType &&
-    !hasCapacity &&
-    !hasBaseNightlyRate
-  ) {
+  if (!hasRoomNumber && !hasRoomType && !hasCapacity && !hasBaseNightlyRate) {
     issues.push({
       field: "form",
       rule: "at least one room detail must be supplied",
@@ -314,49 +288,35 @@ function validateUpdateCommand(
 }
 
 function resolveActor(context: RoomActorContext): ResolvedActor {
-  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId)
-    ? context.actorStaffAccountId.trim()
-    : null;
-  const loginIdentifier = isNonEmptyString(
-    context?.actorLoginIdentifier,
-  )
+  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId) ? context.actorStaffAccountId.trim() : null;
+  const loginIdentifier = isNonEmptyString(context?.actorLoginIdentifier)
     ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
     : null;
 
   if (staffAccountId === null && loginIdentifier === null) {
-    throw new RoomValidationError([
-      { field: "actor", rule: "an authenticated actor is required" },
-    ]);
+    throw new RoomValidationError([{ field: "actor", rule: "an authenticated actor is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: RoomActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
 function resolveRoomId(roomId: string): string {
   if (!isRoomUuid(roomId)) {
-    throw new RoomValidationError([
-      { field: "id", rule: "must be a valid room identifier" },
-    ]);
+    throw new RoomValidationError([{ field: "id", rule: "must be a valid room identifier" }]);
   }
 
   return roomId.toLowerCase();
 }
 
 function toRoomView(room: Room): RoomView {
-  const storedRate =
-    typeof room.baseNightlyRate === "string"
-      ? room.baseNightlyRate
-      : String(room.baseNightlyRate);
+  const storedRate = typeof room.baseNightlyRate === "string" ? room.baseNightlyRate : String(room.baseNightlyRate);
   const rate = parseExactRoomRate(storedRate);
 
   return Object.freeze({
@@ -384,28 +344,18 @@ function isDuplicateRoomNumberViolation(error: unknown): boolean {
     driverError?: unknown;
   };
 
-  if (
-    candidate.code === "ER_DUP_ENTRY" ||
-    candidate.errno === 1062 ||
-    candidate.sqlState === "23000"
-  ) {
+  if (candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062 || candidate.sqlState === "23000") {
     return true;
   }
 
   if (typeof candidate.message === "string") {
     const message = candidate.message.toLowerCase();
-    if (
-      message.includes("uq_rooms_room_number") ||
-      message.includes("rooms.room_number")
-    ) {
+    if (message.includes("uq_rooms_room_number") || message.includes("rooms.room_number")) {
       return true;
     }
   }
 
-  return (
-    candidate.driverError !== error &&
-    isDuplicateRoomNumberViolation(candidate.driverError)
-  );
+  return candidate.driverError !== error && isDuplicateRoomNumberViolation(candidate.driverError);
 }
 
 /**
@@ -429,10 +379,7 @@ async function findRoomNumberConflict(
   return match;
 }
 
-async function lockRoomForUpdate(
-  manager: EntityManager,
-  roomId: string,
-): Promise<Room | null> {
+async function lockRoomForUpdate(manager: EntityManager, roomId: string): Promise<Room | null> {
   return manager.findOne(Room, {
     where: { id: roomId },
     lock: { mode: "pessimistic_write" },
@@ -456,10 +403,7 @@ export class RoomService {
     private readonly audit: AuditService,
   ) {}
 
-  async createRoom(
-    command: CreateRoomCommand,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async createRoom(command: CreateRoomCommand, context: RoomActorContext): Promise<RoomView> {
     const validated = validateCreateCommand(command);
     const actor = resolveActor(context);
     const sourceIp = resolveSourceIp(context);
@@ -468,10 +412,7 @@ export class RoomService {
 
     try {
       return await this.dataSource.transaction(async (manager) => {
-        const duplicate = await findRoomNumberConflict(
-          manager,
-          validated.roomNumber,
-        );
+        const duplicate = await findRoomNumberConflict(manager, validated.roomNumber);
 
         if (duplicate !== null) {
           throw new DuplicateRoomNumberError();
@@ -514,10 +455,7 @@ export class RoomService {
         return toRoomView(room);
       });
     } catch (error) {
-      if (
-        error instanceof DuplicateRoomNumberError ||
-        !isDuplicateRoomNumberViolation(error)
-      ) {
+      if (error instanceof DuplicateRoomNumberError || !isDuplicateRoomNumberViolation(error)) {
         throw error;
       }
 
@@ -525,11 +463,7 @@ export class RoomService {
     }
   }
 
-  async updateRoom(
-    roomId: string,
-    command: UpdateRoomCommand,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async updateRoom(roomId: string, command: UpdateRoomCommand, context: RoomActorContext): Promise<RoomView> {
     const id = resolveRoomId(roomId);
     const validated = validateUpdateCommand(command);
     const actor = resolveActor(context);
@@ -542,22 +476,12 @@ export class RoomService {
           throw new RoomNotFoundError();
         }
 
-        const nextRoomNumber = validated.hasRoomNumber
-          ? validated.roomNumber
-          : room.roomNumber;
-        const nextRoomType = validated.hasRoomType
-          ? validated.roomType
-          : room.roomType;
-        const nextCapacity = validated.hasCapacity
-          ? validated.capacity
-          : room.capacity;
-        const nextRate = validated.hasBaseNightlyRate
-          ? validated.baseNightlyRate
-          : toRoomView(room).baseNightlyRate;
+        const nextRoomNumber = validated.hasRoomNumber ? validated.roomNumber : room.roomNumber;
+        const nextRoomType = validated.hasRoomType ? validated.roomType : room.roomType;
+        const nextCapacity = validated.hasCapacity ? validated.capacity : room.capacity;
+        const nextRate = validated.hasBaseNightlyRate ? validated.baseNightlyRate : toRoomView(room).baseNightlyRate;
 
-        const changedFields: Array<
-          "roomNumber" | "roomType" | "capacity" | "baseNightlyRate"
-        > = [];
+        const changedFields: Array<"roomNumber" | "roomType" | "capacity" | "baseNightlyRate"> = [];
 
         if (nextRoomNumber !== room.roomNumber) {
           changedFields.push("roomNumber");
@@ -577,11 +501,7 @@ export class RoomService {
         }
 
         if (changedFields.includes("roomNumber")) {
-          const duplicate = await findRoomNumberConflict(
-            manager,
-            nextRoomNumber,
-            room.id,
-          );
+          const duplicate = await findRoomNumberConflict(manager, nextRoomNumber, room.id);
 
           if (duplicate !== null) {
             throw new DuplicateRoomNumberError();
@@ -589,11 +509,7 @@ export class RoomService {
         }
 
         if (nextCapacity < room.capacity) {
-          await this.assertCapacitySupportsOccupants(
-            manager,
-            room.id,
-            nextCapacity,
-          );
+          await this.assertCapacitySupportsOccupants(manager, room.id, nextCapacity);
         }
 
         const now = new Date();
@@ -624,10 +540,7 @@ export class RoomService {
         return toRoomView(room);
       });
     } catch (error) {
-      if (
-        error instanceof DuplicateRoomNumberError ||
-        !isDuplicateRoomNumberViolation(error)
-      ) {
+      if (error instanceof DuplicateRoomNumberError || !isDuplicateRoomNumberViolation(error)) {
         throw error;
       }
 
@@ -642,9 +555,7 @@ export class RoomService {
   ): Promise<RoomView> {
     const id = resolveRoomId(roomId);
     if (!isRoomStatus(status)) {
-      throw new RoomValidationError([
-        { field: "status", rule: "must be active or deactivated" },
-      ]);
+      throw new RoomValidationError([{ field: "status", rule: "must be active or deactivated" }]);
     }
 
     const actor = resolveActor(context);
@@ -673,9 +584,7 @@ export class RoomService {
 
       await this.audit.record(
         {
-          action: nextIsActive
-            ? AuditAction.RoomReactivated
-            : AuditAction.RoomDeactivated,
+          action: nextIsActive ? AuditAction.RoomReactivated : AuditAction.RoomDeactivated,
           outcome: AuditOutcome.Success,
           sourceIp,
           actorStaffAccountId: actor.staffAccountId,
@@ -693,17 +602,11 @@ export class RoomService {
     });
   }
 
-  async activateRoom(
-    roomId: string,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async activateRoom(roomId: string, context: RoomActorContext): Promise<RoomView> {
     return this.setRoomStatus(roomId, "active", context);
   }
 
-  async deactivateRoom(
-    roomId: string,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async deactivateRoom(roomId: string, context: RoomActorContext): Promise<RoomView> {
     return this.setRoomStatus(roomId, "deactivated", context);
   }
 
@@ -730,10 +633,7 @@ export class RoomService {
    * Rejects deactivation while any booking still occupies the room, including
    * an overstayed one. The read takes no lock: the caller holds the Room lock.
    */
-  private async assertDeactivationAllowed(
-    manager: EntityManager,
-    roomId: string,
-  ): Promise<void> {
+  private async assertDeactivationAllowed(manager: EntityManager, roomId: string): Promise<void> {
     const booking = await manager.findOne(Booking, {
       where: { roomId, status: In([...INVENTORY_OCCUPYING_BOOKING_STATUSES]) },
       order: { arrivalDate: "ASC", id: "ASC" },
@@ -754,23 +654,15 @@ export class RoomService {
       where: { roomId, status: In([...INVENTORY_OCCUPYING_BOOKING_STATUSES]) },
       order: { arrivalDate: "ASC", id: "ASC" },
     });
-    const tooLarge = bookings.find(
-      (booking) => booking.adultCount + booking.childCount > nextCapacity,
-    );
+    const tooLarge = bookings.find((booking) => booking.adultCount + booking.childCount > nextCapacity);
 
     if (tooLarge !== undefined) {
-      throw new RoomCapacityConflictError(
-        tooLarge.bookingReference,
-        tooLarge.adultCount + tooLarge.childCount,
-      );
+      throw new RoomCapacityConflictError(tooLarge.bookingReference, tooLarge.adultCount + tooLarge.childCount);
     }
   }
 
   /** Convenience aliases matching design/service naming variants. */
-  async create(
-    command: CreateRoomCommand,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async create(command: CreateRoomCommand, context: RoomActorContext): Promise<RoomView> {
     return this.createRoom(command, context);
   }
 
@@ -782,19 +674,11 @@ export class RoomService {
     return this.getRoom(roomId);
   }
 
-  async update(
-    roomId: string,
-    command: UpdateRoomCommand,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async update(roomId: string, command: UpdateRoomCommand, context: RoomActorContext): Promise<RoomView> {
     return this.updateRoom(roomId, command, context);
   }
 
-  async setStatus(
-    roomId: string,
-    status: RoomStatus | `${RoomStatus}`,
-    context: RoomActorContext,
-  ): Promise<RoomView> {
+  async setStatus(roomId: string, status: RoomStatus | `${RoomStatus}`, context: RoomActorContext): Promise<RoomView> {
     return this.setRoomStatus(roomId, status, context);
   }
 }

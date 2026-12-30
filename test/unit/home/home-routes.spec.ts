@@ -2,25 +2,13 @@ import "reflect-metadata";
 
 import { join } from "node:path";
 
-import {
-  METHOD_METADATA,
-  PATH_METADATA,
-  RENDER_METADATA,
-} from "@nestjs/common/constants";
+import { METHOD_METADATA, PATH_METADATA, RENDER_METADATA } from "@nestjs/common/constants";
 import { RequestMethod } from "@nestjs/common";
 import express = require("express");
 import type { Request } from "express";
 
-import {
-  HOME_ACTIONS,
-  HOME_ROUTE,
-  HOME_VIEW,
-  HomeController,
-} from "../../../src/home/home.controller";
-import {
-  PERMISSION_MAP,
-  PERMISSION_METADATA_KEY,
-} from "../../../src/auth/permissions";
+import { HOME_ACTIONS, HOME_ROUTE, HomeController } from "../../../src/home/home.controller";
+import { PERMISSION_MAP, PERMISSION_METADATA_KEY } from "../../../src/auth/permissions";
 import { SessionMode } from "../../../src/auth/session-record.entity";
 import { configureHandlebarsViews } from "../../../src/common/views/handlebars-view";
 import { StaffRole } from "../../../src/staff/staff-account.entity";
@@ -59,9 +47,11 @@ function controllerWith(): HomeController {
 
 function renderHome(model: unknown): Promise<string> {
   const app = express();
-  (app as unknown as {
-    setLocal(key: string, value: unknown): unknown;
-  }).setLocal = (key, value) => app.set(key, value);
+  (
+    app as unknown as {
+      setLocal(key: string, value: unknown): unknown;
+    }
+  ).setLocal = (key, value) => app.set(key, value);
   configureHandlebarsViews(app as never, {
     viewsDirectory: join(__dirname, "..", "..", "..", "views"),
   });
@@ -83,12 +73,8 @@ describe("authenticated landing route", () => {
     const target = HomeController.prototype.landing;
 
     expect(Reflect.getMetadata(PATH_METADATA, target)).toBe(HOME_ROUTE);
-    expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(
-      RequestMethod.GET,
-    );
-    expect(Reflect.getMetadata(PERMISSION_METADATA_KEY, target)).toBe(
-      PERMISSION_MAP.common,
-    );
+    expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(RequestMethod.GET);
+    expect(Reflect.getMetadata(PERMISSION_METADATA_KEY, target)).toBe(PERMISSION_MAP.common);
     expect(Reflect.getMetadata(RENDER_METADATA, target)).toBeDefined();
   });
 
@@ -156,30 +142,16 @@ describe("authenticated landing route", () => {
         expect.objectContaining({ label: "Sign out", href: "/logout" }),
       ]),
     );
-    expect(model.navigation).not.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ href: "/staff" }),
-      ]),
-    );
-    expect(model.navigation).not.toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ href: "/activity-log" }),
-      ]),
-    );
+    expect(model.navigation).not.toEqual(expect.arrayContaining([expect.objectContaining({ href: "/staff" })]));
+    expect(model.navigation).not.toEqual(expect.arrayContaining([expect.objectContaining({ href: "/activity-log" })]));
   });
 
   it("renders Admin primary and secondary actions", async () => {
-    const html = await renderHome(
-      controllerWith().landing(requestDouble(StaffRole.Admin)),
-    );
+    const html = await renderHome(controllerWith().landing(requestDouble(StaffRole.Admin)));
 
     expect(html.match(/button button-primary/g)).toHaveLength(1);
-    expect(html).toContain(
-      'class="button button-primary" href="/staff">Manage staff</a>',
-    );
-    expect(html).toContain(
-      'class="button button-secondary" href="/account/password">Change password</a>',
-    );
+    expect(html).toMatch(/class="button button-primary"\s+href="\/staff"\s*>\s*Manage staff<\/a>/);
+    expect(html).toMatch(/class="button button-secondary"\s+href="\/account\/password"\s*>\s*Change password<\/a>/);
     expect(html).toContain('href="/activity-log"');
     expect(html).toContain('href="/rooms"');
     expect(html).toContain('href="/bookings/new"');
@@ -188,9 +160,7 @@ describe("authenticated landing route", () => {
 
   it("renders escaped identity, visible Menu text, current-page state, and logout CSRF", async () => {
     const displayName = "Ada <script>alert(1)</script> Admin";
-    const model = controllerWith().landing(
-      requestDouble(StaffRole.Staff, displayName),
-    );
+    const model = controllerWith().landing(requestDouble(StaffRole.Staff, displayName));
     const html = await renderHome(model);
 
     expect(html).toContain("Room Booking and Guest Management");
@@ -199,7 +169,7 @@ describe("authenticated landing route", () => {
     expect(html).toContain("Menu");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('action="/logout"');
-    expect(html).toContain('name="_csrf" value="csrf-token"');
+    expect(html).toMatch(/name="_csrf"\s+value="csrf-token"/);
     expect(html.match(/button button-primary/g)).toHaveLength(1);
     expect(html).toContain(">Change password</a>");
     expect(html).not.toContain("Manage staff");

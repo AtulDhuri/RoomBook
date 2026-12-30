@@ -2,11 +2,7 @@ import { HttpException } from "@nestjs/common";
 import type { Request } from "express";
 
 import { formatDate } from "../views/handlebars-view";
-import type {
-  ErrorPageViewModel,
-  FieldErrorViewModel,
-  SafeValueViewModel,
-} from "../views/view-models";
+import type { ErrorPageViewModel, FieldErrorViewModel, SafeValueViewModel } from "../views/view-models";
 
 /**
  * Fixed, staff-safe error copy. No exception message, request value, SQL,
@@ -35,8 +31,7 @@ const SAFE_ERROR_COPY: Readonly<Record<number, SafeErrorCopy>> = Object.freeze({
   403: {
     statusCode: 403,
     title: "Access denied",
-    message:
-      "You do not have access to this page. Ask an administrator if you need access.",
+    message: "You do not have access to this page. Ask an administrator if you need access.",
     view: "errors/403",
   },
   404: {
@@ -113,14 +108,9 @@ export function resolveErrorStatus(exception: unknown): number {
         : typeof exception.statusCode === "number"
           ? exception.statusCode
           : undefined;
-    const isHttpMiddlewareError =
-      typeof exception.type === "string" || exception.expose === true;
+    const isHttpMiddlewareError = typeof exception.type === "string" || exception.expose === true;
 
-    if (
-      status !== undefined &&
-      isHttpErrorStatus(status) &&
-      isHttpMiddlewareError
-    ) {
+    if (status !== undefined && isHttpErrorStatus(status) && isHttpMiddlewareError) {
       return status;
     }
   }
@@ -133,8 +123,12 @@ function isHttpErrorStatus(status: number): boolean {
 }
 
 const SAFE_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
-const SENSITIVE_FIELD_NAME =
-  /(password|passwd|passphrase|passcode|pwd|secret|token|csrf|cookie|authorization|credential|session|api[-_]?key|private[-_]?key|hash|card|expir|magnetic|track[12]|gateway|processor|^(cvv|cvc|cid|pan)$)/i;
+const SENSITIVE_FIELD_NAME = new RegExp(
+  String.raw`(password|passwd|passphrase|passcode|pwd|secret|token|csrf|cookie|authorization|credential|` +
+    String.raw`session|api[-_]?key|private[-_]?key|hash|card|expir|magnetic|track[12]|gateway|processor|` +
+    String.raw`^(cvv|cvc|cid|pan)$)`,
+  "i",
+);
 
 const MAX_SAFE_FIELDS = 50;
 const MAX_SAFE_VALUE_LENGTH = 500;
@@ -151,10 +145,7 @@ export function isSensitiveFieldName(fieldName: string): boolean {
  * token, cookie, or session material. Values are length-bounded and escaped
  * again by Handlebars when rendered.
  */
-export function collectSafeFormState(
-  source: unknown,
-  sensitiveValues: readonly string[] = [],
-): SafeValueViewModel[] {
+export function collectSafeFormState(source: unknown, sensitiveValues: readonly string[] = []): SafeValueViewModel[] {
   if (!isRecord(source)) {
     return [];
   }
@@ -178,10 +169,7 @@ export function collectSafeFormState(
     values.push({
       name,
       label: humanizeFieldName(name),
-      value: redactSensitiveValues(
-        displaySafeValue(sanitizeText(text, MAX_SAFE_VALUE_LENGTH)),
-        sensitiveValues,
-      ),
+      value: redactSensitiveValues(displaySafeValue(sanitizeText(text, MAX_SAFE_VALUE_LENGTH)), sensitiveValues),
     });
   }
 
@@ -226,10 +214,7 @@ export function collectSensitiveValues(source: unknown): string[] {
  * shapes (message arrays, fieldErrors, errors, or constraint maps). Arbitrary
  * exception messages are not used for 401/403/429/500 responses.
  */
-export function extractFieldErrors(
-  exception: unknown,
-  sensitiveValues: readonly string[] = [],
-): FieldErrorViewModel[] {
+export function extractFieldErrors(exception: unknown, sensitiveValues: readonly string[] = []): FieldErrorViewModel[] {
   const response = getExceptionResponse(exception);
   if (response === undefined) {
     return [];
@@ -242,19 +227,13 @@ export function extractFieldErrors(
       return;
     }
 
-    const message = redactSensitiveValues(
-      sanitizeText(rawMessage, MAX_ERROR_MESSAGE_LENGTH),
-      sensitiveValues,
-    );
+    const message = redactSensitiveValues(sanitizeText(rawMessage, MAX_ERROR_MESSAGE_LENGTH), sensitiveValues);
 
     if (!message) {
       return;
     }
 
-    const fieldName =
-      typeof field === "string" && SAFE_FIELD_NAME.test(field)
-        ? humanizeFieldName(field)
-        : undefined;
+    const fieldName = typeof field === "string" && SAFE_FIELD_NAME.test(field) ? humanizeFieldName(field) : undefined;
 
     errors.push(fieldName ? { field: fieldName, message } : { message });
   };
@@ -275,20 +254,14 @@ export function extractFieldErrors(
     return errors;
   }
 
-  const explicit =
-    response.fieldErrors ?? response.validationErrors ?? response.errors;
+  const explicit = response.fieldErrors ?? response.validationErrors ?? response.errors;
 
   if (Array.isArray(explicit)) {
     for (const item of explicit) {
       if (typeof item === "string") {
         add(undefined, item);
       } else if (isRecord(item)) {
-        const field = firstString(
-          item.field,
-          item.property,
-          item.name,
-          item.path,
-        );
+        const field = firstString(item.field, item.property, item.name, item.path);
 
         if (typeof item.message === "string") {
           add(field, item.message);
@@ -339,11 +312,7 @@ export function extractFieldErrors(
  * 400/409/422 validation family receives submitted state, and that state is
  * limited to non-sensitive fields. The 500 model is always the fixed copy.
  */
-export function buildErrorPageModel(
-  statusCode: number,
-  exception: unknown,
-  request: Request,
-): ErrorPageViewModel {
+export function buildErrorPageModel(statusCode: number, exception: unknown, request: Request): ErrorPageViewModel {
   const copy = safeErrorCopy(statusCode);
   const model: ErrorPageViewModel = {
     pageTitle: copy.title,
@@ -367,15 +336,9 @@ export function buildErrorPageModel(
   }
 
   const responseFormState = getResponseFormState(exception);
-  const sensitiveValues = [
-    ...collectSensitiveValues(request.body),
-    ...collectSensitiveValues(responseFormState),
-  ];
+  const sensitiveValues = [...collectSensitiveValues(request.body), ...collectSensitiveValues(responseFormState)];
   const bodyValues = collectSafeFormState(request.body, sensitiveValues);
-  const explicitValues = collectSafeFormState(
-    responseFormState,
-    sensitiveValues,
-  );
+  const explicitValues = collectSafeFormState(responseFormState, sensitiveValues);
 
   model.safeValues = mergeSafeValues(bodyValues, explicitValues);
   model.fieldErrors = extractFieldErrors(exception, sensitiveValues);
@@ -406,14 +369,12 @@ export function buildSafeErrorPayload(
 
   if (statusCode === 400 || statusCode === 409 || statusCode === 422) {
     const responseFormState = getResponseFormState(exception);
-    const sensitiveValues = [
-      ...collectSensitiveValues(request.body),
-      ...collectSensitiveValues(responseFormState),
-    ];
+    const sensitiveValues = [...collectSensitiveValues(request.body), ...collectSensitiveValues(responseFormState)];
 
-    payload.fieldErrors = extractFieldErrors(exception, sensitiveValues).map(
-      (item) => ({ field: item.field, message: item.message }),
-    );
+    payload.fieldErrors = extractFieldErrors(exception, sensitiveValues).map((item) => ({
+      field: item.field,
+      message: item.message,
+    }));
     payload.formErrors = extractFormErrors(exception, sensitiveValues);
   }
 
@@ -434,10 +395,7 @@ export function extractFormErrors(
     return [];
   }
   const clean = (message: string): string =>
-    redactSensitiveValues(
-      sanitizeText(message, MAX_ERROR_MESSAGE_LENGTH),
-      sensitiveValues,
-    );
+    redactSensitiveValues(sanitizeText(message, MAX_ERROR_MESSAGE_LENGTH), sensitiveValues);
   const errors: { name?: string; message: string }[] = [];
   const list = response.fieldErrors ?? response.issues;
   if (Array.isArray(list)) {
@@ -449,10 +407,7 @@ export function extractFormErrors(
       if (message === undefined) {
         continue;
       }
-      const name =
-        typeof item.field === "string" && SAFE_FIELD_NAME.test(item.field)
-          ? item.field
-          : undefined;
+      const name = typeof item.field === "string" && SAFE_FIELD_NAME.test(item.field) ? item.field : undefined;
       errors.push({ name, message: clean(message) });
     }
   }
@@ -487,15 +442,9 @@ export function extractRetryAfter(exception: unknown): string | undefined {
     return undefined;
   }
 
-  const candidate =
-    response.retryAfter ?? response.retry_after ?? response["retry-after"];
+  const candidate = response.retryAfter ?? response.retry_after ?? response["retry-after"];
 
-  if (
-    typeof candidate === "number" &&
-    Number.isInteger(candidate) &&
-    candidate > 0 &&
-    candidate <= 86400
-  ) {
+  if (typeof candidate === "number" && Number.isInteger(candidate) && candidate > 0 && candidate <= 86400) {
     return String(candidate);
   }
 
@@ -524,10 +473,7 @@ function getResponseFormState(exception: unknown): unknown {
   return response.formState ?? response.values ?? response.form;
 }
 
-function mergeSafeValues(
-  primary: SafeValueViewModel[],
-  overrides: SafeValueViewModel[],
-): SafeValueViewModel[] {
+function mergeSafeValues(primary: SafeValueViewModel[], overrides: SafeValueViewModel[]): SafeValueViewModel[] {
   const merged = new Map<string, SafeValueViewModel>();
 
   for (const item of primary) {
@@ -555,9 +501,7 @@ function toScalarText(value: unknown): string | undefined {
   }
 
   if (Array.isArray(value)) {
-    const parts = value
-      .map(toScalarText)
-      .filter((part): part is string => part !== undefined);
+    const parts = value.map(toScalarText).filter((part): part is string => part !== undefined);
 
     return parts.length > 0 ? parts.join(", ") : undefined;
   }
@@ -582,21 +526,13 @@ function firstString(...values: unknown[]): string | undefined {
 }
 
 function sanitizeText(value: string, maxLength: number): string {
-  const withoutControls = value.replace(
-    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
-    "",
-  );
+  const withoutControls = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
   const normalized = withoutControls.replace(/\s+/g, " ").trim();
 
-  return normalized.length > maxLength
-    ? `${normalized.slice(0, maxLength - 1)}…`
-    : normalized;
+  return normalized.length > maxLength ? `${normalized.slice(0, maxLength - 1)}…` : normalized;
 }
 
-function redactSensitiveValues(
-  text: string,
-  sensitiveValues: readonly string[],
-): string {
+function redactSensitiveValues(text: string, sensitiveValues: readonly string[]): string {
   let redacted = text;
 
   for (const value of sensitiveValues) {

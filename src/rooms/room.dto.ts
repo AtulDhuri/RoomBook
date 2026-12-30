@@ -68,47 +68,29 @@ export interface RoomStatusDto {
 }
 
 const ROOM_NUMBER_RULE =
-  `Enter a room number of ${ROOM_NUMBER_MIN_CHARACTERS} to ${ROOM_NUMBER_MAX_CHARACTERS} characters.`;
-const ROOM_TYPE_RULE =
-  `Enter a room type of at most ${ROOM_TYPE_MAX_CHARACTERS} characters.`;
-const CAPACITY_RULE =
-  `Enter a whole-number capacity from ${ROOM_CAPACITY_MIN} to ${ROOM_CAPACITY_MAX}.`;
-const RATE_RULE =
-  "Enter a nightly rate from 0.00 to 9,999,999.99 with at most two decimal places.";
+  `Enter a room number of ${ROOM_NUMBER_MIN_CHARACTERS} to ${ROOM_NUMBER_MAX_CHARACTERS} ` + "characters.";
+const ROOM_TYPE_RULE = `Enter a room type of at most ${ROOM_TYPE_MAX_CHARACTERS} characters.`;
+const CAPACITY_RULE = `Enter a whole-number capacity from ${ROOM_CAPACITY_MIN} to ${ROOM_CAPACITY_MAX}.`;
+const RATE_RULE = "Enter a nightly rate from 0.00 to 9,999,999.99 with at most two decimal places.";
 const STATUS_RULE = `Choose ${ROOM_STATUSES.join(" or ")}.`;
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const UUID_RULE = "Choose a valid room.";
 
-const CREATE_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "roomNumber",
-  "roomType",
-  "capacity",
-  "baseNightlyRate",
-]);
+const CREATE_FIELDS = new Set(["_csrf", "intent", "action", "roomNumber", "roomType", "capacity", "baseNightlyRate"]);
 
 const UPDATE_FIELDS = new Set(CREATE_FIELDS);
 
-const STATUS_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "status",
-]);
+const STATUS_FIELDS = new Set(["_csrf", "intent", "action", "status"]);
 
 const CREATE_ACTIONS = new Set(["create", "save"]);
 const UPDATE_ACTIONS = new Set(["save", "update"]);
-const STATUS_ACTIONS: Readonly<Record<string, RoomStatus>> =
-  Object.freeze({
-    activate: "active",
-    reactivate: "active",
-    deactivate: "deactivated",
-    "confirm-deactivation": "deactivated",
-  });
+const STATUS_ACTIONS: Readonly<Record<string, RoomStatus>> = Object.freeze({
+  activate: "active",
+  reactivate: "active",
+  deactivate: "deactivated",
+  "confirm-deactivation": "deactivated",
+});
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -132,10 +114,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -146,9 +125,7 @@ function rejectUnknownFields(
 
 function requireFormBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new RoomRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new RoomRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -215,10 +192,7 @@ function readAction(
   return first;
 }
 
-function parseRoomType(
-  source: Record<string, unknown>,
-  issues: RoomRequestIssue[],
-): string | null | undefined {
+function parseRoomType(source: Record<string, unknown>, issues: RoomRequestIssue[]): string | null | undefined {
   if (!hasOwn(source, "roomType")) {
     return undefined;
   }
@@ -237,10 +211,7 @@ function parseRoomType(
   return normalized;
 }
 
-function parseCapacity(
-  source: Record<string, unknown>,
-  issues: RoomRequestIssue[],
-): number | undefined {
+function parseCapacity(source: Record<string, unknown>, issues: RoomRequestIssue[]): number | undefined {
   if (!hasOwn(source, "capacity")) {
     return undefined;
   }
@@ -259,20 +230,12 @@ function parseCapacity(
   return capacity;
 }
 
-function parseRate(
-  source: Record<string, unknown>,
-  issues: RoomRequestIssue[],
-): string | undefined {
+function parseRate(source: Record<string, unknown>, issues: RoomRequestIssue[]): string | undefined {
   if (!hasOwn(source, "baseNightlyRate")) {
     return undefined;
   }
 
-  const raw = readString(
-    source,
-    "baseNightlyRate",
-    RATE_RULE,
-    issues,
-  );
+  const raw = readString(source, "baseNightlyRate", RATE_RULE, issues);
   if (raw === undefined) {
     return undefined;
   }
@@ -286,9 +249,7 @@ function parseRate(
   return rate.normalized;
 }
 
-function throwIfInvalid(
-  issues: readonly RoomRequestIssue[],
-): void {
+function throwIfInvalid(issues: readonly RoomRequestIssue[]): void {
   if (issues.length > 0) {
     throw new RoomRequestValidationError(issues);
   }
@@ -301,12 +262,7 @@ export function parseCreateRoomDto(body: unknown): CreateRoomDto {
   rejectUnknownFields(source, CREATE_FIELDS, issues);
   readAction(source, CREATE_ACTIONS, issues);
 
-  const rawRoomNumber = readString(
-    source,
-    "roomNumber",
-    ROOM_NUMBER_RULE,
-    issues,
-  );
+  const rawRoomNumber = readString(source, "roomNumber", ROOM_NUMBER_RULE, issues);
   const roomNumber = normalizeRoomNumber(rawRoomNumber);
   if (rawRoomNumber === undefined || !isRoomNumberValid(roomNumber)) {
     issues.push({ field: "roomNumber", rule: ROOM_NUMBER_RULE });
@@ -319,10 +275,7 @@ export function parseCreateRoomDto(body: unknown): CreateRoomDto {
   if (capacity === undefined && !hasOwn(source, "capacity")) {
     issues.push({ field: "capacity", rule: CAPACITY_RULE });
   }
-  if (
-    baseNightlyRate === undefined &&
-    !hasOwn(source, "baseNightlyRate")
-  ) {
+  if (baseNightlyRate === undefined && !hasOwn(source, "baseNightlyRate")) {
     issues.push({ field: "baseNightlyRate", rule: RATE_RULE });
   }
 
@@ -354,12 +307,7 @@ export function parseUpdateRoomDto(body: unknown): UpdateRoomDto {
   } = {};
 
   if (hasOwn(source, "roomNumber")) {
-    const rawRoomNumber = readString(
-      source,
-      "roomNumber",
-      ROOM_NUMBER_RULE,
-      issues,
-    );
+    const rawRoomNumber = readString(source, "roomNumber", ROOM_NUMBER_RULE, issues);
     const roomNumber = normalizeRoomNumber(rawRoomNumber);
     if (rawRoomNumber === undefined || !isRoomNumberValid(roomNumber)) {
       issues.push({ field: "roomNumber", rule: ROOM_NUMBER_RULE });
@@ -411,20 +359,11 @@ export function parseRoomStatusDto(body: unknown): RoomStatusDto {
   const issues: RoomRequestIssue[] = [];
   rejectUnknownFields(source, STATUS_FIELDS, issues);
 
-  const action = readAction(
-    source,
-    new Set(Object.keys(STATUS_ACTIONS)),
-    issues,
-  );
+  const action = readAction(source, new Set(Object.keys(STATUS_ACTIONS)), issues);
 
   let status: RoomStatus | undefined;
   if (hasOwn(source, "status")) {
-    const rawStatus = readString(
-      source,
-      "status",
-      STATUS_RULE,
-      issues,
-    );
+    const rawStatus = readString(source, "status", STATUS_RULE, issues);
     if (rawStatus !== undefined) {
       if (!isRoomStatus(rawStatus)) {
         issues.push({ field: "status", rule: STATUS_RULE });
@@ -458,9 +397,7 @@ export function parseRoomStatusDto(body: unknown): RoomStatusDto {
 /** Rejects malformed route identifiers before any service lookup or write. */
 export function parseRoomId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new RoomRequestValidationError([
-      { field: "id", rule: UUID_RULE },
-    ]);
+    throw new RoomRequestValidationError([{ field: "id", rule: UUID_RULE }]);
   }
 
   return value.toLowerCase();

@@ -1,4 +1,7 @@
-<section class="auth-page" aria-labelledby="login-page-title">
+<section
+  class="auth-page"
+  aria-labelledby="login-page-title"
+>
   <header class="page-heading">
     <h1 id="login-page-title">{{pageTitle}}</h1>
     <p class="page-intro">{{loginIntro}}</p>
@@ -6,8 +9,16 @@
 
   {{> field-error-summary}}
 
-  <form class="form-region" method="post" action="{{#if loginAction}}{{loginAction}}{{else}}{{formAction}}{{/if}}" aria-labelledby="login-form-title">
-    <h2 id="login-form-title" class="visually-hidden">Sign in</h2>
+  <form
+    class="form-region"
+    method="post"
+    action="{{#if loginAction}}{{loginAction}}{{else}}{{formAction}}{{/if}}"
+    aria-labelledby="login-form-title"
+  >
+    <h2
+      id="login-form-title"
+      class="visually-hidden"
+    >Sign in</h2>
     {{> csrf-field token=csrfToken}}
     {{> form-field
       id="loginIdentifier"
@@ -29,7 +40,10 @@
       error=(fieldError fieldErrors "password" passwordError)
     }}
     <div class="form-actions">
-      <button type="submit" class="button button-primary">Sign in</button>
+      <button
+        type="submit"
+        class="button button-primary"
+      >Sign in</button>
     </div>
   </form>
 

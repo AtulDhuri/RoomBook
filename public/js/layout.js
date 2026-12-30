@@ -92,13 +92,7 @@
   // The screen is looked up on each key press, because review screens are
   // swapped into the page after it has loaded.
   document.addEventListener("keydown", function (event) {
-    if (
-      event.key !== "Escape" ||
-      event.defaultPrevented ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    ) {
+    if (event.key !== "Escape" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
     var cancel = document.querySelector("[data-confirmation-page] [data-confirmation-cancel]");

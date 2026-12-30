@@ -1,23 +1,8 @@
-import {
-  Injectable,
-  NestMiddleware,
-} from "@nestjs/common";
-import type {
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
+import { Injectable, NestMiddleware } from "@nestjs/common";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 
-import {
-  buildErrorPageModel,
-  prefersJson,
-  safeErrorCopy,
-} from "../common/http/safe-error";
-import {
-  renderSafeErrorPage,
-  sendSafeErrorJson,
-} from "../common/http/safe-error-renderer";
+import { buildErrorPageModel, prefersJson, safeErrorCopy } from "../common/http/safe-error";
+import { renderSafeErrorPage, sendSafeErrorJson } from "../common/http/safe-error-renderer";
 import { StaffRole } from "../staff/staff-account.entity";
 import { getRequestSession } from "./session.middleware";
 import { refuseSignedOut } from "./session-return";
@@ -46,13 +31,12 @@ export const ADMINISTRATOR_PATH_PREFIXES: readonly string[] = Object.freeze([
 ]);
 
 /** Old /admin pages and the paths that replaced them. */
-export const LEGACY_ADMIN_REDIRECTS: readonly (readonly [string, string])[] =
-  Object.freeze([
-    ["/admin/staff", "/staff"],
-    ["/admin/rooms", "/rooms"],
-    ["/admin/cancellation-policies", "/cancellation-policies"],
-    ["/admin/audit", "/activity-log"],
-  ]);
+export const LEGACY_ADMIN_REDIRECTS: readonly (readonly [string, string])[] = Object.freeze([
+  ["/admin/staff", "/staff"],
+  ["/admin/rooms", "/rooms"],
+  ["/admin/cancellation-policies", "/cancellation-policies"],
+  ["/admin/audit", "/activity-log"],
+]);
 
 /**
  * Stable adapter-level ordering contract.
@@ -63,11 +47,9 @@ export const LEGACY_ADMIN_REDIRECTS: readonly (readonly [string, string])[] =
  * resolution and the terminal 404 boundary for every HTTP method.
  */
 export const ADMIN_PATH_AUTHORIZATION_ORDER = Object.freeze({
-  registration:
-    "underlying HTTP adapter use before app.init()/app.listen()",
+  registration: "underlying HTTP adapter use before app.init()/app.listen()",
   after: "session resolution",
-  before:
-    "Nest route/controller resolution and FINAL_NOT_FOUND_BOUNDARY",
+  before: "Nest route/controller resolution and FINAL_NOT_FOUND_BOUNDARY",
   matchAll: true,
 } as const);
 
@@ -111,14 +93,8 @@ export const isAdministratorRequestPath = isAdministratorPath;
 /** Extracts a request pathname without its query string. */
 export function requestPathname(request: Request): string {
   const original =
-    typeof request.originalUrl === "string" &&
-    request.originalUrl.length > 0
-      ? request.originalUrl
-      : undefined;
-  const current =
-    typeof request.url === "string" && request.url.length > 0
-      ? request.url
-      : undefined;
+    typeof request.originalUrl === "string" && request.originalUrl.length > 0 ? request.originalUrl : undefined;
+  const current = typeof request.url === "string" && request.url.length > 0 ? request.url : undefined;
 
   return extractPathname(original ?? current ?? "");
 }
@@ -132,11 +108,7 @@ export function requestPathname(request: Request): string {
  * route processing or the generic 404 boundary.
  */
 export function createAdminPathAuthorizationMiddleware(): RequestHandler {
-  return (
-    request: Request,
-    response: Response,
-    next: NextFunction,
-  ): void => {
+  return (request: Request, response: Response, next: NextFunction): void => {
     if (!isAdministratorPath(requestPathname(request))) {
       next();
       return;
@@ -144,10 +116,7 @@ export function createAdminPathAuthorizationMiddleware(): RequestHandler {
 
     // Browser reads continue to Nest so registered routes use the global
     // guards and unmatched routes can reach the terminal redirect to `/`.
-    if (
-      (request.method === "GET" || request.method === "HEAD") &&
-      !prefersJson(request)
-    ) {
+    if ((request.method === "GET" || request.method === "HEAD") && !prefersJson(request)) {
       next();
       return;
     }
@@ -161,10 +130,7 @@ export function createAdminPathAuthorizationMiddleware(): RequestHandler {
       return;
     }
 
-    if (
-      session.mode === "restricted" ||
-      session.account.role !== StaffRole.Admin
-    ) {
+    if (session.mode === "restricted" || session.account.role !== StaffRole.Admin) {
       denyAdministratorPath(request, response);
       return;
     }
@@ -205,11 +171,7 @@ export function legacyAdminRedirectTarget(rawUrl: string): string | null {
  * authenticated Administrators reach it. Other methods fall through to 404.
  */
 export function createLegacyAdminRedirectMiddleware(): RequestHandler {
-  return (
-    request: Request,
-    response: Response,
-    next: NextFunction,
-  ): void => {
+  return (request: Request, response: Response, next: NextFunction): void => {
     if (request.method !== "GET") {
       next();
       return;
@@ -217,9 +179,7 @@ export function createLegacyAdminRedirectMiddleware(): RequestHandler {
 
     const session = getRequestSession(request);
     const target = legacyAdminRedirectTarget(
-      typeof request.originalUrl === "string"
-        ? request.originalUrl
-        : request.url,
+      typeof request.originalUrl === "string" ? request.originalUrl : request.url,
     );
 
     if (
@@ -236,9 +196,7 @@ export function createLegacyAdminRedirectMiddleware(): RequestHandler {
   };
 }
 
-export function registerLegacyAdminRedirectMiddleware(
-  app: AdminPathMiddlewareRegistry,
-): RequestHandler {
+export function registerLegacyAdminRedirectMiddleware(app: AdminPathMiddlewareRegistry): RequestHandler {
   const middleware = createLegacyAdminRedirectMiddleware();
 
   app.use(middleware);
@@ -246,8 +204,7 @@ export function registerLegacyAdminRedirectMiddleware(
   return middleware;
 }
 /** Alias matching the design's middleware name. */
-export const adminPathAuthorizationMiddleware =
-  createAdminPathAuthorizationMiddleware();
+export const adminPathAuthorizationMiddleware = createAdminPathAuthorizationMiddleware();
 
 export interface AdminPathMiddlewareRegistry {
   use: (handler: (...args: any[]) => unknown) => unknown;
@@ -258,9 +215,7 @@ export interface AdminPathMiddlewareRegistry {
  *
  * Call after registerSessionMiddleware() and before app.init()/app.listen().
  */
-export function registerAdminPathAuthorizationMiddleware(
-  app: AdminPathMiddlewareRegistry,
-): RequestHandler {
+export function registerAdminPathAuthorizationMiddleware(app: AdminPathMiddlewareRegistry): RequestHandler {
   const middleware = createAdminPathAuthorizationMiddleware();
 
   app.use(middleware);
@@ -275,16 +230,10 @@ export function registerAdminPathAuthorizationMiddleware(
  * paths.
  */
 @Injectable()
-export class AdminPathAuthorizationMiddleware
-  implements NestMiddleware
-{
+export class AdminPathAuthorizationMiddleware implements NestMiddleware {
   private readonly handler = createAdminPathAuthorizationMiddleware();
 
-  use(
-    request: Request,
-    response: Response,
-    next: NextFunction,
-  ): void {
+  use(request: Request, response: Response, next: NextFunction): void {
     this.handler(request, response, next);
   }
 }
@@ -292,10 +241,7 @@ export class AdminPathAuthorizationMiddleware
 function hasAdministratorBoundary(pathname: string): boolean {
   const normalized = pathname.toLowerCase();
 
-  return ADMINISTRATOR_PATH_PREFIXES.some(
-    (prefix) =>
-      normalized === prefix || normalized.startsWith(`${prefix}/`),
-  );
+  return ADMINISTRATOR_PATH_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`));
 }
 
 function extractPathname(rawUrl: string): string {
@@ -312,24 +258,18 @@ function extractPathname(rawUrl: string): string {
   return withoutQuery;
 }
 
-function isAuthenticatedSession(
-  session: ResolvedSession | null,
-): session is ResolvedSession & {
+function isAuthenticatedSession(session: ResolvedSession | null): session is ResolvedSession & {
   account: NonNullable<ResolvedSession["account"]>;
 } {
   return (
     session !== null &&
-    (session.mode === "authenticated" ||
-      session.mode === "restricted") &&
+    (session.mode === "authenticated" || session.mode === "restricted") &&
     session.staffAccountId !== null &&
     session.account !== null
   );
 }
 
-function denyAdministratorPath(
-  request: Request,
-  response: Response,
-): void {
+function denyAdministratorPath(request: Request, response: Response): void {
   if (response.headersSent) {
     response.end();
     return;
@@ -346,10 +286,5 @@ function denyAdministratorPath(
     return;
   }
 
-  renderSafeErrorPage(
-    response,
-    403,
-    copy.view,
-    buildErrorPageModel(403, undefined, request),
-  );
+  renderSafeErrorPage(response, 403, copy.view, buildErrorPageModel(403, undefined, request));
 }

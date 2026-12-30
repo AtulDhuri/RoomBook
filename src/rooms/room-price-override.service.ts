@@ -1,11 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 
@@ -14,11 +9,7 @@ import { AuditOutcome } from "../audit/audit-event.entity";
 import { canonicalizeSourceIp } from "../auth/login-rate-limit.service";
 import { RoomPriceOverride } from "./room-price-override.entity";
 import { Room } from "./room.entity";
-import {
-  isCanonicalDate,
-  isRoomUuid,
-  parseExactRoomRate,
-} from "./room-validation";
+import { isCanonicalDate, isRoomUuid, parseExactRoomRate } from "./room-validation";
 
 export interface RoomPriceOverrideActorContext {
   readonly actorStaffAccountId?: string | null;
@@ -115,8 +106,7 @@ export class OverlappingRoomPriceOverrideError extends ConflictException {
     super({
       statusCode: 409,
       code: "ROOM_PRICE_OVERRIDE_OVERLAP",
-      message:
-        "This date range overlaps an existing price override for the room.",
+      message: "This date range overlaps an existing price override for the room.",
     });
     this.name = "OverlappingRoomPriceOverrideError";
   }
@@ -144,8 +134,7 @@ interface ResolvedActor {
 
 const DATE_RULE = "must be a real calendar date in YYYY-MM-DD form";
 const DATE_ORDER_RULE = "must be after the start date";
-const RATE_RULE =
-  "must be a decimal string from 0.00 through 9,999,999.99 with at most two fractional digits";
+const RATE_RULE = "must be a decimal string from 0.00 through 9,999,999.99 with at most two fractional digits";
 const UNKNOWN_SOURCE_IP = "unknown";
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
@@ -160,9 +149,7 @@ function isNonEmptyString(value: unknown): value is string {
 
 function resolveRoomId(roomId: string): string {
   if (!isRoomUuid(roomId)) {
-    throw new RoomPriceOverrideValidationError([
-      { field: "roomId", rule: "must be a valid room identifier" },
-    ]);
+    throw new RoomPriceOverrideValidationError([{ field: "roomId", rule: "must be a valid room identifier" }]);
   }
 
   return roomId.toLowerCase();
@@ -178,11 +165,7 @@ function resolveOverrideId(overrideId: string): string {
   return overrideId.toLowerCase();
 }
 
-function validateDateField(
-  value: unknown,
-  field: string,
-  issues: RoomPriceOverrideFieldIssue[],
-): string | null {
+function validateDateField(value: unknown, field: string, issues: RoomPriceOverrideFieldIssue[]): string | null {
   if (!isCanonicalDate(value)) {
     issues.push({ field, rule: DATE_RULE });
     return null;
@@ -191,19 +174,11 @@ function validateDateField(
   return value;
 }
 
-function validateCreateCommand(
-  command: CreateRoomPriceOverrideCommand,
-): ValidatedCreateOverride {
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+function validateCreateCommand(command: CreateRoomPriceOverrideCommand): ValidatedCreateOverride {
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
   const issues: RoomPriceOverrideFieldIssue[] = [];
 
-  const startDate = validateDateField(
-    source.startDate,
-    "startDate",
-    issues,
-  );
+  const startDate = validateDateField(source.startDate, "startDate", issues);
   const endDate = validateDateField(source.endDate, "endDate", issues);
   const rate = parseExactRoomRate(source.nightlyRate);
 
@@ -211,11 +186,7 @@ function validateCreateCommand(
     issues.push({ field: "nightlyRate", rule: RATE_RULE });
   }
 
-  if (
-    startDate !== null &&
-    endDate !== null &&
-    startDate >= endDate
-  ) {
+  if (startDate !== null && endDate !== null && startDate >= endDate) {
     issues.push({ field: "endDate", rule: DATE_ORDER_RULE });
   }
 
@@ -230,28 +201,18 @@ function validateCreateCommand(
   };
 }
 
-function validateUpdateCommand(
-  command: UpdateRoomPriceOverrideCommand,
-): ValidatedUpdateOverride {
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+function validateUpdateCommand(command: UpdateRoomPriceOverrideCommand): ValidatedUpdateOverride {
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
   const issues: RoomPriceOverrideFieldIssue[] = [];
 
   const hasStartDate = source.startDate !== undefined;
-  const startDate = hasStartDate
-    ? validateDateField(source.startDate, "startDate", issues)
-    : null;
+  const startDate = hasStartDate ? validateDateField(source.startDate, "startDate", issues) : null;
 
   const hasEndDate = source.endDate !== undefined;
-  const endDate = hasEndDate
-    ? validateDateField(source.endDate, "endDate", issues)
-    : null;
+  const endDate = hasEndDate ? validateDateField(source.endDate, "endDate", issues) : null;
 
   const hasNightlyRate = source.nightlyRate !== undefined;
-  const rate = hasNightlyRate
-    ? parseExactRoomRate(source.nightlyRate)
-    : null;
+  const rate = hasNightlyRate ? parseExactRoomRate(source.nightlyRate) : null;
 
   if (hasNightlyRate && rate === null) {
     issues.push({ field: "nightlyRate", rule: RATE_RULE });
@@ -264,11 +225,7 @@ function validateUpdateCommand(
     });
   }
 
-  if (
-    startDate !== null &&
-    endDate !== null &&
-    startDate >= endDate
-  ) {
+  if (startDate !== null && endDate !== null && startDate >= endDate) {
     issues.push({ field: "endDate", rule: DATE_ORDER_RULE });
   }
 
@@ -286,44 +243,28 @@ function validateUpdateCommand(
   };
 }
 
-function resolveActor(
-  context: RoomPriceOverrideActorContext,
-): ResolvedActor {
-  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId)
-    ? context.actorStaffAccountId.trim()
-    : null;
-  const loginIdentifier = isNonEmptyString(
-    context?.actorLoginIdentifier,
-  )
+function resolveActor(context: RoomPriceOverrideActorContext): ResolvedActor {
+  const staffAccountId = isNonEmptyString(context?.actorStaffAccountId) ? context.actorStaffAccountId.trim() : null;
+  const loginIdentifier = isNonEmptyString(context?.actorLoginIdentifier)
     ? context.actorLoginIdentifier.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
     : null;
 
   if (staffAccountId === null && loginIdentifier === null) {
-    throw new RoomPriceOverrideValidationError([
-      { field: "actor", rule: "an authenticated actor is required" },
-    ]);
+    throw new RoomPriceOverrideValidationError([{ field: "actor", rule: "an authenticated actor is required" }]);
   }
 
   return { staffAccountId, loginIdentifier };
 }
 
 function resolveSourceIp(context: RoomPriceOverrideActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
-  return canonical.length === 0
-    ? UNKNOWN_SOURCE_IP
-    : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
+  return canonical.length === 0 ? UNKNOWN_SOURCE_IP : canonical.slice(0, MAX_SOURCE_IP_LENGTH);
 }
 
-function toRoomPriceOverrideView(
-  override: RoomPriceOverride,
-): RoomPriceOverrideView {
-  const storedRate =
-    typeof override.nightlyRate === "string"
-      ? override.nightlyRate
-      : String(override.nightlyRate);
+function toRoomPriceOverrideView(override: RoomPriceOverride): RoomPriceOverrideView {
+  const storedRate = typeof override.nightlyRate === "string" ? override.nightlyRate : String(override.nightlyRate);
   const rate = parseExactRoomRate(storedRate);
 
   return Object.freeze({
@@ -337,10 +278,7 @@ function toRoomPriceOverrideView(
   });
 }
 
-async function lockRoomForUpdate(
-  manager: EntityManager,
-  roomId: string,
-): Promise<Room | null> {
+async function lockRoomForUpdate(manager: EntityManager, roomId: string): Promise<Room | null> {
   return manager.findOne(Room, {
     where: { id: roomId },
     lock: { mode: "pessimistic_write" },
@@ -411,10 +349,7 @@ export class RoomPriceOverrideService {
     return overrides.map((override) => toRoomPriceOverrideView(override));
   }
 
-  async get(
-    roomId: string,
-    overrideId: string,
-  ): Promise<RoomPriceOverrideView> {
+  async get(roomId: string, overrideId: string): Promise<RoomPriceOverrideView> {
     const id = resolveRoomId(roomId);
     const override = await this.overrides.findOne({
       where: { id: resolveOverrideId(overrideId), roomId: id },
@@ -445,12 +380,7 @@ export class RoomPriceOverrideService {
         throw new RoomPriceOverrideRoomNotFoundError();
       }
 
-      const overlap = await findOverlappingOverride(
-        manager,
-        id,
-        validated.startDate,
-        validated.endDate,
-      );
+      const overlap = await findOverlappingOverride(manager, id, validated.startDate, validated.endDate);
 
       if (overlap !== null) {
         throw new OverlappingRoomPriceOverrideError();
@@ -512,25 +442,15 @@ export class RoomPriceOverrideService {
       }
 
       const current = toRoomPriceOverrideView(override);
-      const nextStartDate = validated.hasStartDate
-        ? validated.startDate
-        : current.startDate;
-      const nextEndDate = validated.hasEndDate
-        ? validated.endDate
-        : current.endDate;
-      const nextNightlyRate = validated.hasNightlyRate
-        ? validated.nightlyRate
-        : current.nightlyRate;
+      const nextStartDate = validated.hasStartDate ? validated.startDate : current.startDate;
+      const nextEndDate = validated.hasEndDate ? validated.endDate : current.endDate;
+      const nextNightlyRate = validated.hasNightlyRate ? validated.nightlyRate : current.nightlyRate;
 
       if (nextStartDate >= nextEndDate) {
-        throw new RoomPriceOverrideValidationError([
-          { field: "endDate", rule: DATE_ORDER_RULE },
-        ]);
+        throw new RoomPriceOverrideValidationError([{ field: "endDate", rule: DATE_ORDER_RULE }]);
       }
 
-      const changedFields: Array<
-        "startDate" | "endDate" | "nightlyRate"
-      > = [];
+      const changedFields: Array<"startDate" | "endDate" | "nightlyRate"> = [];
 
       if (nextStartDate !== current.startDate) {
         changedFields.push("startDate");
@@ -546,13 +466,7 @@ export class RoomPriceOverrideService {
         return current;
       }
 
-      const overlap = await findOverlappingOverride(
-        manager,
-        id,
-        nextStartDate,
-        nextEndDate,
-        targetId,
-      );
+      const overlap = await findOverlappingOverride(manager, id, nextStartDate, nextEndDate, targetId);
 
       if (overlap !== null) {
         throw new OverlappingRoomPriceOverrideError();
@@ -648,10 +562,7 @@ export class RoomPriceOverrideService {
     return this.list(roomId);
   }
 
-  async getOverride(
-    roomId: string,
-    overrideId: string,
-  ): Promise<RoomPriceOverrideView> {
+  async getOverride(roomId: string, overrideId: string): Promise<RoomPriceOverrideView> {
     return this.get(roomId, overrideId);
   }
 

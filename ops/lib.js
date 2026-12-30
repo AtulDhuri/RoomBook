@@ -106,7 +106,7 @@ async function withOptionFile(user, password, work) {
   // The MySQL client tools need a CA file to verify a server. Without one
   // configured, use the public authorities that Node.js itself trusts.
   const ca = mode.startsWith("verify_")
-    ? caCertificate() ?? require("node:tls").rootCertificates.join("\n")
+    ? (caCertificate() ?? require("node:tls").rootCertificates.join("\n"))
     : undefined;
   const caFile = path.join(directory, "ca.pem");
   const lines = [
@@ -147,10 +147,11 @@ function privateDirectory(directory) {
     if (process.platform === "win32") {
       // Drop inherited rights; keep this account, SYSTEM and Administrators.
       const user = `${process.env.USERDOMAIN}\\${process.env.USERNAME}`;
-      execFileSync("icacls", [
-        resolved, "/inheritance:r", "/grant:r",
-        `${user}:(OI)(CI)F`, "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
-      ], { stdio: "ignore" });
+      execFileSync(
+        "icacls",
+        [resolved, "/inheritance:r", "/grant:r", `${user}:(OI)(CI)F`, "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F"],
+        { stdio: "ignore" },
+      );
     } else {
       fs.chmodSync(resolved, 0o700);
     }
@@ -199,6 +200,18 @@ function main(work) {
 }
 
 module.exports = {
-  APP_DIR, connectionOptions, identifier, isInside, isRemote, loadEnv, main, positive,
-  privateDirectory, redact, required, runCommand, sslMode, withOptionFile,
+  APP_DIR,
+  connectionOptions,
+  identifier,
+  isInside,
+  isRemote,
+  loadEnv,
+  main,
+  positive,
+  privateDirectory,
+  redact,
+  required,
+  runCommand,
+  sslMode,
+  withOptionFile,
 };

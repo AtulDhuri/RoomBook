@@ -23,18 +23,14 @@ function rules(action: () => unknown): string[] {
   try {
     action();
   } catch (error) {
-    return (error as BookingRequestValidationError).issues.map(
-      (issue) => issue.field,
-    );
+    return (error as BookingRequestValidationError).issues.map((issue) => issue.field);
   }
   return [];
 }
 
 describe("room selection on booking forms", () => {
   it("accepts one room or several, without duplicates", () => {
-    expect(
-      parseCreateAdvanceBookingDto({ ...advance, roomId: ROOM_A }).roomIds,
-    ).toEqual([ROOM_A]);
+    expect(parseCreateAdvanceBookingDto({ ...advance, roomId: ROOM_A }).roomIds).toEqual([ROOM_A]);
     expect(
       parseCreateWalkInBookingDto({
         ...form,
@@ -44,14 +40,8 @@ describe("room selection on booking forms", () => {
   });
 
   it("requires at least one valid room", () => {
-    expect(rules(() => parseCreateAdvanceBookingDto(advance))).toEqual([
-      "roomId",
-    ]);
-    expect(
-      rules(() =>
-        parseCreateAdvanceBookingDto({ ...advance, roomId: [ROOM_A, "x"] }),
-      ),
-    ).toEqual(["roomId"]);
+    expect(rules(() => parseCreateAdvanceBookingDto(advance))).toEqual(["roomId"]);
+    expect(rules(() => parseCreateAdvanceBookingDto({ ...advance, roomId: [ROOM_A, "x"] }))).toEqual(["roomId"]);
   });
 
   it("requires an adult for every room", () => {

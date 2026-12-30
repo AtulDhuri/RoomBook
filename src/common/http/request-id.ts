@@ -15,11 +15,7 @@ interface RequestWithCorrelationId extends Request {
  * polluted with caller-controlled values. The ID is exposed to downstream
  * handlers and returned in a response header for support correlation.
  */
-export function assignRequestId(
-  request: Request,
-  response: Response,
-  next: NextFunction,
-): void {
+export function assignRequestId(request: Request, response: Response, next: NextFunction): void {
   const requestId = randomUUID();
 
   (request as RequestWithCorrelationId).requestId = requestId;

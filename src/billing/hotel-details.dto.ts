@@ -25,27 +25,14 @@ const FIELDS: readonly [TextField, string, number][] = [
   ["accommodationSacCode", "accommodation SAC code", 6],
   ["billNote", "bill message", 300],
 ];
-const TAX_FIELDS = [
-  "taxMode",
-  "taxName",
-  "taxPercent",
-  "taxFreeUpTo",
-  "taxHighAbove",
-  "taxHighPercent",
-];
-const ALLOWED = new Set<string>([
-  "_csrf",
-  ...TAX_FIELDS,
-  ...FIELDS.map(([name]) => name),
-]);
+const TAX_FIELDS = ["taxMode", "taxName", "taxPercent", "taxFreeUpTo", "taxHighAbove", "taxHighPercent"];
+const ALLOWED = new Set<string>(["_csrf", ...TAX_FIELDS, ...FIELDS.map(([name]) => name)]);
 // Line breaks are kept for the address; other control characters are not.
 const CONTROL = /[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/;
 
 /** Parses the hotel details form with a strict field allowlist. */
 export function parseHotelDetails(body: unknown): HotelDetails {
-  const source = (
-    typeof body === "object" && body !== null ? body : {}
-  ) as Record<string, unknown>;
+  const source = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
   const errors: { field: string; message: string }[] = [];
   if (Object.keys(source).some((key) => !ALLOWED.has(key))) {
     errors.push({ field: "form", message: "Reload the page and try again." });
@@ -54,8 +41,7 @@ export function parseHotelDetails(body: unknown): HotelDetails {
   const values = {} as Record<TextField, string>;
   for (const [name, label, max] of FIELDS) {
     const raw = source[name] ?? "";
-    const value =
-      typeof raw === "string" ? raw.replace(/\r\n/g, "\n").trim() : null;
+    const value = typeof raw === "string" ? raw.replace(/\r\n/g, "\n").trim() : null;
     if (value === null || CONTROL.test(value)) {
       errors.push({ field: name, message: `Check the ${label}.` });
     } else if ([...value].length > max) {
@@ -98,12 +84,8 @@ export function parseHotelDetails(body: unknown): HotelDetails {
   return { ...values, taxRule: JSON.stringify(taxRule) };
 }
 
-function parseTaxFields(
-  source: Record<string, unknown>,
-  errors: { field: string; message: string }[],
-): TaxRule {
-  const text = (name: string): string =>
-    typeof source[name] === "string" ? (source[name] as string).trim() : "";
+function parseTaxFields(source: Record<string, unknown>, errors: { field: string; message: string }[]): TaxRule {
+  const text = (name: string): string => (typeof source[name] === "string" ? (source[name] as string).trim() : "");
   const mode = text("taxMode") || "none";
   if (mode !== "none" && mode !== "added" && mode !== "included") {
     errors.push({ field: "taxMode", message: "Choose how tax works." });

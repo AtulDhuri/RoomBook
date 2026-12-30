@@ -5,9 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { PaymentSubmissionKey1798267582686 } from "../../src/database/migrations/PaymentSubmissionKey1798267582686";
-import {
-  book, bookingFields, Client, Harness, makeGuest, makeRoom, startHarness, suite,
-} from "./harness";
+import { book, bookingFields, Client, Harness, makeGuest, makeRoom, startHarness, suite } from "./harness";
 
 jest.setTimeout(300_000);
 const json = { accept: "application/json" };
@@ -38,17 +36,24 @@ suite("business data integrity", () => {
   };
   const resize = async (room: { id: string; number: string }, capacity: string) => {
     await admin.get(`/rooms/${room.id}/edit`);
-    return admin.post(`/rooms/${room.id}`, { action: "save", roomNumber: room.number, roomType: "Deluxe", capacity, baseNightlyRate: "1000" }, json);
+    return admin.post(
+      `/rooms/${room.id}`,
+      { action: "save", roomNumber: room.number, roomType: "Deluxe", capacity, baseNightlyRate: "1000" },
+      json,
+    );
   };
   const roomRow = async (id: string) =>
     (await h.sql("SELECT is_active AS active, capacity FROM rooms WHERE id = ?", [id]))[0];
 
   /** Every occupying booking sits in an active room that is large enough. */
   const expectConsistentRooms = async () => {
-    expect(await h.sql(
-      `SELECT b.id FROM bookings b JOIN rooms r ON r.id = b.room_id
-       WHERE b.status IN ('confirmed','checked_in') AND (r.is_active = 0 OR b.adult_count + b.child_count > r.capacity)`,
-    )).toEqual([]);
+    expect(
+      await h.sql(
+        `SELECT b.id FROM bookings b JOIN rooms r ON r.id = b.room_id
+       WHERE b.status IN ('confirmed','checked_in')
+         AND (r.is_active = 0 OR b.adult_count + b.child_count > r.capacity)`,
+      ),
+    ).toEqual([]);
   };
 
   beforeAll(async () => {
@@ -81,7 +86,11 @@ suite("business data integrity", () => {
       const { room, id } = await newBooking(0, 2);
       await staff.get("/");
       expect((await staff.post(`/bookings/${id}/check-in`, { action: "confirm" }, json)).status).toBe(303);
-      await h.sql("UPDATE bookings SET arrival_date = DATE_SUB(arrival_date, INTERVAL 5 DAY), departure_date = DATE_SUB(departure_date, INTERVAL 5 DAY) WHERE id = ?", [id]);
+      await h.sql(
+        "UPDATE bookings SET arrival_date = DATE_SUB(arrival_date, INTERVAL 5 DAY), " +
+          "departure_date = DATE_SUB(departure_date, INTERVAL 5 DAY) WHERE id = ?",
+        [id],
+      );
       expect((await deactivate(room.id)).status).toBe(409);
     });
 
@@ -101,10 +110,16 @@ suite("business data integrity", () => {
         const guest = await makeGuest(h, staff);
         const shrink = round % 2 === 1;
         await admin.get(`/rooms/${room.id}/edit`);
-        const change = () => shrink
-          ? admin.post(`/rooms/${room.id}`, { action: "save", roomNumber: room.number, roomType: "Deluxe", capacity: "1", baseNightlyRate: "1000" }, json)
-          : admin.post(`/rooms/${room.id}/status`, { action: "confirm-deactivation", status: "deactivated" }, json);
-        const create = () => clients[0].post("/bookings", { ...bookingFields(guest.id, room.id), adultCount: "3" }, json);
+        const change = () =>
+          shrink
+            ? admin.post(
+                `/rooms/${room.id}`,
+                { action: "save", roomNumber: room.number, roomType: "Deluxe", capacity: "1", baseNightlyRate: "1000" },
+                json,
+              )
+            : admin.post(`/rooms/${room.id}/status`, { action: "confirm-deactivation", status: "deactivated" }, json);
+        const create = () =>
+          clients[0].post("/bookings", { ...bookingFields(guest.id, room.id), adultCount: "3" }, json);
         // Stagger the start so that each side gets to lock the room first.
         const later = (ms: number, send: () => ReturnType<typeof create>) =>
           new Promise<void>((done) => setTimeout(done, ms)).then(send);
@@ -124,8 +139,13 @@ suite("business data integrity", () => {
   });
 
   describe("H2: repeated payments", () => {
-    const form = (submissionKey: string, amount = "500.00", reference = "R-1") =>
-      ({ intent: "record", amount, method: "cash", externalReference: reference, submissionKey });
+    const form = (submissionKey: string, amount = "500.00", reference = "R-1") => ({
+      intent: "record",
+      amount,
+      method: "cash",
+      externalReference: reference,
+      submissionKey,
+    });
     const send = (client: Client, id: string, fields: Record<string, string>) =>
       client.post(`/bookings/${id}/payments`, fields, json);
     const openForm = async (id: string) => {
@@ -148,7 +168,13 @@ suite("business data integrity", () => {
       expect([first.status, second.status]).toEqual([303, 303]);
       expect(second.location).toBe(first.location);
       expect(await count("payments", "booking_id = ?", [id])).toBe(1);
-      expect(await count("audit_events", "action = 'payment_recorded' AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.bookingId')) = ?", [id])).toBe(1);
+      expect(
+        await count(
+          "audit_events",
+          "action = 'payment_recorded' AND JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.bookingId')) = ?",
+          [id],
+        ),
+      ).toBe(1);
     });
 
     it("records concurrent copies once, five rounds", async () => {
@@ -221,12 +247,16 @@ suite("business data integrity", () => {
     it("enforces uniqueness in the database and keeps older payments without a key", async () => {
       const { id } = await newBooking();
       expect((await send(staff, id, form(await openForm(id)))).status).toBe(303);
-      const copy = (key: string) => h.sql(
-        `INSERT INTO payments (id, booking_id, amount, currency_code, method, external_reference, paid_at, received_by_staff_account_id, created_at, submission_key)
-         SELECT UUID(), booking_id, amount, currency_code, method, external_reference, paid_at, received_by_staff_account_id, created_at, ${key}
-         FROM payments WHERE booking_id = ? LIMIT 1`,
-        [id],
-      );
+      const copy = (key: string) =>
+        h.sql(
+          `INSERT INTO payments
+             (id, booking_id, amount, currency_code, method, external_reference, paid_at,
+              received_by_staff_account_id, created_at, submission_key)
+           SELECT UUID(), booking_id, amount, currency_code, method, external_reference, paid_at,
+             received_by_staff_account_id, created_at, ${key}
+           FROM payments WHERE booking_id = ? LIMIT 1`,
+          [id],
+        );
       await expect(copy("submission_key")).rejects.toThrow(/UQ_payments_submission_key/);
       await copy("NULL");
       await copy("NULL");
@@ -240,10 +270,11 @@ suite("business data integrity", () => {
       return { ...rest, guestName, guestPhone };
     };
     const guestsNamed = (name: string) => count("guests", "full_name = ?", [name]);
-    const orphans = () => count(
-      "guests",
-      "full_name LIKE 'Typed %' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.guest_id = guests.id)",
-    );
+    const orphans = () =>
+      count(
+        "guests",
+        "full_name LIKE 'Typed %' AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.guest_id = guests.id)",
+      );
     const guestAudits = () => count("audit_events", "action = 'guest_created'");
 
     it.each(["/bookings", "/bookings/walk-in"])("saves one guest for concurrent copies sent to %s", async (path) => {
@@ -251,8 +282,9 @@ suite("business data integrity", () => {
         const room = await makeRoom(h, admin);
         const name = `Typed Copy ${path.length} ${round}`;
         const { arrivalDate, ...body } = fields(room.id, name, "9111111111");
-        const results = await Promise.all(clients.map((client) =>
-          client.post(path, path === "/bookings" ? { ...body, arrivalDate } : body, json)));
+        const results = await Promise.all(
+          clients.map((client) => client.post(path, path === "/bookings" ? { ...body, arrivalDate } : body, json)),
+        );
         expect(statuses(results)).toEqual([303, 409, 409, 409, 409, 409]);
         expect(await guestsNamed(name)).toBe(1);
         expect(await count("bookings", "room_id = ?", [room.id])).toBe(1);
@@ -293,7 +325,10 @@ suite("business data integrity", () => {
 
     it("rolls the guest back when a later write in the booking fails", async () => {
       const room = await makeRoom(h, admin);
-      await h.sql("CREATE TRIGGER qa_fail BEFORE INSERT ON booking_nightly_rates FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'qa forced failure'");
+      await h.sql(
+        "CREATE TRIGGER qa_fail BEFORE INSERT ON booking_nightly_rates FOR EACH ROW " +
+          "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'qa forced failure'",
+      );
       try {
         const response = await clients[0].post("/bookings", fields(room.id, "Typed Midway", "9333333333"), json);
         expect(response.status).toBe(500);
@@ -318,7 +353,11 @@ suite("business data integrity", () => {
 
     it("books several rooms for one new guest", async () => {
       const pair = [(await makeRoom(h, admin)).id, (await makeRoom(h, admin)).id];
-      const response = await clients[0].post("/bookings", { ...fields(pair, "Typed Pair", "9666666666"), adultCount: "2" }, json);
+      const response = await clients[0].post(
+        "/bookings",
+        { ...fields(pair, "Typed Pair", "9666666666"), adultCount: "2" },
+        json,
+      );
       expect(response.status).toBe(303);
       expect(await guestsNamed("Typed Pair")).toBe(1);
       expect(await count("bookings", "room_id IN (?)", [pair])).toBe(2);

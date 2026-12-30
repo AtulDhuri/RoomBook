@@ -1,7 +1,6 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
-const TABLE_OPTIONS =
-  "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+const TABLE_OPTIONS = "ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
 /**
  * Additive Phase 2 cancellation-policy migration.
@@ -12,9 +11,7 @@ const TABLE_OPTIONS =
  *
  * Requirements: 1.2, 1.3, 1.4, 10.1, 10.3.
  */
-export class Phase2CancellationPolicies1798267582678
-  implements MigrationInterface
-{
+export class Phase2CancellationPolicies1798267582678 implements MigrationInterface {
   name = "Phase2CancellationPolicies1798267582678";
 
   public async up(queryRunner: QueryRunner): Promise<void> {

@@ -11,27 +11,20 @@ import { SERVER_CLOCK, ServerClock } from "../property/server-clock";
 import { Room } from "../rooms/room.entity";
 import { agreedStay, inclusiveTaxRule, standardTaxRule } from "./agreed-price";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
-import {
-  BookingModificationConflictError,
-  BookingModificationNotFoundError,
-} from "./booking-modification.service";
+import { BookingModificationConflictError, BookingModificationNotFoundError } from "./booking-modification.service";
 import { Booking, BookingStatus } from "./booking.entity";
 import {
   BookingActorContext,
-  BookingService,
   BookingValidationError,
   formatMinorUnits,
   resolveActor,
   resolveSourceIp,
 } from "./booking.service";
 import { InventoryLockService } from "./inventory-lock.service";
+import { StayPricingService } from "./stay-pricing.service";
 
 /** Cancelled and no-show bookings are charged by their policy instead. */
-export const PRICE_ADJUSTABLE_STATUSES: readonly BookingStatus[] = [
-  "confirmed",
-  "checked_in",
-  "checked_out",
-];
+export const PRICE_ADJUSTABLE_STATUSES: readonly BookingStatus[] = ["confirmed", "checked_in", "checked_out"];
 
 /** Whole rupees agreed for the stay, or back to the room's standard price. */
 export type PriceChoice = number | "standard";
@@ -65,7 +58,7 @@ export class PriceAdjustmentService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly inventoryLocks: InventoryLockService,
-    private readonly bookings: BookingService,
+    private readonly stayPricing: StayPricingService,
     private readonly payments: PaymentService,
     private readonly audit: AuditService,
     @Inject(SERVER_CLOCK)
@@ -140,27 +133,21 @@ export class PriceAdjustmentService {
     return booking;
   }
 
-  private async plan(
-    manager: EntityManager,
-    booking: Booking,
-    choice: PriceChoice | null,
-  ): Promise<PricePlan> {
+  private async plan(manager: EntityManager, booking: Booking, choice: PriceChoice | null): Promise<PricePlan> {
     const nights = await manager.find(BookingNightlyRate, {
       where: { bookingId: booking.id },
       order: { stayDate: "ASC" },
     });
     const rule = parseTaxRule(booking.taxRule);
     const agreed = booking.agreedNightlyRate !== null;
-    const currentTotal = formatMinorUnits(
-      parseExactMoney(String(booking.accommodationTotal))!.minorUnits,
-    );
+    const currentTotal = formatMinorUnits(parseExactMoney(String(booking.accommodationTotal))!.minorUnits);
 
     // Without an agreed total the booking already has its standard price.
     let standardTotal = currentTotal;
     let standardRates: string[] | null = null;
     if (agreed) {
       const room = await manager.findOneOrFail(Room, { where: { id: booking.roomId } });
-      const priced = await this.bookings.priceStay(
+      const priced = await this.stayPricing.priceStay(
         manager,
         room,
         booking.arrivalDate,

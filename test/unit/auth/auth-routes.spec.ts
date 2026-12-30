@@ -1,11 +1,6 @@
 import "reflect-metadata";
 
-import {
-  GUARDS_METADATA,
-  METHOD_METADATA,
-  PATH_METADATA,
-  RENDER_METADATA,
-} from "@nestjs/common/constants";
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA, RENDER_METADATA } from "@nestjs/common/constants";
 import { RequestMethod } from "@nestjs/common";
 import type { Request, Response } from "express";
 
@@ -17,16 +12,9 @@ import {
   InvalidLoginCredentialsException,
   LoginRateLimitedException,
 } from "../../../src/auth/auth.controller";
-import {
-  AuthRequestValidationError,
-  parseLoginDto,
-  parsePasswordChangeDto,
-} from "../../../src/auth/auth.dto";
+import { AuthRequestValidationError, parseLoginDto, parsePasswordChangeDto } from "../../../src/auth/auth.dto";
 import { CsrfGuard } from "../../../src/auth/csrf.guard";
-import {
-  PERMISSION_MAP,
-  PERMISSION_METADATA_KEY,
-} from "../../../src/auth/permissions";
+import { PERMISSION_MAP, PERMISSION_METADATA_KEY } from "../../../src/auth/permissions";
 import { SessionMode } from "../../../src/auth/session-record.entity";
 import { StaffRole } from "../../../src/staff/staff-account.entity";
 
@@ -55,10 +43,7 @@ function session(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function requestDouble(
-  resolvedSession: unknown = session(),
-  cookie?: string,
-): Request {
+function requestDouble(resolvedSession: unknown = session(), cookie?: string): Request {
   return {
     ip: "127.0.0.1",
     socket: { remoteAddress: "127.0.0.1" },
@@ -82,13 +67,13 @@ function responseDouble() {
   return response;
 }
 
-type ResponseDouble = ReturnType<typeof responseDouble>;
-
-function controllerWith(overrides: {
-  auth?: Record<string, jest.Mock>;
-  csrf?: Record<string, jest.Mock>;
-  sessions?: Record<string, jest.Mock>;
-} = {}): AuthController {
+function controllerWith(
+  overrides: {
+    auth?: Record<string, jest.Mock>;
+    csrf?: Record<string, jest.Mock>;
+    sessions?: Record<string, jest.Mock>;
+  } = {},
+): AuthController {
   return new AuthController(
     {
       login: jest.fn(),
@@ -108,10 +93,7 @@ function controllerWith(overrides: {
   );
 }
 
-function expectHttpError(
-  action: () => Promise<unknown>,
-  status: number,
-): Promise<unknown> {
+function expectHttpError(action: () => Promise<unknown>, status: number): Promise<unknown> {
   return action().then(
     () => {
       throw new Error(`Expected HTTP ${status}.`);
@@ -132,38 +114,20 @@ describe("authentication route metadata", () => {
     ["staffLogin", RequestMethod.POST, "login/staff", "public"],
     ["logoutForm", RequestMethod.GET, "logout", "restricted"],
     ["logout", RequestMethod.POST, "logout", "restricted"],
-    [
-      "passwordForm",
-      RequestMethod.GET,
-      "account/password",
-      "restricted",
-    ],
-    [
-      "changePassword",
-      RequestMethod.POST,
-      "account/password",
-      "restricted",
-    ],
+    ["passwordForm", RequestMethod.GET, "account/password", "restricted"],
+    ["changePassword", RequestMethod.POST, "account/password", "restricted"],
   ] as const;
 
   it.each(routes)(
     "%s declares path, method, permission, and view/CSRF behavior",
     (handler, method, path, permission) => {
       const target = AuthController.prototype[handler];
-      const actualPermission = Reflect.getMetadata(
-        PERMISSION_METADATA_KEY,
-        target,
-      );
-      const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ??
-        []) as unknown[];
+      const actualPermission = Reflect.getMetadata(PERMISSION_METADATA_KEY, target);
+      const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ?? []) as unknown[];
 
       expect(Reflect.getMetadata(PATH_METADATA, target)).toBe(path);
       expect(Reflect.getMetadata(METHOD_METADATA, target)).toBe(method);
-      expect(actualPermission).toBe(
-        permission === "public"
-          ? PERMISSION_MAP.public
-          : PERMISSION_MAP.restrictedSession,
-      );
+      expect(actualPermission).toBe(permission === "public" ? PERMISSION_MAP.public : PERMISSION_MAP.restrictedSession);
       expect(PERMISSION_MAP.restrictedSession.allowRestricted).toBe(true);
 
       if (method === RequestMethod.POST) {
@@ -184,9 +148,7 @@ describe("authentication DTO allowlists", () => {
   };
 
   it("rejects unknown login fields", () => {
-    expect(() =>
-      parseLoginDto({ ...validLogin, role: "Admin" }),
-    ).toThrow(AuthRequestValidationError);
+    expect(() => parseLoginDto({ ...validLogin, role: "Admin" })).toThrow(AuthRequestValidationError);
   });
 
   it("accepts credentials without applying new-password rules to login", () => {
@@ -202,12 +164,8 @@ describe("authentication DTO allowlists", () => {
   });
 
   it("rejects malformed identifiers and empty passwords", () => {
-    expect(() =>
-      parseLoginDto({ ...validLogin, loginIdentifier: "x" }),
-    ).toThrow(AuthRequestValidationError);
-    expect(() =>
-      parseLoginDto({ ...validLogin, password: "" }),
-    ).toThrow(AuthRequestValidationError);
+    expect(() => parseLoginDto({ ...validLogin, loginIdentifier: "x" })).toThrow(AuthRequestValidationError);
+    expect(() => parseLoginDto({ ...validLogin, password: "" })).toThrow(AuthRequestValidationError);
   });
 
   it("rejects unknown password fields and weak replacement passwords", () => {
@@ -267,10 +225,7 @@ describe("authentication controller behavior", () => {
     const controller = controllerWith({ sessions });
     const response = responseDouble();
 
-    const model = await controller.showStaffLogin(
-      requestDouble(null),
-      response as unknown as Response,
-    );
+    const model = await controller.showStaffLogin(requestDouble(null), response as unknown as Response);
 
     expect(sessions.createAnonymous).toHaveBeenCalledTimes(1);
     expect(response.setHeader).toHaveBeenCalledWith(
@@ -321,10 +276,7 @@ describe("authentication controller behavior", () => {
       },
       expect.any(Object),
     );
-    expect(response.setHeader).toHaveBeenCalledWith(
-      "Set-Cookie",
-      expect.stringContaining("rbs_session=new-token"),
-    );
+    expect(response.setHeader).toHaveBeenCalledWith("Set-Cookie", expect.stringContaining("rbs_session=new-token"));
     expect(response.redirect).toHaveBeenCalledWith(303, AUTH_ROUTES.home);
   });
 
@@ -346,10 +298,7 @@ describe("authentication controller behavior", () => {
       401,
     );
 
-    expect(login).toHaveBeenCalledWith(
-      expect.objectContaining({ requiredRole: StaffRole.Admin }),
-      expect.any(Object),
-    );
+    expect(login).toHaveBeenCalledWith(expect.objectContaining({ requiredRole: StaffRole.Admin }), expect.any(Object));
   });
 
   it("redirects a restricted login to password change", async () => {
@@ -381,10 +330,7 @@ describe("authentication controller behavior", () => {
       response as unknown as Response,
     );
 
-    expect(response.redirect).toHaveBeenCalledWith(
-      303,
-      AUTH_ROUTES.password,
-    );
+    expect(response.redirect).toHaveBeenCalledWith(303, AUTH_ROUTES.password);
   });
 
   it("maps invalid credentials to the exact generic HTTP 401", async () => {
@@ -413,10 +359,7 @@ describe("authentication controller behavior", () => {
     expect(error.getResponse()).toMatchObject({
       message: "Invalid login credentials",
     });
-    expect(response.setHeader).not.toHaveBeenCalledWith(
-      "Set-Cookie",
-      expect.stringContaining("rbs_session="),
-    );
+    expect(response.setHeader).not.toHaveBeenCalledWith("Set-Cookie", expect.stringContaining("rbs_session="));
   });
 
   it("maps throttling to HTTP 429 with Retry-After", async () => {
@@ -453,15 +396,9 @@ describe("authentication controller behavior", () => {
     const controller = controllerWith({ auth });
     const response = responseDouble();
 
-    await controller.logout(
-      requestDouble(),
-      response as unknown as Response,
-    );
+    await controller.logout(requestDouble(), response as unknown as Response);
 
-    expect(auth.logout).toHaveBeenCalledWith(
-      "session-id",
-      expect.any(Object),
-    );
+    expect(auth.logout).toHaveBeenCalledWith("session-id", expect.any(Object));
     expect(response.setHeader).toHaveBeenCalledWith(
       "Set-Cookie",
       expect.stringContaining("Expires=Thu, 01 Jan 1970 00:00:00 GMT"),
@@ -470,14 +407,10 @@ describe("authentication controller behavior", () => {
   });
 
   it("maps a wrong current password to HTTP 400", async () => {
-    const { InvalidCurrentPasswordError } = await import(
-      "../../../src/auth/auth.service"
-    );
+    const { InvalidCurrentPasswordError } = await import("../../../src/auth/auth.service");
     const controller = controllerWith({
       auth: {
-        changePassword: jest
-          .fn()
-          .mockRejectedValue(new InvalidCurrentPasswordError()),
+        changePassword: jest.fn().mockRejectedValue(new InvalidCurrentPasswordError()),
       },
     });
     const response = responseDouble();
@@ -541,14 +474,8 @@ describe("authentication controller behavior", () => {
       response as unknown as Response,
     );
 
-    expect(response.setHeader).toHaveBeenCalledWith(
-      "Set-Cookie",
-      expect.stringContaining("rbs_session=full-token"),
-    );
-    expect(response.redirect).toHaveBeenCalledWith(
-      303,
-      "/?notice=password-changed",
-    );
+    expect(response.setHeader).toHaveBeenCalledWith("Set-Cookie", expect.stringContaining("rbs_session=full-token"));
+    expect(response.redirect).toHaveBeenCalledWith(303, "/?notice=password-changed");
   });
 
   it("renders CSRF, navigation, and fixed notice text for password pages", async () => {
@@ -556,7 +483,7 @@ describe("authentication controller behavior", () => {
     const request = requestDouble();
     request.query = { notice: "password-changed" };
 
-    const model = await controller.passwordForm(request);
+    const model = controller.passwordForm(request);
 
     expect(model).toMatchObject({
       pageTitle: "Change password",

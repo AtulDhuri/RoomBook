@@ -1,11 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { DataSource, EntityManager, Repository } from "typeorm";
 
@@ -20,11 +15,7 @@ import {
   isNewPasswordAllowed,
 } from "../auth/password.service";
 import { SessionService } from "../auth/session.service";
-import {
-  AccountStatus,
-  StaffAccount,
-  StaffRole,
-} from "./staff-account.entity";
+import { AccountStatus, StaffAccount, StaffRole } from "./staff-account.entity";
 import {
   STAFF_DISPLAY_NAME_MAX_CHARACTERS,
   STAFF_LOGIN_MAX_CHARACTERS,
@@ -107,13 +98,7 @@ export interface StaffAccountView {
 }
 
 export type StaffAccountField =
-  | "loginIdentifier"
-  | "displayName"
-  | "role"
-  | "status"
-  | "password"
-  | "accountId"
-  | "actor";
+  "loginIdentifier" | "displayName" | "role" | "status" | "password" | "accountId" | "actor";
 
 export interface StaffAccountFieldIssue {
   readonly field: StaffAccountField;
@@ -179,10 +164,7 @@ export class StaffAccountNotFoundError extends NotFoundException {
   }
 }
 
-export type StaffConfirmationAction =
-  | "deactivation"
-  | "demotion"
-  | "password_reset";
+export type StaffConfirmationAction = "deactivation" | "demotion" | "password_reset";
 
 /**
  * Raised before any mutation when a disruptive action lacks explicit
@@ -194,10 +176,7 @@ export class StaffAccountConfirmationRequiredError extends Error {
   readonly accountId: string;
   readonly actions: readonly StaffConfirmationAction[];
 
-  constructor(
-    accountId: string,
-    actions: readonly StaffConfirmationAction[],
-  ) {
+  constructor(accountId: string, actions: readonly StaffConfirmationAction[]) {
     super("Confirmation is required before changing this account.");
     this.name = "StaffAccountConfirmationRequiredError";
     this.accountId = accountId;
@@ -229,13 +208,15 @@ interface ResolvedActor {
 }
 
 const LOGIN_RULE =
-  `must contain ${STAFF_LOGIN_MIN_CHARACTERS} through ${STAFF_LOGIN_MAX_CHARACTERS} characters using only ASCII letters, digits, ., _, -, @, or + after normalization`;
+  `must contain ${STAFF_LOGIN_MIN_CHARACTERS} through ${STAFF_LOGIN_MAX_CHARACTERS} characters using only ` +
+  "ASCII letters, digits, ., _, -, @, or + after normalization";
 const DISPLAY_NAME_RULE =
-  `must contain 1 through ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} non-control characters after trimming`;
+  `must contain 1 through ${STAFF_DISPLAY_NAME_MAX_CHARACTERS} non-control characters ` + "after trimming";
 const ROLE_RULE = "must be Admin or Staff";
 const STATUS_RULE = "must be active or deactivated";
 const PASSWORD_RULE =
-  `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters and not be a common password`;
+  `must contain between ${PASSWORD_MIN_CODE_POINTS} and ${PASSWORD_MAX_CODE_POINTS} characters ` +
+  "and not be a common password";
 const UNKNOWN_SOURCE_IP = "unknown";
 const MAX_SOURCE_IP_LENGTH = 45;
 const MAX_ACTOR_LOGIN_LENGTH = 254;
@@ -288,26 +269,15 @@ function toStaffAccountView(account: StaffAccount): StaffAccountView {
   });
 }
 
-function validateCreateCommand(
-  command: CreateStaffAccountCommand,
-): ValidatedCreateCommand {
+function validateCreateCommand(command: CreateStaffAccountCommand): ValidatedCreateCommand {
   const issues: StaffAccountFieldIssue[] = [];
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
 
   const rawLogin = source.loginIdentifier;
-  const loginDisplay =
-    typeof rawLogin === "string" ? rawLogin.trim() : "";
-  const loginIdentifier =
-    typeof rawLogin === "string"
-      ? normalizeStaffLoginIdentifier(rawLogin)
-      : "";
+  const loginDisplay = typeof rawLogin === "string" ? rawLogin.trim() : "";
+  const loginIdentifier = typeof rawLogin === "string" ? normalizeStaffLoginIdentifier(rawLogin) : "";
 
-  if (
-    !isStaffLoginDisplayValid(loginDisplay) ||
-    !isStaffLoginIdentifierValid(loginIdentifier)
-  ) {
+  if (!isStaffLoginDisplayValid(loginDisplay) || !isStaffLoginIdentifierValid(loginIdentifier)) {
     issues.push({ field: "loginIdentifier", rule: LOGIN_RULE });
   }
 
@@ -327,10 +297,7 @@ function validateCreateCommand(
   }
 
   const initialPassword = source.initialPassword;
-  if (
-    typeof initialPassword !== "string" ||
-    !isNewPasswordAllowed(initialPassword)
-  ) {
+  if (typeof initialPassword !== "string" || !isNewPasswordAllowed(initialPassword)) {
     issues.push({ field: "password", rule: PASSWORD_RULE });
   }
 
@@ -347,18 +314,12 @@ function validateCreateCommand(
   };
 }
 
-function validateUpdateCommand(
-  command: UpdateStaffAccountCommand,
-): ValidatedUpdateCommand {
+function validateUpdateCommand(command: UpdateStaffAccountCommand): ValidatedUpdateCommand {
   const issues: StaffAccountFieldIssue[] = [];
-  const source: Record<string, unknown> = isRecord(command)
-    ? command
-    : {};
+  const source: Record<string, unknown> = isRecord(command) ? command : {};
 
   const hasDisplayName = source.displayName !== undefined;
-  const displayName = hasDisplayName
-    ? normalizeStaffDisplayName(source.displayName)
-    : "";
+  const displayName = hasDisplayName ? normalizeStaffDisplayName(source.displayName) : "";
 
   if (hasDisplayName && !isStaffDisplayNameValid(displayName)) {
     issues.push({ field: "displayName", rule: DISPLAY_NAME_RULE });
@@ -392,18 +353,11 @@ function validateUpdateCommand(
 }
 
 function resolveActor(context: StaffAccountActorContext): ResolvedActor {
-  const suppliedId =
-    context?.actorStaffAccountId ??
-    context?.actorId ??
-    context?.actorAccountId;
-  const staffAccountId = isNonEmptyString(suppliedId)
-    ? suppliedId.trim()
-    : null;
+  const suppliedId = context?.actorStaffAccountId ?? context?.actorId ?? context?.actorAccountId;
+  const staffAccountId = isNonEmptyString(suppliedId) ? suppliedId.trim() : null;
 
   const rawLogin = context?.actorLoginIdentifier;
-  const loginIdentifier = isNonEmptyString(rawLogin)
-    ? rawLogin.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH)
-    : null;
+  const loginIdentifier = isNonEmptyString(rawLogin) ? rawLogin.trim().slice(0, MAX_ACTOR_LOGIN_LENGTH) : null;
 
   if (staffAccountId === null && loginIdentifier === null) {
     throw new StaffAccountValidationError([
@@ -418,8 +372,7 @@ function resolveActor(context: StaffAccountActorContext): ResolvedActor {
 }
 
 function resolveSourceIp(context: StaffAccountActorContext): string {
-  const supplied =
-    typeof context?.sourceIp === "string" ? context.sourceIp : "";
+  const supplied = typeof context?.sourceIp === "string" ? context.sourceIp : "";
   const canonical = canonicalizeSourceIp(supplied);
 
   if (canonical.length === 0) {
@@ -431,26 +384,17 @@ function resolveSourceIp(context: StaffAccountActorContext): string {
 
 function resolveAccountId(accountId: string): string {
   if (!isNonEmptyString(accountId)) {
-    throw new StaffAccountValidationError([
-      { field: "accountId", rule: "is required" },
-    ]);
+    throw new StaffAccountValidationError([{ field: "accountId", rule: "is required" }]);
   }
 
   return accountId.trim();
 }
 
-function isConfirmed(
-  commandConfirmed: boolean,
-  options?: StaffMutationOptions,
-): boolean {
+function isConfirmed(commandConfirmed: boolean, options?: StaffMutationOptions): boolean {
   return commandConfirmed || options?.confirmed === true;
 }
 
-function assertConfirmed(
-  accountId: string,
-  actions: readonly StaffConfirmationAction[],
-  confirmed: boolean,
-): void {
+function assertConfirmed(accountId: string, actions: readonly StaffConfirmationAction[], confirmed: boolean): void {
   if (actions.length > 0 && !confirmed) {
     throw new StaffAccountConfirmationRequiredError(accountId, actions);
   }
@@ -469,44 +413,29 @@ function isDuplicateLoginViolation(error: unknown): boolean {
     driverError?: unknown;
   };
 
-  if (
-    candidate.code === "ER_DUP_ENTRY" ||
-    candidate.errno === 1062 ||
-    candidate.sqlState === "23000"
-  ) {
+  if (candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062 || candidate.sqlState === "23000") {
     return true;
   }
 
   if (typeof candidate.message === "string") {
     const message = candidate.message.toLowerCase();
-    if (
-      message.includes("uq_staff_accounts_login_identifier") ||
-      message.includes("staff_accounts.login_identifier")
-    ) {
+    if (message.includes("uq_staff_accounts_login_identifier") || message.includes("staff_accounts.login_identifier")) {
       return true;
     }
   }
 
-  return (
-    candidate.driverError !== error &&
-    isDuplicateLoginViolation(candidate.driverError)
-  );
+  return candidate.driverError !== error && isDuplicateLoginViolation(candidate.driverError);
 }
 
 function mapPasswordFailure(error: unknown): never {
   if (error instanceof PasswordPolicyError) {
-    throw new StaffAccountValidationError([
-      { field: "password", rule: PASSWORD_RULE },
-    ]);
+    throw new StaffAccountValidationError([{ field: "password", rule: PASSWORD_RULE }]);
   }
 
   throw error;
 }
 
-async function lockAccountForUpdate(
-  manager: EntityManager,
-  accountId: string,
-): Promise<StaffAccount | null> {
+async function lockAccountForUpdate(manager: EntityManager, accountId: string): Promise<StaffAccount | null> {
   return manager.findOne(StaffAccount, {
     where: { id: accountId },
     lock: { mode: "pessimistic_write" },
@@ -518,9 +447,7 @@ async function lockAccountForUpdate(
  * status mutations use the same order, so two concurrent demotions or
  * deactivations cannot both observe the same pair of active Administrators.
  */
-async function lockActiveAdministrators(
-  manager: EntityManager,
-): Promise<StaffAccount[]> {
+async function lockActiveAdministrators(manager: EntityManager): Promise<StaffAccount[]> {
   return manager.find(StaffAccount, {
     where: { role: StaffRole.Admin, isActive: true },
     order: { id: "ASC" },
@@ -528,11 +455,7 @@ async function lockActiveAdministrators(
   });
 }
 
-function removesActiveAdministrator(
-  target: StaffAccount,
-  nextRole: StaffRole,
-  nextIsActive: boolean,
-): boolean {
+function removesActiveAdministrator(target: StaffAccount, nextRole: StaffRole, nextIsActive: boolean): boolean {
   return (
     target.role === StaffRole.Admin &&
     target.isActive === true &&
@@ -617,14 +540,7 @@ export class StaffAccountService {
             actorLoginIdentifier: actor.loginIdentifier,
             occurredAt: now,
             metadata: {
-              changedFields: [
-                "loginIdentifier",
-                "displayName",
-                "role",
-                "status",
-                "password",
-                "mustChangePassword",
-              ],
+              changedFields: ["loginIdentifier", "displayName", "role", "status", "password", "mustChangePassword"],
               newRole: account.role,
               newStatus: "active",
             },
@@ -635,10 +551,7 @@ export class StaffAccountService {
         return toStaffAccountView(account);
       });
     } catch (error) {
-      if (
-        error instanceof DuplicateStaffLoginError ||
-        !isDuplicateLoginViolation(error)
-      ) {
+      if (error instanceof DuplicateStaffLoginError || !isDuplicateLoginViolation(error)) {
         throw error;
       }
 
@@ -671,9 +584,7 @@ export class StaffAccountService {
 
       if (validated.hasRole || validated.hasStatus) {
         activeAdmins = await lockActiveAdministrators(manager);
-        target =
-          activeAdmins.find((account) => account.id === id) ??
-          (await lockAccountForUpdate(manager, id));
+        target = activeAdmins.find((account) => account.id === id) ?? (await lockAccountForUpdate(manager, id));
       } else {
         target = await lockAccountForUpdate(manager, id);
       }
@@ -684,26 +595,16 @@ export class StaffAccountService {
 
       const previousRole = target.role;
       const previousIsActive = target.isActive;
-      const nextDisplayName = validated.hasDisplayName
-        ? validated.displayName
-        : target.displayName;
+      const nextDisplayName = validated.hasDisplayName ? validated.displayName : target.displayName;
       const nextRole = validated.hasRole ? validated.role : target.role;
-      const nextIsActive = validated.hasStatus
-        ? validated.status === "active"
-        : target.isActive;
+      const nextIsActive = validated.hasStatus ? validated.status === "active" : target.isActive;
 
-      const displayNameChanged =
-        validated.hasDisplayName && nextDisplayName !== target.displayName;
+      const displayNameChanged = validated.hasDisplayName && nextDisplayName !== target.displayName;
       const roleChanged = nextRole !== previousRole;
       const statusChanged = nextIsActive !== previousIsActive;
       const confirmationActions: StaffConfirmationAction[] = [
-        ...(previousRole === StaffRole.Admin &&
-        nextRole === StaffRole.Staff
-          ? (["demotion"] as const)
-          : []),
-        ...(previousIsActive && !nextIsActive
-          ? (["deactivation"] as const)
-          : []),
+        ...(previousRole === StaffRole.Admin && nextRole === StaffRole.Staff ? (["demotion"] as const) : []),
+        ...(previousIsActive && !nextIsActive ? (["deactivation"] as const) : []),
       ];
 
       // Re-evaluate against locked state: an unconfirmed or cancelled
@@ -711,9 +612,7 @@ export class StaffAccountService {
       assertConfirmed(id, confirmationActions, confirmed);
 
       if (removesActiveAdministrator(target, nextRole, nextIsActive)) {
-        const otherActiveAdmins = activeAdmins.filter(
-          (account) => account.id !== target.id,
-        );
+        const otherActiveAdmins = activeAdmins.filter((account) => account.id !== target.id);
 
         if (otherActiveAdmins.length === 0) {
           throw new LastActiveAdministratorError();
@@ -741,11 +640,7 @@ export class StaffAccountService {
           revocationReasons.push("account_deactivated");
         }
 
-        await this.sessions.revokeAllForAccount(
-          target.id,
-          revocationReasons.join("_"),
-          manager,
-        );
+        await this.sessions.revokeAllForAccount(target.id, revocationReasons.join("_"), manager);
       }
 
       if (displayNameChanged) {
@@ -785,9 +680,7 @@ export class StaffAccountService {
       if (statusChanged) {
         await this.audit.record(
           {
-            action: nextIsActive
-              ? AuditAction.StaffAccountActivated
-              : AuditAction.StaffAccountDeactivated,
+            action: nextIsActive ? AuditAction.StaffAccountActivated : AuditAction.StaffAccountDeactivated,
             outcome: AuditOutcome.Success,
             sourceIp,
             actorStaffAccountId: actor.staffAccountId,
@@ -820,9 +713,7 @@ export class StaffAccountService {
     const id = resolveAccountId(accountId);
     const actor = resolveActor(context);
     const sourceIp = resolveSourceIp(context);
-    const source: Record<string, unknown> = isRecord(command)
-      ? command
-      : {};
+    const source: Record<string, unknown> = isRecord(command) ? command : {};
     const newPassword =
       source.newPassword !== undefined
         ? source.newPassword
@@ -831,13 +722,8 @@ export class StaffAccountService {
           : source.password;
     const confirmed = isConfirmed(source.confirmed === true, options);
 
-    if (
-      typeof newPassword !== "string" ||
-      !isNewPasswordAllowed(newPassword)
-    ) {
-      throw new StaffAccountValidationError([
-        { field: "password", rule: PASSWORD_RULE },
-      ]);
+    if (typeof newPassword !== "string" || !isNewPasswordAllowed(newPassword)) {
+      throw new StaffAccountValidationError([{ field: "password", rule: PASSWORD_RULE }]);
     }
 
     assertConfirmed(id, ["password_reset"], confirmed);
@@ -866,11 +752,7 @@ export class StaffAccountService {
 
       await manager.save(target);
 
-      await this.sessions.revokeAllForAccount(
-        target.id,
-        "administrator_password_reset",
-        manager,
-      );
+      await this.sessions.revokeAllForAccount(target.id, "administrator_password_reset", manager);
 
       await this.audit.record(
         {
@@ -930,10 +812,7 @@ export class StaffAccountService {
   }
 
   /** Convenience aliases matching the design's StaffAccountService name. */
-  async create(
-    command: CreateStaffAccountCommand,
-    context: StaffAccountActorContext,
-  ): Promise<StaffAccountView> {
+  async create(command: CreateStaffAccountCommand, context: StaffAccountActorContext): Promise<StaffAccountView> {
     return this.createAccount(command, context);
   }
 
@@ -969,8 +848,4 @@ export {
   LastActiveAdministratorError as LastActiveAdminError,
 };
 export type { AccountStatus } from "./staff-account.entity";
-export {
-  ACCOUNT_STATUSES,
-  STAFF_ROLES,
-  StaffRole,
-} from "./staff-account.entity";
+export { ACCOUNT_STATUSES, STAFF_ROLES, StaffRole } from "./staff-account.entity";

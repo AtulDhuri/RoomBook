@@ -11,9 +11,11 @@ const ACCOUNT_ID = "6f0f7d6f-56f3-4c9a-a6f6-1f0b4f57e001";
 
 function render(view: string, model: unknown): Promise<string> {
   const app = express();
-  (app as unknown as {
-    setLocal(key: string, value: unknown): unknown;
-  }).setLocal = (key, value) => app.set(key, value);
+  (
+    app as unknown as {
+      setLocal(key: string, value: unknown): unknown;
+    }
+  ).setLocal = (key, value) => app.set(key, value);
   configureHandlebarsViews(app as never, {
     viewsDirectory: join(__dirname, "..", "..", "..", "views"),
   });
@@ -62,8 +64,7 @@ function confirmation(overrides: Record<string, unknown> = {}) {
   return {
     action: "deactivation",
     title: "Deactivate this staff member?",
-    consequence:
-      "They will no longer be able to sign in, and their current sessions will end.",
+    consequence: "They will no longer be able to sign in, and their current sessions will end.",
     confirmLabel: "Deactivate staff member",
     cancelLabel: "Cancel",
     confirmIntent: "confirm-deactivation",
@@ -78,9 +79,7 @@ describe("staff-account administration pages", () => {
     const html = await render("staff/list", {
       ...layout,
       pageTitle: "Staff members",
-      accounts: [
-        account({ displayName: "Sam <script>alert('x')</script>" }),
-      ],
+      accounts: [account({ displayName: "Sam <script>alert('x')</script>" })],
       feedback: { kind: "success", text: "Staff member added." },
     });
 
@@ -103,17 +102,15 @@ describe("staff-account administration pages", () => {
         role: StaffRole.Staff,
         status: "active",
       },
-      fieldErrors: [
-        { field: "loginIdentifier", message: "Enter a staff login." },
-      ],
+      fieldErrors: [{ field: "loginIdentifier", message: "Enter a staff login." }],
     });
 
-    expect(html).toContain('method="post" action="/staff"');
-    expect(html).toContain('name="_csrf" value="csrf-token"');
-    expect(html).toContain('name="action" value="create"');
-    expect(html).toContain('name="intent" value="create"');
-    expect(html).toContain('<option value="Staff" selected>');
-    expect(html).toContain('<option value="active" selected>');
+    expect(html).toMatch(/method="post"\s+action="\/staff"/);
+    expect(html).toMatch(/name="_csrf"\s+value="csrf-token"/);
+    expect(html).toMatch(/name="action"\s+value="create"/);
+    expect(html).toMatch(/name="intent"\s+value="create"/);
+    expect(html).toMatch(/<option\s+value="Staff"\s+selected\s*>/);
+    expect(html).toMatch(/<option\s+value="active"\s+selected\s*>/);
     expect(html).toContain("Sam &lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;");
     expect(html).not.toContain("<script>alert('x')</script>");
     expect(html).toContain("Login identifier: Enter a staff login.");
@@ -132,25 +129,19 @@ describe("staff-account administration pages", () => {
         role: StaffRole.Admin,
         status: "deactivated",
       },
-      fieldErrors: [
-        { field: "displayName", message: "Enter a display name." },
-      ],
+      fieldErrors: [{ field: "displayName", message: "Enter a display name." }],
     });
 
-    expect(html).toContain(
-      `method="post" action="/staff/${ACCOUNT_ID}"`,
-    );
-    expect(html).toContain('name="action" value="save"');
-    expect(html).toContain('name="intent" value="save"');
+    expect(html).toMatch(new RegExp(`method="post"\\s+action="/staff/${ACCOUNT_ID}"`));
+    expect(html).toMatch(/name="action"\s+value="save"/);
+    expect(html).toMatch(/name="intent"\s+value="save"/);
     expect(html).toContain(">Save changes</button>");
-    expect(html).toContain('name="intent" value="deactivate"');
-    expect(html).toContain('name="intent" value="demote"');
-    expect(html).toContain(
-      `action="/staff/${ACCOUNT_ID}/password"`,
-    );
-    expect(html).toContain('name="intent" value="reset-password"');
-    expect(html).toContain('<option value="Admin" selected>');
-    expect(html).toContain('<option value="deactivated" selected>');
+    expect(html).toMatch(/name="intent"\s+value="deactivate"/);
+    expect(html).toMatch(/name="intent"\s+value="demote"/);
+    expect(html).toContain(`action="/staff/${ACCOUNT_ID}/password"`);
+    expect(html).toMatch(/name="intent"\s+value="reset-password"/);
+    expect(html).toMatch(/<option\s+value="Admin"\s+selected\s*>/);
+    expect(html).toMatch(/<option\s+value="deactivated"\s+selected\s*>/);
     expect(html).not.toMatch(/name="newPassword"[^>]*value=/);
     expect(html.match(/button button-primary/g)).toHaveLength(1);
   });
@@ -169,15 +160,13 @@ describe("staff-account administration pages", () => {
     });
 
     expect(html).toContain("Deactivate this staff member?");
-    expect(html).toContain(
-      "Staff member:</strong> Sam &lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;",
-    );
+    expect(html).toContain("Staff member:</strong> Sam &lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;");
     expect(html).toContain("no longer be able to sign in");
-    expect(html).toContain('name="action" value="confirm-deactivation"');
-    expect(html).toContain('name="intent" value="confirm-deactivation"');
-    expect(html).toContain('name="displayName" value="Sam &lt;script&gt;');
-    expect(html).toContain('name="status" value="deactivated"');
-    expect(html).toContain('name="intent" value="cancel"');
+    expect(html).toMatch(/name="action"\s+value="confirm-deactivation"/);
+    expect(html).toMatch(/name="intent"\s+value="confirm-deactivation"/);
+    expect(html).toMatch(/name="displayName"\s+value="Sam &lt;script&gt;/);
+    expect(html).toMatch(/name="status"\s+value="deactivated"/);
+    expect(html).toMatch(/name="intent"\s+value="cancel"/);
     expect(html).toContain(">Cancel</button>");
     expect(html).toContain("data-confirmation-cancel");
     expect(html).not.toContain("<script>alert('x')</script>");
@@ -192,8 +181,7 @@ describe("staff-account administration pages", () => {
       confirmation: confirmation({
         action: "password_reset",
         title: "Set a new initial password?",
-        consequence:
-          "They will be signed out and must change this password the next time they sign in.",
+        consequence: "They will be signed out and must change this password the next time they sign in.",
         confirmLabel: "Set new initial password",
         confirmIntent: "confirm-password-reset",
         requiresPassword: true,
@@ -201,11 +189,9 @@ describe("staff-account administration pages", () => {
       form: {},
     });
 
-    expect(html).toContain(
-      `action="/staff/${ACCOUNT_ID}/password"`,
-    );
-    expect(html).toContain('name="action" value="confirm-password-reset"');
-    expect(html).toContain('name="intent" value="confirm-password-reset"');
+    expect(html).toContain(`action="/staff/${ACCOUNT_ID}/password"`);
+    expect(html).toMatch(/name="action"\s+value="confirm-password-reset"/);
+    expect(html).toMatch(/name="intent"\s+value="confirm-password-reset"/);
     expect(html).toContain('name="newPassword"');
     expect(html).toContain('autocomplete="new-password"');
     expect(html).not.toMatch(/name="newPassword"[^>]*value=/);

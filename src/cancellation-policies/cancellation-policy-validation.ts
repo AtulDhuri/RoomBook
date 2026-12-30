@@ -11,8 +11,7 @@ export const LATE_CHARGE_TYPES = ["none", "fixed", "percent"] as const;
 export type LateChargeType = (typeof LATE_CHARGE_TYPES)[number];
 
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
-const CANONICAL_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INTEGER_PATTERN = /^[0-9]+$/;
 const DECIMAL_PATTERN = /^([0-9]+)(?:\.([0-9]{1,2}))?$/;
 
@@ -31,9 +30,7 @@ export function normalizeCancellationPolicyName(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function isCancellationPolicyNameValid(
-  value: unknown,
-): value is string {
+export function isCancellationPolicyNameValid(value: unknown): value is string {
   if (typeof value !== "string") {
     return false;
   }
@@ -78,9 +75,7 @@ export function parseCutoffDays(value: unknown): number | null {
 }
 
 export function isLateChargeType(value: unknown): value is LateChargeType {
-  return (
-    value === "none" || value === "fixed" || value === "percent"
-  );
+  return value === "none" || value === "fixed" || value === "percent";
 }
 
 /**
@@ -88,9 +83,7 @@ export function isLateChargeType(value: unknown): value is LateChargeType {
  * floating-point arithmetic. Leading zeroes are canonicalized and at most
  * two fractional digits are accepted.
  */
-export function parseExactPolicyAmount(
-  value: unknown,
-): ExactPolicyAmount | null {
+export function parseExactPolicyAmount(value: unknown): ExactPolicyAmount | null {
   if (typeof value !== "string") {
     return null;
   }
@@ -124,10 +117,7 @@ export function parseExactPolicyAmount(
  * Validates the type-specific late-charge value and returns its canonical
  * decimal string. `none` requires a blank or zero value and stores 0.00.
  */
-export function parseLateChargeValue(
-  type: LateChargeType,
-  value: unknown,
-): string | null {
+export function parseLateChargeValue(type: LateChargeType, value: unknown): string | null {
   if (type === "none") {
     if (value === undefined || value === null) {
       return "0.00";
@@ -138,9 +128,7 @@ export function parseLateChargeValue(
     }
 
     const amount = parseExactPolicyAmount(value);
-    return amount !== null && amount.minorUnits === 0
-      ? "0.00"
-      : null;
+    return amount !== null && amount.minorUnits === 0 ? "0.00" : null;
   }
 
   const amount = parseExactPolicyAmount(value);
@@ -149,15 +137,11 @@ export function parseLateChargeValue(
   }
 
   const maximum =
-    type === "fixed"
-      ? CANCELLATION_POLICY_FIXED_MAX_MINOR_UNITS
-      : CANCELLATION_POLICY_PERCENT_MAX_MINOR_UNITS;
+    type === "fixed" ? CANCELLATION_POLICY_FIXED_MAX_MINOR_UNITS : CANCELLATION_POLICY_PERCENT_MAX_MINOR_UNITS;
 
   return amount.minorUnits <= maximum ? amount.normalized : null;
 }
 
-export function isCancellationPolicyUuid(
-  value: unknown,
-): value is string {
+export function isCancellationPolicyUuid(value: unknown): value is string {
   return typeof value === "string" && CANONICAL_UUID.test(value);
 }

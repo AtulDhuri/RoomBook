@@ -37,14 +37,14 @@ Do not use `MYSQL_PWD` in shared shell profiles or CI logs, and do not enable sh
 
 All migration commands build first, so the compiled data source and migrations in `dist` match the current source. They load the same validated `DB_*`, session, cookie, and rate-limit settings as HTTP startup.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run build` | Compile the application without connecting to MySQL or running a migration. |
-| `npm run migration:show` | Build and show each registered migration as executed (`[X]`) or pending (`[ ]`). |
-| `npm run migration:run` | Build and apply pending migrations in version order, recording each successful migration. |
+| Command                    | Purpose                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `npm run build`            | Compile the application without connecting to MySQL or running a migration.                                   |
+| `npm run migration:show`   | Build and show each registered migration as executed (`[X]`) or pending (`[ ]`).                              |
+| `npm run migration:run`    | Build and apply pending migrations in version order, recording each successful migration.                     |
 | `npm run migration:revert` | Build and explicitly revert the last recorded migration by calling its `down` method and removing its record. |
-| `npm run bootstrap:admin` | Build and run the separate one-time Administrator command. |
-| `npm start` | Start the compiled HTTP process; it verifies MySQL but does not migrate or bootstrap. |
+| `npm run bootstrap:admin`  | Build and run the separate one-time Administrator command.                                                    |
+| `npm start`                | Start the compiled HTTP process; it verifies MySQL but does not migrate or bootstrap.                         |
 
 `migration:revert` is an operator action, not an automatic rollback. The Phase 1 foundation migration intentionally has a manual/no-op `down` method so it cannot silently remove tables or rows. Running `migration:revert` for that migration removes its TypeORM execution record only; it does **not** undo schema or data. Restore the pre-migration backup for a real rollback.
 
@@ -122,16 +122,16 @@ Phase 2 migrations only add tables. They never alter, drop, or change Phase 1 ta
 
 ### 2. Phase 2 migrations, in order
 
-| Migration | Tables added |
-| --- | --- |
-| `Phase2RoomManagement1798267582676` | `rooms` |
-| `Phase2RoomPricing1798267582677` | `room_price_overrides` |
-| `Phase2CancellationPolicies1798267582678` | `cancellation_policies` (plus a seeded default policy) |
-| `Phase2Guests1798267582679` | `guests` |
-| `Phase2GuestPreferences1798267582680` | `guest_preferences` |
+| Migration                                   | Tables added                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `Phase2RoomManagement1798267582676`         | `rooms`                                                                                 |
+| `Phase2RoomPricing1798267582677`            | `room_price_overrides`                                                                  |
+| `Phase2CancellationPolicies1798267582678`   | `cancellation_policies` (plus a seeded default policy)                                  |
+| `Phase2Guests1798267582679`                 | `guests`                                                                                |
+| `Phase2GuestPreferences1798267582680`       | `guest_preferences`                                                                     |
 | `Phase2AvailabilityFoundation1798267582681` | `property_settings` (seeded `INR`, `Asia/Kolkata`), `bookings`, `booking_nightly_rates` |
-| `Phase2Payments1798267582682` | `payments` |
-| `Phase2FoodOrderNotes1798267582683` | `booking_food_notes` |
+| `Phase2Payments1798267582682`               | `payments`                                                                              |
+| `Phase2FoodOrderNotes1798267582683`         | `booking_food_notes`                                                                    |
 
 Every `down` method is an intentional no-op. `npm run migration:revert` removes only the TypeORM record and leaves the schema and data in place, so do not use it as a rollback.
 
@@ -156,6 +156,7 @@ Every `down` method is an intentional no-op. `npm run migration:revert` removes 
    ```
 
    Never drop or change Phase 1 tables. Existing Phase 2 audit rows stay in `audit_events`.
+
 4. Run `npm run migration:show`. Only the Phase 1 migration should be executed.
 
 Offline payments are manual records. Payments rolled back with the database must be re-entered from the paper or bank receipts.

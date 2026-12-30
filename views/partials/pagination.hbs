@@ -1,17 +1,39 @@
 {{#if pagination}}
-  <nav class="pagination" aria-label="{{pagination.label}}">
-    <p class="pagination-summary">Showing {{pagination.fromItem}}–{{pagination.toItem}} of {{pagination.totalItems}}</p>
+  <nav
+    class="pagination"
+    aria-label="{{pagination.label}}"
+  >
+    <p class="pagination-summary">
+      Showing
+      {{pagination.fromItem}}–{{pagination.toItem}}
+      of
+      {{pagination.totalItems}}
+    </p>
     <div class="pagination-controls">
       {{#if pagination.previousHref}}
-        <a class="button button-secondary pagination-link" href="{{pagination.previousHref}}" rel="prev">Previous</a>
+        <a
+          class="button button-secondary pagination-link"
+          href="{{pagination.previousHref}}"
+          rel="prev"
+        >Previous</a>
       {{else}}
-        <span class="button button-secondary pagination-link is-disabled" aria-disabled="true">Previous</span>
+        <span
+          class="button button-secondary pagination-link is-disabled"
+          aria-disabled="true"
+        >Previous</span>
       {{/if}}
       <span class="pagination-position">Page {{pagination.currentPage}} of {{pagination.totalPages}}</span>
       {{#if pagination.nextHref}}
-        <a class="button button-secondary pagination-link" href="{{pagination.nextHref}}" rel="next">Next</a>
+        <a
+          class="button button-secondary pagination-link"
+          href="{{pagination.nextHref}}"
+          rel="next"
+        >Next</a>
       {{else}}
-        <span class="button button-secondary pagination-link is-disabled" aria-disabled="true">Next</span>
+        <span
+          class="button button-secondary pagination-link is-disabled"
+          aria-disabled="true"
+        >Next</span>
       {{/if}}
     </div>
   </nav>

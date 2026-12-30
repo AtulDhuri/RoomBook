@@ -1,19 +1,10 @@
 import { readFileSync } from "node:fs";
 
-import {
-  DataSource,
-  DataSourceOptions,
-  EntitySchema,
-  MigrationInterface,
-} from "typeorm";
+import { DataSource, DataSourceOptions, EntitySchema, MigrationInterface } from "typeorm";
 
 import { AuditEvent } from "../audit/audit-event.entity";
-import {
-  LoginAttemptRecord,
-} from "../auth/login-attempt-record.entity";
-import {
-  LoginRateLimitBucket,
-} from "../auth/login-rate-limit-bucket.entity";
+import { LoginAttemptRecord } from "../auth/login-attempt-record.entity";
+import { LoginRateLimitBucket } from "../auth/login-rate-limit-bucket.entity";
 import { SessionRecord } from "../auth/session-record.entity";
 import { ApplicationBootstrapState } from "../cli/application-bootstrap-state.entity";
 import { BookingNightlyRate } from "../bookings/booking-nightly-rate.entity";
@@ -131,10 +122,7 @@ function sslOptions(database: AppConfig["database"]) {
   }
 
   const ca =
-    database.sslCaCert ??
-    (database.sslCaPath === undefined
-      ? undefined
-      : readFileSync(database.sslCaPath, "utf8"));
+    database.sslCaCert ?? (database.sslCaPath === undefined ? undefined : readFileSync(database.sslCaPath, "utf8"));
 
   return {
     ...(ca === undefined ? {} : { ca }),
@@ -191,10 +179,9 @@ export class DatabaseConnectionError extends Error {
   /** `code` is the driver's error code, such as a TLS or access failure. */
   constructor(code?: unknown) {
     super(
-      "Database connection failed. Verify MySQL availability and the configured DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, and DB_PASSWORD settings." +
-        (typeof code === "string" && /^[A-Z0-9_]+$/.test(code)
-          ? ` Error code: ${code}`
-          : ""),
+      "Database connection failed. Verify MySQL availability and the configured DB_HOST, DB_PORT, DB_NAME, " +
+        "DB_USERNAME, and DB_PASSWORD settings." +
+        (typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? ` Error code: ${code}` : ""),
     );
     this.name = "DatabaseConnectionError";
   }
@@ -206,9 +193,7 @@ export class DatabaseConnectionError extends Error {
  * will use for repositories, so connectivity is verified once without a
  * second throwaway connection.
  */
-export async function initializeDataSource(
-  dataSource: DataSource,
-): Promise<DataSource> {
+export async function initializeDataSource(dataSource: DataSource): Promise<DataSource> {
   try {
     if (!dataSource.isInitialized) {
       await dataSource.initialize();
@@ -223,9 +208,7 @@ export async function initializeDataSource(
 }
 
 /** Creates and initializes the shared data source from validated config. */
-export async function createInitializedDataSource(
-  config: AppConfig,
-): Promise<DataSource> {
+export async function createInitializedDataSource(config: AppConfig): Promise<DataSource> {
   return initializeDataSource(createDataSource(config));
 }
 
@@ -233,9 +216,7 @@ export async function createInitializedDataSource(
  * Creates the CLI data source from the same validated environment used by
  * the HTTP process. The migration CLI loads this file's default export.
  */
-export function createDataSourceFromEnvironment(
-  env: NodeJS.ProcessEnv = process.env,
-): DataSource {
+export function createDataSourceFromEnvironment(env: NodeJS.ProcessEnv = process.env): DataSource {
   return createDataSource(loadValidatedEnvironment(env).config);
 }
 

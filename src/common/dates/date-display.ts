@@ -7,20 +7,7 @@
 export const DATE_DISPLAY_TIME_ZONE = "Asia/Kolkata";
 export const DATE_DISPLAY_ZONE_LABEL = "IST";
 
-const ENGLISH_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
+const ENGLISH_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 const CANONICAL_DATE_PATTERN = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
 
@@ -41,9 +28,7 @@ const DISPLAY_FORMATTER = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** Reads a real calendar date in canonical `YYYY-MM-DD` form, else null. */
-export function parseCanonicalDateParts(
-  value: unknown,
-): CalendarDateParts | null {
+export function parseCanonicalDateParts(value: unknown): CalendarDateParts | null {
   if (typeof value !== "string") {
     return null;
   }
@@ -76,9 +61,7 @@ function assemble(parts: CalendarDateParts): string {
   return `${pad(parts.day)}/${ENGLISH_MONTHS[parts.month - 1]}/${pad(parts.year, 4)}`;
 }
 
-function zonedParts(
-  instant: Date,
-): (CalendarDateParts & { hour: number; minute: number }) | null {
+function zonedParts(instant: Date): (CalendarDateParts & { hour: number; minute: number }) | null {
   if (!(instant instanceof Date) || !Number.isFinite(instant.getTime())) {
     return null;
   }
@@ -97,11 +80,7 @@ function zonedParts(
   }
 
   const { year, month, day, hour, minute } = values;
-  if (
-    ![year, month, day, hour, minute].every(Number.isInteger) ||
-    month < 1 ||
-    month > 12
-  ) {
+  if (![year, month, day, hour, minute].every(Number.isInteger) || month < 1 || month > 12) {
     return null;
   }
 
@@ -121,9 +100,7 @@ export function formatDisplayDate(canonicalDate: string): string {
     throw new RangeError("A display date must be a canonical YYYY-MM-DD date.");
   }
 
-  const midday = new Date(
-    Date.UTC(parts.year, parts.month - 1, parts.day, 12, 0, 0),
-  );
+  const midday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, 12, 0, 0));
   const zoned = zonedParts(midday);
   if (zoned === null) {
     throw new RangeError("A display date could not be formatted.");
@@ -138,19 +115,14 @@ export function formatDisplayDate(canonicalDate: string): string {
  *
  * @throws RangeError when the instant is not a valid Date.
  */
-export function formatDisplayDateTime(
-  instant: Date,
-  options: { readonly includeZoneLabel?: boolean } = {},
-): string {
+export function formatDisplayDateTime(instant: Date, options: { readonly includeZoneLabel?: boolean } = {}): string {
   const zoned = zonedParts(instant);
   if (zoned === null) {
     throw new RangeError("A display instant must be a valid Date.");
   }
 
   const text = `${assemble(zoned)} ${pad(zoned.hour)}:${pad(zoned.minute)}`;
-  return options.includeZoneLabel === true
-    ? `${text} ${DATE_DISPLAY_ZONE_LABEL}`
-    : text;
+  return options.includeZoneLabel === true ? `${text} ${DATE_DISPLAY_ZONE_LABEL}` : text;
 }
 
 export const DateDisplay = Object.freeze({

@@ -39,15 +39,17 @@ export interface CancellationPolicyDefaultDto {
   readonly action: "default" | "set-default" | "make-default";
 }
 
-const NAME_RULE = `Enter a policy name of ${CANCELLATION_POLICY_NAME_MIN_CHARACTERS} to ${CANCELLATION_POLICY_NAME_MAX_CHARACTERS} characters.`;
-const CUTOFF_RULE = `Enter a whole-number cutoff from ${CANCELLATION_POLICY_CUTOFF_MIN_DAYS} to ${CANCELLATION_POLICY_CUTOFF_MAX_DAYS} days.`;
+const NAME_RULE =
+  `Enter a policy name of ${CANCELLATION_POLICY_NAME_MIN_CHARACTERS} to ` +
+  `${CANCELLATION_POLICY_NAME_MAX_CHARACTERS} characters.`;
+const CUTOFF_RULE =
+  `Enter a whole-number cutoff from ${CANCELLATION_POLICY_CUTOFF_MIN_DAYS} to ` +
+  `${CANCELLATION_POLICY_CUTOFF_MAX_DAYS} days.`;
 const TYPE_RULE = "Choose no late charge, a fixed amount, or a percentage.";
-const VALUE_RULE =
-  "Enter the late-charge value that matches the selected type.";
+const VALUE_RULE = "Enter the late-charge value that matches the selected type.";
 const STATUS_RULE = "Choose active or deactivated.";
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const UUID_RULE = "Choose a valid cancellation policy.";
 const DEFAULT_RULE = "Choose whether to make this the default policy.";
 
@@ -62,39 +64,21 @@ const CREATE_FIELDS = new Set([
   "isDefault",
 ]);
 
-const UPDATE_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "name",
-  "cutoffDays",
-  "lateChargeType",
-  "lateChargeValue",
-]);
+const UPDATE_FIELDS = new Set(["_csrf", "intent", "action", "name", "cutoffDays", "lateChargeType", "lateChargeValue"]);
 
-const STATUS_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "status",
-]);
+const STATUS_FIELDS = new Set(["_csrf", "intent", "action", "status"]);
 
 const DEFAULT_FIELDS = new Set(["_csrf", "intent", "action"]);
 
 const CREATE_ACTIONS = new Set(["create", "save"]);
 const UPDATE_ACTIONS = new Set(["save", "update"]);
-const STATUS_ACTIONS: Readonly<Record<string, CancellationPolicyStatus>> =
-  Object.freeze({
-    activate: "active",
-    reactivate: "active",
-    deactivate: "deactivated",
-    "confirm-deactivation": "deactivated",
-  });
-const DEFAULT_ACTIONS = new Set([
-  "default",
-  "set-default",
-  "make-default",
-]);
+const STATUS_ACTIONS: Readonly<Record<string, CancellationPolicyStatus>> = Object.freeze({
+  activate: "active",
+  reactivate: "active",
+  deactivate: "deactivated",
+  "confirm-deactivation": "deactivated",
+});
+const DEFAULT_ACTIONS = new Set(["default", "set-default", "make-default"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -118,10 +102,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -132,9 +113,7 @@ function rejectUnknownFields(
 
 function requireFormBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new CancellationPolicyValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new CancellationPolicyValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -205,12 +184,7 @@ function parseType(
   source: Record<string, unknown>,
   issues: CancellationPolicyFieldIssue[],
 ): "none" | "fixed" | "percent" | undefined {
-  const raw = readString(
-    source,
-    "lateChargeType",
-    TYPE_RULE,
-    issues,
-  );
+  const raw = readString(source, "lateChargeType", TYPE_RULE, issues);
   if (raw === undefined) {
     return undefined;
   }
@@ -236,12 +210,7 @@ function parseValue(
     return undefined;
   }
 
-  const raw = readString(
-    source,
-    "lateChargeValue",
-    VALUE_RULE,
-    issues,
-  );
+  const raw = readString(source, "lateChargeValue", VALUE_RULE, issues);
   if (raw === undefined) {
     return undefined;
   }
@@ -261,10 +230,7 @@ function parseValue(
   return normalized;
 }
 
-function parseIsDefault(
-  source: Record<string, unknown>,
-  issues: CancellationPolicyFieldIssue[],
-): boolean {
+function parseIsDefault(source: Record<string, unknown>, issues: CancellationPolicyFieldIssue[]): boolean {
   if (!hasOwn(source, "isDefault")) {
     return false;
   }
@@ -282,18 +248,14 @@ function parseIsDefault(
   return raw === "true";
 }
 
-function throwIfInvalid(
-  issues: readonly CancellationPolicyFieldIssue[],
-): void {
+function throwIfInvalid(issues: readonly CancellationPolicyFieldIssue[]): void {
   if (issues.length > 0) {
     throw new CancellationPolicyValidationError(issues);
   }
 }
 
 /** Parses the new cancellation-policy form with a strict field allowlist. */
-export function parseCreateCancellationPolicyDto(
-  body: unknown,
-): CreateCancellationPolicyDto {
+export function parseCreateCancellationPolicyDto(body: unknown): CreateCancellationPolicyDto {
   const source = requireFormBody(body);
   const issues: CancellationPolicyFieldIssue[] = [];
   rejectUnknownFields(source, CREATE_FIELDS, issues);
@@ -305,12 +267,7 @@ export function parseCreateCancellationPolicyDto(
     issues.push({ field: "name", rule: NAME_RULE });
   }
 
-  const rawCutoff = readString(
-    source,
-    "cutoffDays",
-    CUTOFF_RULE,
-    issues,
-  );
+  const rawCutoff = readString(source, "cutoffDays", CUTOFF_RULE, issues);
   const cutoffDays = parseCutoffDays(rawCutoff);
   if (rawCutoff === undefined || cutoffDays === null) {
     issues.push({ field: "cutoffDays", rule: CUTOFF_RULE });
@@ -321,16 +278,8 @@ export function parseCreateCancellationPolicyDto(
     issues.push({ field: "lateChargeType", rule: TYPE_RULE });
   }
 
-  const lateChargeValue = parseValue(
-    source,
-    lateChargeType,
-    issues,
-  );
-  if (
-    lateChargeValue === undefined &&
-    !hasOwn(source, "lateChargeValue") &&
-    lateChargeType !== "none"
-  ) {
+  const lateChargeValue = parseValue(source, lateChargeType, issues);
+  if (lateChargeValue === undefined && !hasOwn(source, "lateChargeValue") && lateChargeType !== "none") {
     issues.push({ field: "lateChargeValue", rule: VALUE_RULE });
   }
 
@@ -351,9 +300,7 @@ export function parseCreateCancellationPolicyDto(
  * Parses a policy edit. Omitted fields are preserved by the service; supplied
  * values are validated as a complete resulting policy.
  */
-export function parseUpdateCancellationPolicyDto(
-  body: unknown,
-): UpdateCancellationPolicyDto {
+export function parseUpdateCancellationPolicyDto(body: unknown): UpdateCancellationPolicyDto {
   const source = requireFormBody(body);
   const issues: CancellationPolicyFieldIssue[] = [];
   rejectUnknownFields(source, UPDATE_FIELDS, issues);
@@ -377,12 +324,7 @@ export function parseUpdateCancellationPolicyDto(
   }
 
   if (hasOwn(source, "cutoffDays")) {
-    const rawCutoff = readString(
-      source,
-      "cutoffDays",
-      CUTOFF_RULE,
-      issues,
-    );
+    const rawCutoff = readString(source, "cutoffDays", CUTOFF_RULE, issues);
     const cutoffDays = parseCutoffDays(rawCutoff);
     if (rawCutoff === undefined || cutoffDays === null) {
       issues.push({ field: "cutoffDays", rule: CUTOFF_RULE });
@@ -396,11 +338,7 @@ export function parseUpdateCancellationPolicyDto(
     dto.lateChargeType = lateChargeType;
   }
 
-  const lateChargeValue = parseValue(
-    source,
-    lateChargeType,
-    issues,
-  );
+  const lateChargeValue = parseValue(source, lateChargeType, issues);
   if (lateChargeValue !== undefined) {
     dto.lateChargeValue = lateChargeValue;
   }
@@ -422,27 +360,16 @@ export function parseUpdateCancellationPolicyDto(
 }
 
 /** Parses the activate/deactivate form. */
-export function parseCancellationPolicyStatusDto(
-  body: unknown,
-): CancellationPolicyStatusDto {
+export function parseCancellationPolicyStatusDto(body: unknown): CancellationPolicyStatusDto {
   const source = requireFormBody(body);
   const issues: CancellationPolicyFieldIssue[] = [];
   rejectUnknownFields(source, STATUS_FIELDS, issues);
 
-  const action = readAction(
-    source,
-    new Set(Object.keys(STATUS_ACTIONS)),
-    issues,
-  );
+  const action = readAction(source, new Set(Object.keys(STATUS_ACTIONS)), issues);
 
   let status: CancellationPolicyStatus | undefined;
   if (hasOwn(source, "status")) {
-    const rawStatus = readString(
-      source,
-      "status",
-      STATUS_RULE,
-      issues,
-    );
+    const rawStatus = readString(source, "status", STATUS_RULE, issues);
     if (rawStatus !== undefined) {
       if (rawStatus !== "active" && rawStatus !== "deactivated") {
         issues.push({ field: "status", rule: STATUS_RULE });
@@ -474,9 +401,7 @@ export function parseCancellationPolicyStatusDto(
 }
 
 /** Parses the make-default form. */
-export function parseCancellationPolicyDefaultDto(
-  body: unknown,
-): CancellationPolicyDefaultDto {
+export function parseCancellationPolicyDefaultDto(body: unknown): CancellationPolicyDefaultDto {
   const source = requireFormBody(body);
   const issues: CancellationPolicyFieldIssue[] = [];
   rejectUnknownFields(source, DEFAULT_FIELDS, issues);
@@ -496,9 +421,7 @@ export function parseCancellationPolicyDefaultDto(
 /** Rejects malformed route identifiers before any service lookup or write. */
 export function parseCancellationPolicyId(value: unknown): string {
   if (!isCancellationPolicyUuid(value)) {
-    throw new CancellationPolicyValidationError([
-      { field: "id", rule: UUID_RULE },
-    ]);
+    throw new CancellationPolicyValidationError([{ field: "id", rule: UUID_RULE }]);
   }
 
   return value.toLowerCase();

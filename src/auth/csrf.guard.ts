@@ -9,28 +9,14 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 
-import {
-  CSRF_SECRET_BYTES,
-  CSRF_TOKEN_FIELD_NAME,
-  CsrfService,
-  CsrfSessionBinding,
-} from "./csrf.service";
+import { CSRF_SECRET_BYTES, CSRF_TOKEN_FIELD_NAME, CsrfService, CsrfSessionBinding } from "./csrf.service";
 import type { ResolvedSession } from "./session.service";
 
 /** HTTP methods that do not change state and therefore need no CSRF token. */
-export const CSRF_SAFE_METHODS = Object.freeze([
-  "GET",
-  "HEAD",
-  "OPTIONS",
-] as const);
+export const CSRF_SAFE_METHODS = Object.freeze(["GET", "HEAD", "OPTIONS"] as const);
 
 /** HTTP methods that must carry a body-only CSRF token on registered routes. */
-export const CSRF_UNSAFE_METHODS = Object.freeze([
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-] as const);
+export const CSRF_UNSAFE_METHODS = Object.freeze(["POST", "PUT", "PATCH", "DELETE"] as const);
 
 /**
  * Canonical request property for the resolved session.
@@ -50,8 +36,7 @@ export const CSRF_SESSION_REQUEST_KEYS = Object.freeze([
   "authSession",
 ] as const);
 
-export const CSRF_REJECTION_MESSAGE =
-  "The request could not be validated. Return to the form and try again.";
+export const CSRF_REJECTION_MESSAGE = "The request could not be validated. Return to the form and try again.";
 
 /** Fixed HTTP 403 response. The submitted token is never included. */
 export class CsrfRejectedException extends ForbiddenException {
@@ -160,10 +145,7 @@ export class CsrfGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const http = context.switchToHttp();
     const request = http.getRequest<CsrfRequest | undefined>();
-    const method =
-      typeof request?.method === "string"
-        ? request.method.toUpperCase()
-        : "";
+    const method = typeof request?.method === "string" ? request.method.toUpperCase() : "";
 
     // CSRF is required for state-changing methods. Safe methods remain
     // usable when a route decorator is reused for a read-only handler.
@@ -174,11 +156,7 @@ export class CsrfGuard implements CanActivate {
     const session = this.resolveSession(http, request);
     const token = extractCsrfTokenFromBody(request?.body);
 
-    if (
-      session === null ||
-      token === null ||
-      !this.csrfService.validateToken(session, token)
-    ) {
+    if (session === null || token === null || !this.csrfService.validateToken(session, token)) {
       throw new CsrfRejectedException();
     }
 
@@ -202,9 +180,7 @@ export class CsrfGuard implements CanActivate {
       return null;
     }
 
-    const response = http.getResponse<
-      { locals?: Record<string, unknown> } | undefined
-    >();
+    const response = http.getResponse<{ locals?: Record<string, unknown> } | undefined>();
 
     return readCsrfSession(response?.locals);
   }

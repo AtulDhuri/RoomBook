@@ -1,16 +1,8 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from "@nestjs/common";
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request, Response } from "express";
 
-import {
-  getRoutePermission,
-  isProtectedPageRead,
-} from "./authentication.guard";
+import { getRoutePermission, isProtectedPageRead } from "./authentication.guard";
 import { evaluatePermission } from "./permissions";
 import { getRequestSession } from "./session.middleware";
 import { refuseSignedOut } from "./session-return";
@@ -41,19 +33,13 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const decision = evaluatePermission(
-      permission,
-      getRequestSession(request),
-    );
+    const decision = evaluatePermission(permission, getRequestSession(request));
 
     if (decision === "allow") {
       return true;
     }
 
-    if (
-      decision === "unauthenticated" &&
-      (isProtectedPageRead(request) || prefersJson(request))
-    ) {
+    if (decision === "unauthenticated" && (isProtectedPageRead(request) || prefersJson(request))) {
       refuseSignedOut(request, response);
       return false;
     }
@@ -67,17 +53,5 @@ export const RoleGuard = RolesGuard;
 export const AuthorizationGuard = RolesGuard;
 
 // Convenience re-exports for route modules that keep guard imports together.
-export {
-  Authenticated,
-  PERMISSION_KEY,
-  PERMISSION_MAP,
-  PERMISSION_METADATA_KEY,
-  Public,
-  Roles,
-} from "./permissions";
-export type {
-  Permission,
-  PermissionDecision,
-  PermissionPolicy,
-  PermissionSubject,
-} from "./permissions";
+export { Authenticated, PERMISSION_KEY, PERMISSION_MAP, PERMISSION_METADATA_KEY, Public, Roles } from "./permissions";
+export type { Permission, PermissionDecision, PermissionPolicy, PermissionSubject } from "./permissions";

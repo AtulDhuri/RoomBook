@@ -71,9 +71,7 @@ export function agreedStay(totalRupees: number, nightCount: number): AgreedStay 
     return null;
   }
   return {
-    nights: splitRupees(totalRupees, new Array<number>(nightCount).fill(1)).map(
-      (rupees) => `${rupees}.00`,
-    ),
+    nights: splitRupees(totalRupees, new Array<number>(nightCount).fill(1)).map((rupees) => `${rupees}.00`),
     nightlyRate: `${Math.round(totalRupees / nightCount)}.00`,
     total: `${totalRupees}.00`,
   };

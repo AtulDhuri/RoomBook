@@ -1,7 +1,4 @@
-import {
-  InventoryLockConflictError,
-  InventoryLockService,
-} from "../../../src/bookings/inventory-lock.service";
+import { InventoryLockConflictError, InventoryLockService } from "../../../src/bookings/inventory-lock.service";
 
 const ROOM = "00000000-0000-4000-8000-000000000001";
 const deadlock = () => Object.assign(new Error("deadlock"), { code: "ER_LOCK_DEADLOCK", errno: 1213 });

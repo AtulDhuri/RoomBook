@@ -15,10 +15,7 @@ import {
 } from "./auth/admin-path-authorization.middleware";
 import { SessionRecord } from "./auth/session-record.entity";
 import { SessionService } from "./auth/session.service";
-import {
-  getRequestSession,
-  registerSessionMiddleware,
-} from "./auth/session.middleware";
+import { getRequestSession, registerSessionMiddleware } from "./auth/session.middleware";
 import { createHiddenLoginMiddleware, readLoginPaths } from "./auth/hidden-login";
 import { AppModule } from "./app.module";
 import { configureCommonHttp } from "./common/http/common-http.setup";
@@ -26,13 +23,8 @@ import { configureDesktopOnly } from "./common/http/desktop-only";
 import { configureTransportSecurity } from "./common/http/transport-security";
 import { configureHandlebarsViews } from "./common/views/handlebars-view";
 import { ValidatedEnvironment } from "./config/app-config";
-import {
-  EnvironmentValidationError,
-  loadValidatedEnvironment,
-} from "./config/env.validation";
-import {
-  DatabaseConnectionError,
-} from "./database/data-source";
+import { EnvironmentValidationError, loadValidatedEnvironment } from "./config/env.validation";
+import { DatabaseConnectionError } from "./database/data-source";
 
 /**
  * Bootstrap-only settings must not remain available to the normal HTTP
@@ -58,16 +50,10 @@ function removeBootstrapCredentialsFromHttpProcess(): void {
  * environment value is never part of EnvironmentValidationError and is
  * deliberately never printed.
  */
-function reportEnvironmentValidationFailure(
-  error: EnvironmentValidationError,
-): void {
-  const diagnostics = error.issues
-    .map((issue) => `${issue.setting}: ${issue.rule}`)
-    .join("\n");
+function reportEnvironmentValidationFailure(error: EnvironmentValidationError): void {
+  const diagnostics = error.issues.map((issue) => `${issue.setting}: ${issue.rule}`).join("\n");
 
-  process.stderr.write(
-    `Environment configuration is invalid.\n${diagnostics}\n`,
-  );
+  process.stderr.write(`Environment configuration is invalid.\n${diagnostics}\n`);
 }
 
 /**
@@ -75,9 +61,7 @@ function reportEnvironmentValidationFailure(
  * connection errors are never printed because they can contain the configured
  * password or other connection settings.
  */
-function reportDatabaseConnectionFailure(
-  error: DatabaseConnectionError,
-): void {
+function reportDatabaseConnectionFailure(error: DatabaseConnectionError): void {
   process.stderr.write(`${error.message}\n`);
 }
 
@@ -103,20 +87,17 @@ async function bootstrap(): Promise<void> {
   }
 
   const { tlsCertPath, tlsKeyPath } = validated.config.http ?? {};
-  const app = await NestFactory.create<NestExpressApplication>(
-    AppModule.register(validated),
-    {
-      bodyParser: false,
-      ...(tlsCertPath !== undefined && tlsKeyPath !== undefined
-        ? {
-            httpsOptions: {
-              cert: readFileSync(tlsCertPath),
-              key: readFileSync(tlsKeyPath),
-            },
-          }
-        : {}),
-    },
-  );
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(validated), {
+    bodyParser: false,
+    ...(tlsCertPath !== undefined && tlsKeyPath !== undefined
+      ? {
+          httpsOptions: {
+            cert: readFileSync(tlsCertPath),
+            key: readFileSync(tlsKeyPath),
+          },
+        }
+      : {}),
+  });
   // Close the database pool cleanly when a supervisor stops the process.
   app.enableShutdownHooks();
 
@@ -142,22 +123,13 @@ async function bootstrap(): Promise<void> {
     validated.config,
   );
 
-  registerSessionMiddleware(
-    httpAdapter,
-    sessionService,
-    validated.config,
-  );
+  registerSessionMiddleware(httpAdapter, sessionService, validated.config);
 
   // Anonymous visitors get the public landing page. A resolved session keeps
   // the original authenticated root dashboard and post-login destination.
   app.use((request: Request, response: Response, next: NextFunction) => {
-    const signedIn = getRequestSession(request)?.account !== null &&
-      getRequestSession(request)?.account !== undefined;
-    if (
-      (request.method !== "GET" && request.method !== "HEAD") ||
-      request.path !== "/" ||
-      signedIn
-    ) {
+    const signedIn = getRequestSession(request)?.account !== null && getRequestSession(request)?.account !== undefined;
+    if ((request.method !== "GET" && request.method !== "HEAD") || request.path !== "/" || signedIn) {
       next();
       return;
     }
@@ -165,9 +137,7 @@ async function bootstrap(): Promise<void> {
     response
       .status(200)
       .type("html")
-      .send(
-        '<!doctype html><html><body bgcolor="#ffffff" text="#000000"><small>Hello World</small></body></html>',
-      );
+      .send('<!doctype html><html><body bgcolor="#ffffff" text="#000000"><small>Hello World</small></body></html>');
   });
 
   if (loginPaths !== null) {

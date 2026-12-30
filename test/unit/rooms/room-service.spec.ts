@@ -38,36 +38,20 @@ function harness(initialRooms: Room[] = []) {
   const store = { rooms: [...initialRooms] };
 
   const manager = {
-    findOne: jest.fn(
-      async (
-        _entity: unknown,
-        options: { where: { id?: string; roomNumber?: string } },
-      ) => {
-        if (options.where.id !== undefined) {
-          return (
-            store.rooms.find(
-              (room) => room.id === options.where.id,
-            ) ?? null
-          );
-        }
+    findOne: jest.fn(async (_entity: unknown, options: { where: { id?: string; roomNumber?: string } }) => {
+      if (options.where.id !== undefined) {
+        return store.rooms.find((room) => room.id === options.where.id) ?? null;
+      }
 
-        if (options.where.roomNumber !== undefined) {
-          const roomNumber = options.where.roomNumber.toLowerCase();
-          return (
-            store.rooms.find(
-              (room) =>
-                room.roomNumber.toLowerCase() === roomNumber,
-            ) ?? null
-          );
-        }
+      if (options.where.roomNumber !== undefined) {
+        const roomNumber = options.where.roomNumber.toLowerCase();
+        return store.rooms.find((room) => room.roomNumber.toLowerCase() === roomNumber) ?? null;
+      }
 
-        return null;
-      },
-    ),
+      return null;
+    }),
     save: jest.fn(async (room: Room) => {
-      const index = store.rooms.findIndex(
-        (candidate) => candidate.id === room.id,
-      );
+      const index = store.rooms.findIndex((candidate) => candidate.id === room.id);
       if (index === -1) {
         store.rooms.push(room);
       } else {
@@ -78,23 +62,17 @@ function harness(initialRooms: Room[] = []) {
   };
 
   const dataSource = {
-    transaction: jest.fn(
-      async (callback: (entityManager: typeof manager) => unknown) =>
-        callback(manager),
-    ),
+    transaction: jest.fn(async (callback: (entityManager: typeof manager) => unknown) => callback(manager)),
   };
 
   const repository = {
     find: jest.fn(async () =>
       [...store.rooms].sort(
-        (left, right) =>
-          left.roomNumber.localeCompare(right.roomNumber) ||
-          left.id.localeCompare(right.id),
+        (left, right) => left.roomNumber.localeCompare(right.roomNumber) || left.id.localeCompare(right.id),
       ),
     ),
     findOne: jest.fn(
-      async (options: { where: { id: string } }) =>
-        store.rooms.find((room) => room.id === options.where.id) ?? null,
+      async (options: { where: { id: string } }) => store.rooms.find((room) => room.id === options.where.id) ?? null,
     ),
   };
 
@@ -102,11 +80,7 @@ function harness(initialRooms: Room[] = []) {
     record: jest.fn().mockResolvedValue({}),
   };
 
-  const service = new RoomService(
-    repository as never,
-    dataSource as never,
-    audit as never,
-  );
+  const service = new RoomService(repository as never, dataSource as never, audit as never);
 
   return { service, store, manager, dataSource, repository, audit };
 }
@@ -144,13 +118,7 @@ describe("RoomService", () => {
         outcome: AuditOutcome.Success,
         metadata: {
           roomId: room.id,
-          changedFields: [
-            "roomNumber",
-            "roomType",
-            "capacity",
-            "baseNightlyRate",
-            "status",
-          ],
+          changedFields: ["roomNumber", "roomType", "capacity", "baseNightlyRate", "status"],
         },
       }),
       manager,
@@ -158,9 +126,7 @@ describe("RoomService", () => {
   });
 
   it("rejects a case-insensitive duplicate room number", async () => {
-    const { service, store, audit } = harness([
-      storedRoom({ roomNumber: "a-101" }),
-    ]);
+    const { service, store, audit } = harness([storedRoom({ roomNumber: "a-101" })]);
 
     await expect(
       service.createRoom(
@@ -198,11 +164,7 @@ describe("RoomService", () => {
   it("updates only supplied fields and preserves room identity", async () => {
     const { service, manager, audit } = harness([storedRoom()]);
 
-    const updated = await service.updateRoom(
-      ROOM_ID,
-      { capacity: 5, baseNightlyRate: "999.9" },
-      ACTOR,
-    );
+    const updated = await service.updateRoom(ROOM_ID, { capacity: 5, baseNightlyRate: "999.9" }, ACTOR);
 
     expect(updated).toMatchObject({
       id: ROOM_ID,
@@ -230,9 +192,9 @@ describe("RoomService", () => {
       }),
     ]);
 
-    await expect(
-      service.updateRoom(ROOM_ID, { roomNumber: "b-202" }, ACTOR),
-    ).rejects.toBeInstanceOf(DuplicateRoomNumberError);
+    await expect(service.updateRoom(ROOM_ID, { roomNumber: "b-202" }, ACTOR)).rejects.toBeInstanceOf(
+      DuplicateRoomNumberError,
+    );
     expect(audit.record).not.toHaveBeenCalled();
   });
 
@@ -259,35 +221,21 @@ describe("RoomService", () => {
   it("does not write an audit event when status is unchanged", async () => {
     const { service, audit } = harness([storedRoom()]);
 
-    const room: RoomView = await service.setRoomStatus(
-      ROOM_ID,
-      "active",
-      ACTOR,
-    );
+    const room: RoomView = await service.setRoomStatus(ROOM_ID, "active", ACTOR);
 
     expect(room.isActive).toBe(true);
     expect(audit.record).not.toHaveBeenCalled();
   });
 
   it("lists and loads rooms, rejecting malformed or missing ids", async () => {
-    const { service } = harness([
-      storedRoom({ roomNumber: "B-202", id: OTHER_ROOM_ID }),
-      storedRoom(),
-    ]);
+    const { service } = harness([storedRoom({ roomNumber: "B-202", id: OTHER_ROOM_ID }), storedRoom()]);
 
     const rooms = await service.listRooms();
-    expect(rooms.map((room) => room.roomNumber)).toEqual([
-      "A-101",
-      "B-202",
-    ]);
+    expect(rooms.map((room) => room.roomNumber)).toEqual(["A-101", "B-202"]);
     await expect(service.getRoom(ROOM_ID)).resolves.toMatchObject({
       id: ROOM_ID,
     });
-    await expect(service.getRoom("bad-id")).rejects.toBeInstanceOf(
-      RoomValidationError,
-    );
-    await expect(
-      service.getRoom("6f0f7d6f-56f3-4c9a-a6f6-1f0b4f57e0ff"),
-    ).rejects.toBeInstanceOf(RoomNotFoundError);
+    await expect(service.getRoom("bad-id")).rejects.toBeInstanceOf(RoomValidationError);
+    await expect(service.getRoom("6f0f7d6f-56f3-4c9a-a6f6-1f0b4f57e0ff")).rejects.toBeInstanceOf(RoomNotFoundError);
   });
 });

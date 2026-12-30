@@ -1,4 +1,7 @@
-<section class="guests-page" aria-labelledby="guest-edit-title">
+<section
+  class="guests-page"
+  aria-labelledby="guest-edit-title"
+>
   <header class="page-heading">
     <h1 id="guest-edit-title">{{pageTitle}}</h1>
     <p class="page-intro">Change only the guest details that need updating.</p>
@@ -38,10 +41,29 @@
       error=(fieldError fieldErrors "email")
     }}
     <div class="form-field">
-      <label class="field-label" for="address">Address</label>
-      <p class="field-help" id="address-help">Optional. Use at most 500 characters. Leave blank to clear it.</p>
-      {{#if (fieldError fieldErrors "address")}}<p class="field-error" id="address-error">{{fieldError fieldErrors "address"}}</p>{{/if}}
-      <textarea id="address" name="address" rows="4" maxlength="500" autocomplete="street-address" aria-describedby="address-help{{#if (fieldError fieldErrors "address")}} address-error{{/if}}"{{#if (fieldError fieldErrors "address")}} aria-invalid="true"{{/if}}>{{form.address}}</textarea>
+      <label
+        class="field-label"
+        for="address"
+      >Address</label>
+      <p
+        class="field-help"
+        id="address-help"
+      >Optional. Use at most 500 characters. Leave blank to clear it.</p>
+      {{#if (fieldError fieldErrors "address")}}<p
+  class="field-error"
+  id="address-error"
+>{{fieldError fieldErrors "address"}}</p>{{/if}}
+      <textarea
+        id="address"
+        name="address"
+        rows="4"
+        maxlength="500"
+        autocomplete="street-address"
+        {{#if (fieldError fieldErrors "address")}}
+        aria-describedby="address-help address-error"
+        aria-invalid="true"
+        {{else}}aria-describedby="address-help"{{/if}}
+      >{{form.address}}</textarea>
     </div>
     {{> form-field
       id="identityReference"
@@ -53,10 +75,22 @@
       error=(fieldError fieldErrors "identityReference")
     }}
 
-    <input type="hidden" name="action" value="save">
+    <input
+      type="hidden"
+      name="action"
+      value="save"
+    >
     <div class="form-actions">
-      <button type="submit" name="intent" value="save" class="button button-primary">{{submitLabel}}</button>
-      <a class="button button-secondary" href="/guests/{{guest.id}}">Cancel</a>
+      <button
+        type="submit"
+        name="intent"
+        value="save"
+        class="button button-primary"
+      >{{submitLabel}}</button>
+      <a
+        class="button button-secondary"
+        href="/guests/{{guest.id}}"
+      >Cancel</a>
     </div>
   {{/form-region}}
 </section>

@@ -1,12 +1,5 @@
-import {
-  RoomPriceOverrideFieldIssue,
-  RoomPriceOverrideValidationError,
-} from "./room-price-override.service";
-import {
-  isCanonicalDate,
-  isRoomUuid,
-  parseExactRoomRate,
-} from "./room-validation";
+import { RoomPriceOverrideFieldIssue, RoomPriceOverrideValidationError } from "./room-price-override.service";
+import { isCanonicalDate, isRoomUuid, parseExactRoomRate } from "./room-validation";
 
 /**
  * Explicit form actions accepted by the price-override endpoints.
@@ -49,35 +42,19 @@ export interface DeleteRoomPriceOverrideDto {
 
 const DATE_RULE = "must be a real calendar date in YYYY-MM-DD form";
 const DATE_ORDER_RULE = "must be after the start date";
-const RATE_RULE =
-  "must be a decimal string from 0.00 through 9,999,999.99 with at most two fractional digits";
+const RATE_RULE = "must be a decimal string from 0.00 through 9,999,999.99 with at most two fractional digits";
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
-const OVERRIDE_UUID_RULE =
-  "must be a valid price override identifier";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
+const OVERRIDE_UUID_RULE = "must be a valid price override identifier";
 
-const CREATE_FIELDS = new Set([
-  "_csrf",
-  "intent",
-  "action",
-  "startDate",
-  "endDate",
-  "nightlyRate",
-]);
+const CREATE_FIELDS = new Set(["_csrf", "intent", "action", "startDate", "endDate", "nightlyRate"]);
 
 const UPDATE_FIELDS = new Set(CREATE_FIELDS);
 
 const DELETE_FIELDS = new Set(["_csrf", "intent", "action"]);
 
-const CREATE_ACTIONS = new Set<string>([
-  ROOM_PRICE_OVERRIDE_ACTIONS.Create,
-  ROOM_PRICE_OVERRIDE_ACTIONS.Save,
-]);
-const UPDATE_ACTIONS = new Set<string>([
-  ROOM_PRICE_OVERRIDE_ACTIONS.Save,
-  ROOM_PRICE_OVERRIDE_ACTIONS.Update,
-]);
+const CREATE_ACTIONS = new Set<string>([ROOM_PRICE_OVERRIDE_ACTIONS.Create, ROOM_PRICE_OVERRIDE_ACTIONS.Save]);
+const UPDATE_ACTIONS = new Set<string>([ROOM_PRICE_OVERRIDE_ACTIONS.Save, ROOM_PRICE_OVERRIDE_ACTIONS.Update]);
 const DELETE_ACTIONS = new Set<string>([
   ROOM_PRICE_OVERRIDE_ACTIONS.Delete,
   ROOM_PRICE_OVERRIDE_ACTIONS.Remove,
@@ -106,10 +83,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -120,9 +94,7 @@ function rejectUnknownFields(
 
 function requireFormBody(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new RoomPriceOverrideValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new RoomPriceOverrideValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
@@ -207,10 +179,7 @@ function parseDate(
   return raw;
 }
 
-function parseNightlyRate(
-  source: Record<string, unknown>,
-  issues: RoomPriceOverrideFieldIssue[],
-): string | undefined {
+function parseNightlyRate(source: Record<string, unknown>, issues: RoomPriceOverrideFieldIssue[]): string | undefined {
   const raw = readString(source, "nightlyRate", RATE_RULE, issues);
   if (raw === undefined) {
     return undefined;
@@ -230,27 +199,19 @@ function validateDateOrder(
   endDate: string | undefined,
   issues: RoomPriceOverrideFieldIssue[],
 ): void {
-  if (
-    startDate !== undefined &&
-    endDate !== undefined &&
-    startDate >= endDate
-  ) {
+  if (startDate !== undefined && endDate !== undefined && startDate >= endDate) {
     issues.push({ field: "endDate", rule: DATE_ORDER_RULE });
   }
 }
 
-function throwIfInvalid(
-  issues: readonly RoomPriceOverrideFieldIssue[],
-): void {
+function throwIfInvalid(issues: readonly RoomPriceOverrideFieldIssue[]): void {
   if (issues.length > 0) {
     throw new RoomPriceOverrideValidationError(issues);
   }
 }
 
 /** Parses the new price-override form with a strict field allowlist. */
-export function parseCreateRoomPriceOverrideDto(
-  body: unknown,
-): CreateRoomPriceOverrideDto {
+export function parseCreateRoomPriceOverrideDto(body: unknown): CreateRoomPriceOverrideDto {
   const source = requireFormBody(body);
   const issues: RoomPriceOverrideFieldIssue[] = [];
   rejectUnknownFields(source, CREATE_FIELDS, issues);
@@ -266,10 +227,7 @@ export function parseCreateRoomPriceOverrideDto(
   if (endDate === undefined && !hasOwn(source, "endDate")) {
     issues.push({ field: "endDate", rule: DATE_RULE });
   }
-  if (
-    nightlyRate === undefined &&
-    !hasOwn(source, "nightlyRate")
-  ) {
+  if (nightlyRate === undefined && !hasOwn(source, "nightlyRate")) {
     issues.push({ field: "nightlyRate", rule: RATE_RULE });
   }
 
@@ -287,9 +245,7 @@ export function parseCreateRoomPriceOverrideDto(
  * Parses a price-override edit. Omitted fields are preserved by the service.
  * A supplied field that fails validation rejects the whole submission.
  */
-export function parseUpdateRoomPriceOverrideDto(
-  body: unknown,
-): UpdateRoomPriceOverrideDto {
+export function parseUpdateRoomPriceOverrideDto(body: unknown): UpdateRoomPriceOverrideDto {
   const source = requireFormBody(body);
   const issues: RoomPriceOverrideFieldIssue[] = [];
   rejectUnknownFields(source, UPDATE_FIELDS, issues);
@@ -322,11 +278,7 @@ export function parseUpdateRoomPriceOverrideDto(
     }
   }
 
-  if (
-    !hasOwn(source, "startDate") &&
-    !hasOwn(source, "endDate") &&
-    !hasOwn(source, "nightlyRate")
-  ) {
+  if (!hasOwn(source, "startDate") && !hasOwn(source, "endDate") && !hasOwn(source, "nightlyRate")) {
     issues.push({
       field: "form",
       rule: "Change at least one price override detail before saving.",
@@ -340,9 +292,7 @@ export function parseUpdateRoomPriceOverrideDto(
 }
 
 /** Parses the remove form. Only explicit delete intents are accepted. */
-export function parseDeleteRoomPriceOverrideDto(
-  body: unknown,
-): DeleteRoomPriceOverrideDto {
+export function parseDeleteRoomPriceOverrideDto(body: unknown): DeleteRoomPriceOverrideDto {
   const source = requireFormBody(body);
   const issues: RoomPriceOverrideFieldIssue[] = [];
   rejectUnknownFields(source, DELETE_FIELDS, issues);
@@ -362,9 +312,7 @@ export function parseDeleteRoomPriceOverrideDto(
 /** Rejects a malformed override route identifier before any service call. */
 export function parseRoomPriceOverrideId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new RoomPriceOverrideValidationError([
-      { field: "overrideId", rule: OVERRIDE_UUID_RULE },
-    ]);
+    throw new RoomPriceOverrideValidationError([{ field: "overrideId", rule: OVERRIDE_UUID_RULE }]);
   }
 
   return value.toLowerCase();
@@ -373,12 +321,9 @@ export function parseRoomPriceOverrideId(value: unknown): string {
 export const parsePriceOverrideId = parseRoomPriceOverrideId;
 export const parseOverrideId = parseRoomPriceOverrideId;
 
-export const parseCreatePriceOverrideDto =
-  parseCreateRoomPriceOverrideDto;
-export const parseUpdatePriceOverrideDto =
-  parseUpdateRoomPriceOverrideDto;
-export const parseDeletePriceOverrideDto =
-  parseDeleteRoomPriceOverrideDto;
+export const parseCreatePriceOverrideDto = parseCreateRoomPriceOverrideDto;
+export const parseUpdatePriceOverrideDto = parseUpdateRoomPriceOverrideDto;
+export const parseDeletePriceOverrideDto = parseDeleteRoomPriceOverrideDto;
 
 export const PRICE_OVERRIDE_ACTIONS = ROOM_PRICE_OVERRIDE_ACTIONS;
 

@@ -1,0 +1,67 @@
+<div class="dash-grid">
+  <section
+    class="panel"
+    aria-labelledby="upcoming-title"
+  >
+    <h3 id="upcoming-title"><span
+  class="panel-ic ic-calendar"
+  aria-hidden="true"
+></span>Upcoming Bookings
+      <span class="count">{{upcomingCount}}</span><a
+  class="panel-link"
+  href="/bookings?status=confirmed"
+>View all</a></h3>
+    <ul class="dash-list">
+      {{#each upcoming}}
+        <li class="dash-row">
+          <span class="room-chip">{{roomNumber}}</span>
+          <div class="dash-main"><a href="/bookings/{{id}}">{{guestName}}</a><small>{{arrivesText}}
+              ·
+              {{nightsText}}</small></div>
+          <span class="status-badge status-{{status}}">{{statusLabel}}</span>
+        </li>
+      {{else}}
+        <li class="dash-empty"><span
+  class="empty-ic ic-calendar"
+  aria-hidden="true"
+></span><strong>No upcoming bookings</strong>Nothing
+          booked for the next 7 days.<a
+  class="button button-primary"
+  href="/bookings/new"
+>Book Room</a></li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <section
+    class="panel"
+    aria-labelledby="recent-title"
+  >
+    <h3 id="recent-title"><span
+  class="panel-ic ic-rupee"
+  aria-hidden="true"
+></span>Recent Payments
+      <a
+        class="panel-link"
+        href="/payments"
+      >View all</a></h3>
+    <ul class="dash-list">
+      {{#each recentPayments}}
+        <li class="dash-row">
+          <div class="dash-main"><a href="/bookings/{{bookingId}}">{{guestName}}</a><small>{{paidText}}
+              ·
+              {{method}}
+              ·
+              {{bookingReference}}</small></div>
+          <strong class="t-green">+{{formatRupee amount}}</strong>
+        </li>
+      {{else}}
+        <li class="dash-empty"><span
+  class="empty-ic ic-rupee"
+  aria-hidden="true"
+></span><strong>No payments yet</strong>Payments
+          you receive will appear here.</li>
+      {{/each}}
+    </ul>
+  </section>
+</div>

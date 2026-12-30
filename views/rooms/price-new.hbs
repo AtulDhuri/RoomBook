@@ -1,4 +1,7 @@
-<section class="rooms-page" aria-labelledby="price-new-title">
+<section
+  class="rooms-page"
+  aria-labelledby="price-new-title"
+>
   <header class="page-heading">
     <h1 id="price-new-title">{{pageTitle}}</h1>
     <p class="page-intro">Set a nightly rate for Room {{room.roomNumber}} for a fixed date range.</p>
@@ -17,8 +20,16 @@
     </div>
   </dl>
 
-  <form class="form-region" method="post" action="/rooms/{{room.id}}/prices" aria-labelledby="price-new-form-title">
-    <h2 class="form-region-title" id="price-new-form-title">Price override details</h2>
+  <form
+    class="form-region"
+    method="post"
+    action="/rooms/{{room.id}}/prices"
+    aria-labelledby="price-new-form-title"
+  >
+    <h2
+      class="form-region-title"
+      id="price-new-form-title"
+    >Price override details</h2>
     {{> csrf-field token=csrfToken}}
     {{> form-field
       id="startDate"
@@ -50,10 +61,22 @@
       error=(fieldError fieldErrors "nightlyRate")
     }}
 
-    <input type="hidden" name="action" value="create">
+    <input
+      type="hidden"
+      name="action"
+      value="create"
+    >
     <div class="form-actions">
-      <button type="submit" name="intent" value="create" class="button button-primary">Add price override</button>
-      <a class="button button-secondary" href="/rooms/{{room.id}}/edit">Cancel</a>
+      <button
+        type="submit"
+        name="intent"
+        value="create"
+        class="button button-primary"
+      >Add price override</button>
+      <a
+        class="button button-secondary"
+        href="/rooms/{{room.id}}/edit"
+      >Cancel</a>
     </div>
   </form>
 </section>

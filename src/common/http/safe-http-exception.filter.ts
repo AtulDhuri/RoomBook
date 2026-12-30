@@ -1,9 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  Logger,
-} from "@nestjs/common";
+import { ArgumentsHost, Catch, ExceptionFilter, Logger } from "@nestjs/common";
 import type { Request, Response } from "express";
 
 import { getRequestId } from "./request-id";
@@ -15,10 +10,7 @@ import {
   resolveErrorStatus,
   safeErrorCopy,
 } from "./safe-error";
-import {
-  renderSafeErrorPage,
-  sendSafeErrorJson,
-} from "./safe-error-renderer";
+import { renderSafeErrorPage, sendSafeErrorJson } from "./safe-error-renderer";
 
 /**
  * Single browser-safe exception boundary for Phase 1.
@@ -68,11 +60,7 @@ export class SafeHttpExceptionFilter implements ExceptionFilter {
     }
 
     if (prefersJson(request)) {
-      sendSafeErrorJson(
-        response,
-        statusCode,
-        buildSafeErrorPayload(statusCode, exception, request),
-      );
+      sendSafeErrorJson(response, statusCode, buildSafeErrorPayload(statusCode, exception, request));
       return;
     }
 

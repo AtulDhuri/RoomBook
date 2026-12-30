@@ -2,33 +2,113 @@
 <html lang="en-IN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f2d33">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
+  <meta
+    name="theme-color"
+    content="#0f2d33"
+  >
   <title>{{#if pageTitle}}{{pageTitle}} - {{/if}}{{productName}}</title>
   {{#if assets.bootstrapCss}}
-  <link rel="stylesheet" href="{{assets.bootstrapCss}}">
+  <link
+    rel="stylesheet"
+    href="{{assets.bootstrapCss}}"
+  >
   {{/if}}
   {{#if assets.applicationCss}}
-  <link rel="stylesheet" href="{{assets.applicationCss}}">
+  <link
+    rel="stylesheet"
+    href="{{assets.applicationCss}}"
+  >
   {{/if}}
   {{#if assets.bootstrapJs}}
-  <script src="{{assets.bootstrapJs}}" defer></script>
+  <script
+    src="{{assets.bootstrapJs}}"
+    defer
+  ></script>
   {{/if}}
   {{#if assets.applicationJs}}
-  <script src="{{assets.applicationJs}}" defer></script>
-  <script src="/assets/js/forms.js" defer></script>
-  <script src="/assets/js/unsaved.js" defer></script>
-  <script src="/assets/js/booking-wizard.js" defer></script>
-  <script src="/assets/js/guest-ui.js" defer></script>
+  <script
+    src="{{assets.applicationJs}}"
+    defer
+  ></script>
+  <script
+    src="/assets/js/forms.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/unsaved.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-wizard-core.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-state.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-validation.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-request.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-controls.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-dates.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-rooms.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-guest.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation-confirm.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-creation.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-price-adjustment.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/booking-wizard.js"
+    defer
+  ></script>
+  <script
+    src="/assets/js/guest-ui.js"
+    defer
+  ></script>
   {{/if}}
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a
+    class="skip-link"
+    href="#main-content"
+  >Skip to main content</a>
 
   <div class="app {{#if isErrorPage}}is-public{{else}}{{#if navigation}}has-nav{{else}}is-public{{/if}}{{/if}}">
     <header class="site-header">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">SD</div>
+        <div
+          class="brand-mark"
+          aria-hidden="true"
+        >SD</div>
         <div>
           <span class="brand-name">StayDesk</span>
           <p class="product-name">{{productName}}</p>
@@ -47,11 +127,17 @@
           <div class="topbar">
             <div class="topbar-title">
               <p class="topbar-heading">{{pageTitle}}</p>
-              <p class="topbar-date" data-today></p>
+              <p
+                class="topbar-date"
+                data-today
+              ></p>
             </div>
             <div class="topbar-actions">
               {{#each navigation}}
-                {{#if (eq href "/bookings")}}<a class="topbar-book" href="/bookings/new">Book room</a>{{/if}}
+                {{#if (eq href "/bookings")}}<a
+  class="topbar-book"
+  href="/bookings/new"
+>Book room</a>{{/if}}
               {{/each}}
               {{> user-summary displayName=displayName role=role}}
               {{> logout-form csrfToken=csrfToken action=logoutAction}}
@@ -59,14 +145,22 @@
           </div>
         {{/if}}
         {{#if trialWarning}}
-          <aside class="trial-warning" role="status" aria-label="Trial expiration warning">
+          <aside
+            class="trial-warning"
+            role="status"
+            aria-label="Trial expiration warning"
+          >
             <strong>Trial ending soon.</strong>
             <span>{{trialWarning.text}}</span>
           </aside>
         {{/if}}
       {{/unless}}
 
-      <main id="main-content" class="main-content" tabindex="-1">
+      <main
+        id="main-content"
+        class="main-content"
+        tabindex="-1"
+      >
         {{#unless isErrorPage}}
           {{#if errorSummary}}
             {{> error-summary summary=errorSummary}}

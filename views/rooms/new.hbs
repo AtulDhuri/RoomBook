@@ -1,4 +1,7 @@
-<section class="rooms-page" aria-labelledby="room-new-title">
+<section
+  class="rooms-page"
+  aria-labelledby="room-new-title"
+>
   <header class="page-heading">
     <h1 id="room-new-title">{{pageTitle}}</h1>
     <p class="page-intro">Enter the room details. The base nightly rate is in INR.</p>
@@ -42,10 +45,22 @@
       error=(fieldError fieldErrors "baseNightlyRate")
     }}
 
-    <input type="hidden" name="action" value="create">
+    <input
+      type="hidden"
+      name="action"
+      value="create"
+    >
     <div class="form-actions">
-      <button type="submit" name="intent" value="create" class="button button-primary">Add room</button>
-      <a class="button button-secondary" href="/rooms">Cancel</a>
+      <button
+        type="submit"
+        name="intent"
+        value="create"
+        class="button button-primary"
+      >Add room</button>
+      <a
+        class="button button-secondary"
+        href="/rooms"
+      >Cancel</a>
     </div>
   {{/form-region}}
 </section>

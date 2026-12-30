@@ -21,10 +21,7 @@ import { PaymentService } from "./payment.service";
  * session-bound CSRF service.
  */
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Payment, Booking, AuditEvent]),
-    BookingsModule,
-  ],
+  imports: [TypeOrmModule.forFeature([Payment, Booking, AuditEvent]), BookingsModule],
   controllers: [PaymentsController],
   providers: [
     PaymentService,

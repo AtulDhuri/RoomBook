@@ -47,7 +47,12 @@ function minor(value: unknown): number {
 }
 
 function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 }
 
 function effectiveCharge(booking: Booking): number {
@@ -78,9 +83,7 @@ export class GuestSummaryService {
       order: { arrivalDate: "DESC", bookingReference: "DESC" },
     });
     const ids = bookings.map((booking) => booking.id);
-    const payments = ids.length
-      ? await this.paymentRows.find({ where: { bookingId: In(ids) } })
-      : [];
+    const payments = ids.length ? await this.paymentRows.find({ where: { bookingId: In(ids) } }) : [];
     const paid = new Map<string, number>();
     for (const payment of payments) {
       paid.set(payment.bookingId, (paid.get(payment.bookingId) ?? 0) + minor(payment.amount));
@@ -104,10 +107,7 @@ export class GuestSummaryService {
   ): GuestSummaryView {
     const staying = bookings.find((booking) => booking.status === "checked_in");
     const arriving = [...bookings]
-      .filter(
-        (booking) =>
-          booking.status === "confirmed" && booking.departureDate > today,
-      )
+      .filter((booking) => booking.status === "confirmed" && booking.departureDate > today)
       .sort((left, right) => left.arrivalDate.localeCompare(right.arrivalDate))[0];
     const last = bookings.find((booking) => booking.status === "checked_out");
     const statusBooking = staying ?? arriving ?? last;
@@ -149,12 +149,7 @@ export class GuestSummaryService {
       currentStatusKind: kind,
       currentStatusText,
       currentRoomNumber: room,
-      currentDate:
-        kind === "arriving"
-          ? arriving!.arrivalDate
-          : kind === "past"
-            ? last!.arrivalDate
-            : "",
+      currentDate: kind === "arriving" ? arriving!.arrivalDate : kind === "past" ? last!.arrivalDate : "",
       balance: formatMinorUnits(balance),
       hasBalance: balance > 0,
       totalPaid: formatMinorUnits(totalPaid),

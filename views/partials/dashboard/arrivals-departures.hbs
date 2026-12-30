@@ -1,0 +1,135 @@
+<div class="section-head">
+  <h2>Arrivals and departures</h2>
+  <form
+    class="date-filter"
+    method="get"
+    action="/"
+  >
+    <label
+      class="visually-hidden"
+      for="dashboard-date"
+    >Show date</label>
+    <input
+      id="dashboard-date"
+      name="date"
+      type="date"
+      value="{{selectedDate}}"
+    >
+    <button
+      type="submit"
+      class="button button-secondary"
+    >Show</button>
+    {{#unless isToday}}<a
+  class="button button-secondary"
+  href="/"
+>Back to today</a>{{/unless}}
+  </form>
+</div>
+
+<div class="dash-grid">
+  <section
+    class="panel"
+    aria-labelledby="arrivals-title"
+  >
+    <h3 id="arrivals-title"><span
+  class="panel-ic ic-login"
+  aria-hidden="true"
+></span>{{dayLabel}} Arrivals <span
+      class="count">{{arrivals.length}}</span></h3>
+    <ul class="dash-list">
+      {{#each arrivals}}
+        <li class="dash-row">
+          <span class="room-chip">{{roomNumber}}</span>
+          <div class="dash-main">
+            <a href="/bookings/{{id}}">{{guestName}}</a>
+            <small>{{nightsText}} · {{partyText}} · {{#if outstanding}}<span class="t-red">Balance
+            {{formatRupee outstanding}}</span>{{else}}Fully paid{{/if}}</small>
+          </div>
+          {{#if canCheckIn}}
+            <form
+              class="inline-form"
+              method="post"
+              action="/bookings/{{id}}/check-in"
+              aria-label="Check in {{guestName}}"
+            >
+              {{> csrf-field token=@root.csrfToken}}
+              <input
+                type="hidden"
+                name="action"
+                value="confirm"
+              >
+              <button
+                type="submit"
+                name="intent"
+                value="confirm"
+                class="button button-primary button-small"
+              ><span
+  class="btn-ic ic-login"
+  aria-hidden="true"
+></span>Check in</button>
+            </form>
+          {{else}}
+            <span class="status-badge status-{{status}}">{{statusLabel}}</span>
+          {{/if}}
+        </li>
+      {{else}}
+        <li class="dash-empty"><span
+  class="empty-ic ic-login"
+  aria-hidden="true"
+></span><strong>No
+        arrivals</strong>{{#if ../isToday}}No guests are expected today.{{else}}No guests are expected on this
+        date.{{/if}}</li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <section
+    class="panel"
+    aria-labelledby="departures-title"
+  >
+    <h3 id="departures-title"><span
+  class="panel-ic ic-logout"
+  aria-hidden="true"
+></span>{{dayLabel}} Departures <span
+      class="count">{{departures.length}}</span></h3>
+    <ul class="dash-list">
+      {{#each departures}}
+        <li class="dash-row">
+          <span class="room-chip">{{roomNumber}}</span>
+          <div class="dash-main">
+            <a href="/bookings/{{id}}">{{guestName}}</a>
+            <small>{{#if overdue}}<span class="t-red">Overdue since {{formatDate departureDate}}</span> ·
+            {{/if}}{{#if outstanding}}<span class="t-red">Balance due {{formatRupee outstanding}}</span>{{else}}Fully
+            paid{{/if}}</small>
+          </div>
+          {{#if canCheckOut}}
+            {{#if overdue}}
+              <a
+                class="button button-secondary button-small"
+                href="/bookings/{{id}}"
+              >Open booking</a>
+            {{else}}
+              <a
+                class="button button-blue button-small"
+                href="/bookings/{{id}}/check-out"
+              ><span
+  class="btn-ic ic-logout"
+  aria-hidden="true"
+></span>Check out</a>
+            {{/if}}
+          {{else}}
+            <span class="status-badge status-{{status}}">{{statusLabel}}</span>
+          {{/if}}
+        </li>
+      {{else}}
+        <li class="dash-empty"><span
+  class="empty-ic ic-logout"
+  aria-hidden="true"
+></span><strong>No
+        departures</strong>{{#if ../isToday}}No guests are leaving today.{{else}}No guests are leaving on this
+        date.{{/if}}</li>
+      {{/each}}
+    </ul>
+  </section>
+</div>
+

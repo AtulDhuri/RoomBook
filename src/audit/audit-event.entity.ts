@@ -1,11 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
 
 import { StaffAccount } from "../staff/staff-account.entity";
 
@@ -21,14 +14,8 @@ export enum AuditOutcome {
 @Index("IDX_audit_events_actor_login_identifier", ["actorLoginIdentifier"])
 @Index("IDX_audit_events_action", ["action"])
 @Index("IDX_audit_events_outcome", ["outcome"])
-@Index("IDX_audit_events_occurred_at_actor_staff_account_id", [
-  "occurredAt",
-  "actorStaffAccountId",
-])
-@Index("IDX_audit_events_occurred_at_actor_login_identifier", [
-  "occurredAt",
-  "actorLoginIdentifier",
-])
+@Index("IDX_audit_events_occurred_at_actor_staff_account_id", ["occurredAt", "actorStaffAccountId"])
+@Index("IDX_audit_events_occurred_at_actor_login_identifier", ["occurredAt", "actorLoginIdentifier"])
 @Index("IDX_audit_events_occurred_at_action", ["occurredAt", "action"])
 @Index("IDX_audit_events_occurred_at_outcome", ["occurredAt", "outcome"])
 export class AuditEvent {

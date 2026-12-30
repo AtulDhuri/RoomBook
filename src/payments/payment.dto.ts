@@ -52,11 +52,9 @@ const SUBMISSION_KEY_RULE = "This page is old. Reload the page and try again.";
 const AMOUNT_RULE =
   "Enter the amount received, greater than 0.00 and no greater than 9,999,999.99, with at most two fractional digits.";
 const METHOD_RULE = `Choose ${PAYMENT_METHODS.join(", ")}.`;
-const REFERENCE_RULE =
-  "Enter a non-card receipt or transfer reference of at most 120 characters.";
+const REFERENCE_RULE = "Enter a non-card receipt or transfer reference of at most 120 characters.";
 const ACTION_RULE = "Choose an available form action.";
-const UNKNOWN_FIELD_RULE =
-  "Remove fields that are not part of this form and try again.";
+const UNKNOWN_FIELD_RULE = "Remove fields that are not part of this form and try again.";
 const BOOKING_ID_RULE = "Choose a valid booking.";
 
 const PAYMENT_FORM_FIELDS = new Set([
@@ -86,10 +84,7 @@ function codePointLength(value: string): number {
   return [...value].length;
 }
 
-function rejectUnknownFields(
-  source: Record<string, unknown>,
-  issues: PaymentRequestIssue[],
-): void {
+function rejectUnknownFields(source: Record<string, unknown>, issues: PaymentRequestIssue[]): void {
   let foundUnknown = false;
 
   for (const key of Object.getOwnPropertyNames(source)) {
@@ -99,10 +94,7 @@ function rejectUnknownFields(
     }
   }
 
-  if (
-    !foundUnknown &&
-    Object.getOwnPropertySymbols(source).length > 0
-  ) {
+  if (!foundUnknown && Object.getOwnPropertySymbols(source).length > 0) {
     foundUnknown = true;
   }
 
@@ -113,18 +105,13 @@ function rejectUnknownFields(
 
 function requireRecord(body: unknown): Record<string, unknown> {
   if (!isRecord(body)) {
-    throw new PaymentRequestValidationError([
-      { field: "form", rule: "Submit the form again." },
-    ]);
+    throw new PaymentRequestValidationError([{ field: "form", rule: "Submit the form again." }]);
   }
 
   return body;
 }
 
-function readAction(
-  source: Record<string, unknown>,
-  issues: PaymentRequestIssue[],
-): void {
+function readAction(source: Record<string, unknown>, issues: PaymentRequestIssue[]): void {
   const values: string[] = [];
 
   for (const key of ["intent", "action"] as const) {
@@ -159,10 +146,7 @@ function readAction(
   }
 }
 
-function parseAmount(
-  source: Record<string, unknown>,
-  issues: PaymentRequestIssue[],
-): string | null {
+function parseAmount(source: Record<string, unknown>, issues: PaymentRequestIssue[]): string | null {
   if (!hasOwn(source, "amount")) {
     issues.push({ field: "amount", rule: AMOUNT_RULE });
     return null;
@@ -177,10 +161,7 @@ function parseAmount(
   return parsed.normalized;
 }
 
-function parseMethod(
-  source: Record<string, unknown>,
-  issues: PaymentRequestIssue[],
-): PaymentMethod | null {
+function parseMethod(source: Record<string, unknown>, issues: PaymentRequestIssue[]): PaymentMethod | null {
   const value = source.method;
 
   if (typeof value !== "string" || !PAYMENT_METHOD_SET.has(value)) {
@@ -191,10 +172,7 @@ function parseMethod(
   return value as PaymentMethod;
 }
 
-function parseExternalReference(
-  source: Record<string, unknown>,
-  issues: PaymentRequestIssue[],
-): string | null {
+function parseExternalReference(source: Record<string, unknown>, issues: PaymentRequestIssue[]): string | null {
   if (!hasOwn(source, "externalReference")) {
     return null;
   }
@@ -210,10 +188,7 @@ function parseExternalReference(
   }
 
   const trimmed = value.trim();
-  if (
-    codePointLength(trimmed) > MAX_REFERENCE_CHARACTERS ||
-    CONTROL_CHARACTERS.test(trimmed)
-  ) {
+  if (codePointLength(trimmed) > MAX_REFERENCE_CHARACTERS || CONTROL_CHARACTERS.test(trimmed)) {
     issues.push({ field: "externalReference", rule: REFERENCE_RULE });
     return null;
   }
@@ -231,19 +206,12 @@ export function parseRecordPaymentDto(body: unknown): RecordPaymentDto {
   const amount = parseAmount(source, issues);
   const method = parseMethod(source, issues);
   const externalReference = parseExternalReference(source, issues);
-  const submissionKey = isRoomUuid(source.submissionKey)
-    ? source.submissionKey.toLowerCase()
-    : null;
+  const submissionKey = isRoomUuid(source.submissionKey) ? source.submissionKey.toLowerCase() : null;
   if (submissionKey === null) {
     issues.push({ field: "submissionKey", rule: SUBMISSION_KEY_RULE });
   }
 
-  if (
-    issues.length > 0 ||
-    amount === null ||
-    method === null ||
-    submissionKey === null
-  ) {
+  if (issues.length > 0 || amount === null || method === null || submissionKey === null) {
     throw new PaymentRequestValidationError(issues);
   }
 
@@ -252,18 +220,14 @@ export function parseRecordPaymentDto(body: unknown): RecordPaymentDto {
     method,
     externalReference,
     submissionKey,
-    confirmDuplicate: isRoomUuid(source.confirmDuplicate)
-      ? source.confirmDuplicate.toLowerCase()
-      : null,
+    confirmDuplicate: isRoomUuid(source.confirmDuplicate) ? source.confirmDuplicate.toLowerCase() : null,
   });
 }
 
 /** Rejects a malformed Booking route identifier before any lookup. */
 export function parsePaymentBookingId(value: unknown): string {
   if (!isRoomUuid(value)) {
-    throw new PaymentRequestValidationError([
-      { field: "id", rule: BOOKING_ID_RULE },
-    ]);
+    throw new PaymentRequestValidationError([{ field: "id", rule: BOOKING_ID_RULE }]);
   }
 
   return value.toLowerCase();

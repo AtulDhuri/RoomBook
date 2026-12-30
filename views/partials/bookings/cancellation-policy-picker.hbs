@@ -1,0 +1,37 @@
+<div class="form-field">
+  <label
+    class="field-label"
+    for="cancellationPolicyId"
+  >Cancellation policy <span
+    class="required-text">(required)</span></label>
+  <p
+    class="field-help"
+    id="cancellationPolicyId-help"
+  >Only active policies are offered. The selected policy is copied
+  onto the booking.</p>
+  {{#if (fieldError fieldErrors "cancellationPolicyId")}}<p
+  class="field-error"
+  id="cancellationPolicyId-error"
+>{{fieldError fieldErrors "cancellationPolicyId"}}</p>{{/if}}
+  <select
+    id="cancellationPolicyId"
+    name="cancellationPolicyId"
+    required
+    aria-required="true"
+    {{#if (fieldError fieldErrors "cancellationPolicyId")}}
+    aria-describedby="cancellationPolicyId-help cancellationPolicyId-error"
+    aria-invalid="true"
+    {{else}}aria-describedby="cancellationPolicyId-help"{{/if}}
+  >
+    {{#each cancellationPolicies}}
+      <option
+        value="{{id}}"{{#if (eq id ../form.cancellationPolicyId)}}
+        selected{{/if}}
+      >{{name}} - {{cutoffDays}}
+      {{#if (eq cutoffDays 1)}}day{{else}}days{{/if}} before arrival - {{#if (eq lateChargeType "none")}}no late
+      charge{{else}}{{#if (eq lateChargeType "fixed")}}{{formatInr lateChargeValue}} late
+      charge{{else}}{{lateChargeValue}}% late charge{{/if}}{{/if}}</option>
+    {{/each}}
+  </select>
+</div>
+

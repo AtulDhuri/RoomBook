@@ -1,11 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 
 import { Room } from "./room.entity";
 
@@ -18,11 +11,7 @@ import { Room } from "./room.entity";
  * later price changes never rewrite an existing Booking_Night_Rate.
  */
 @Entity({ name: "room_price_overrides", engine: "InnoDB" })
-@Index("IDX_room_price_overrides_room_dates", [
-  "roomId",
-  "startDate",
-  "endDate",
-])
+@Index("IDX_room_price_overrides_room_dates", ["roomId", "startDate", "endDate"])
 export class RoomPriceOverride {
   @PrimaryColumn({ name: "id", type: "char", length: "36" })
   id!: string;

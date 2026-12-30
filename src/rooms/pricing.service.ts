@@ -1,18 +1,10 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager } from "typeorm";
 
 import { RoomPriceOverride } from "./room-price-override.entity";
 import { Room } from "./room.entity";
-import {
-  isCanonicalDate,
-  isRoomUuid,
-  parseExactRoomRate,
-} from "./room-validation";
+import { isCanonicalDate, isRoomUuid, parseExactRoomRate } from "./room-validation";
 
 /** HTTP 400 for a malformed Room identifier or Night date. */
 export class PricingValidationError extends BadRequestException {
@@ -45,10 +37,7 @@ export class PricingRoomNotFoundError extends NotFoundException {
 
 function resolveRoomId(roomId: string): string {
   if (!isRoomUuid(roomId)) {
-    throw new PricingValidationError(
-      "roomId",
-      "must be a valid room identifier",
-    );
+    throw new PricingValidationError("roomId", "must be a valid room identifier");
   }
 
   return roomId.toLowerCase();
@@ -56,10 +45,7 @@ function resolveRoomId(roomId: string): string {
 
 function resolveNight(date: string): string {
   if (!isCanonicalDate(date)) {
-    throw new PricingValidationError(
-      "date",
-      "must be a real calendar date in YYYY-MM-DD form",
-    );
+    throw new PricingValidationError("date", "must be a real calendar date in YYYY-MM-DD form");
   }
 
   return date;
@@ -100,16 +86,10 @@ export class PricingService {
     const id = resolveRoomId(roomId);
     const night = resolveNight(date);
 
-    return this.dataSource.transaction(async (manager) =>
-      this.resolveLockedNightRate(manager, id, night),
-    );
+    return this.dataSource.transaction(async (manager) => this.resolveLockedNightRate(manager, id, night));
   }
 
-  private async resolveLockedNightRate(
-    manager: EntityManager,
-    roomId: string,
-    night: string,
-  ): Promise<string> {
+  private async resolveLockedNightRate(manager: EntityManager, roomId: string, night: string): Promise<string> {
     const room = await manager.findOne(Room, {
       where: { id: roomId },
       lock: { mode: "pessimistic_write" },
@@ -129,8 +109,6 @@ export class PricingService {
       .limit(1)
       .getOne();
 
-    return exactStoredRate(
-      override !== null ? override.nightlyRate : room.baseNightlyRate,
-    );
+    return exactStoredRate(override !== null ? override.nightlyRate : room.baseNightlyRate);
   }
 }

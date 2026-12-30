@@ -86,10 +86,18 @@
       var link = event.target.closest("a[href]");
       // New tabs, downloads and jumps within the page keep what was typed.
       if (
-        !link || leaving || !window.HTMLDialogElement ||
-        event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-        link.target === "_blank" || link.hasAttribute("download") ||
-        link.getAttribute("href").charAt(0) === "#" || !unsaved(null)
+        !link ||
+        leaving ||
+        !window.HTMLDialogElement ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        link.target === "_blank" ||
+        link.hasAttribute("download") ||
+        link.getAttribute("href").charAt(0) === "#" ||
+        !unsaved(null)
       ) {
         return;
       }
@@ -97,7 +105,7 @@
         window.location.assign(link.href);
       });
     },
-    true
+    true,
   );
 
   // Sending a different form, such as Sign out, also leaves the typed details.
@@ -113,6 +121,6 @@
         form.requestSubmit(button);
       });
     },
-    true
+    true,
   );
 })();
