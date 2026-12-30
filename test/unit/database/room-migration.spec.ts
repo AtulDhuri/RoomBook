@@ -20,6 +20,9 @@ import { HotelDetails1798267582684 } from "../../../src/database/migrations/Hote
 
 import { RoomTax1798267582685 } from "../../../src/database/migrations/RoomTax1798267582685";
 import { PaymentSubmissionKey1798267582686 } from "../../../src/database/migrations/PaymentSubmissionKey1798267582686";
+import { AgreedPriceAndUpi1798267582687 } from "../../../src/database/migrations/AgreedPriceAndUpi1798267582687";
+import { ImmutableInvoices1798267582688 } from "../../../src/database/migrations/ImmutableInvoices1798267582688";
+import { AccommodationSac1798267582689 } from "../../../src/database/migrations/AccommodationSac1798267582689";
 
 describe("Phase 2 Room Management migration", () => {
   it("registers Room after the Phase 1 migration, in order", () => {
@@ -36,6 +39,9 @@ describe("Phase 2 Room Management migration", () => {
       HotelDetails1798267582684,
       RoomTax1798267582685,
       PaymentSubmissionKey1798267582686,
+      AgreedPriceAndUpi1798267582687,
+      ImmutableInvoices1798267582688,
+      AccommodationSac1798267582689,
     ]);
     expect(registeredEntities).toContain(Room);
   });
@@ -87,6 +93,26 @@ describe("Phase 2 Room Management migration", () => {
       queryRunner as never,
     );
 
+    expect(queryRunner.query).not.toHaveBeenCalled();
+  });
+});
+
+describe("Accommodation SAC migration", () => {
+  it("adds a required six-digit default without changing invoice history", async () => {
+    const queries: string[] = [];
+    const queryRunner = { query: jest.fn(async (sql: string) => { queries.push(sql); }) };
+    const migration = new AccommodationSac1798267582689();
+
+    await migration.up(queryRunner as never);
+
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toContain("ADD COLUMN `accommodation_sac_code` VARCHAR(6) NOT NULL DEFAULT '996311'");
+    expect(queries[0]).not.toMatch(/issued_invoices|UPDATE|DELETE|DROP/i);
+  });
+
+  it("leaves rollback manual so issued data is not implicitly changed", async () => {
+    const queryRunner = { query: jest.fn() };
+    await new AccommodationSac1798267582689().down();
     expect(queryRunner.query).not.toHaveBeenCalled();
   });
 });

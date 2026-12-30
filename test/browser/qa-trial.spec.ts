@@ -26,8 +26,9 @@ test.describe("phones are asked to use a desktop", () => {
         expect(response!.status(), path).toBe(200);
         await expect(phone.getByRole("heading", { level: 1 })).toHaveText("Desktop Version Required");
         await expect(phone.locator("main")).toContainText(
-          "This application is currently optimized for desktop and laptop computers.");
-        await expect(phone.locator("main")).toContainText("Please open it on a desktop or laptop to continue.");
+          "This application is not available on mobile phones.");
+        await expect(phone.locator("main")).toContainText(
+          "Please use a desktop, laptop, or large-screen tablet to continue.");
         await expect(phone.locator("form, input, nav, script, .site-navigation")).toHaveCount(0);
         await expect(phone.locator("body")).not.toContainText("QA Admin");
       }

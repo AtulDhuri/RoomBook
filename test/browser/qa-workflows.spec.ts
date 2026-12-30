@@ -10,7 +10,9 @@ const inlineErrors = (page: any) => page.locator("[data-inline-error]");
 test.describe("sign-in and access", () => {
   test("private sign-in pages, hidden public addresses, and wrong-password messages", async ({ page }) => {
     for (const path of ["/", "/bookings", "/login", "/login/admin", "/login/staff"]) {
-      expect((await page.goto(url(path)))!.status(), path).toBe(404);
+      expect((await page.goto(url(path)))!.status(), path).toBe(200);
+      expect(new URL(page.url()).pathname, path).toBe("/");
+      await expect(page.getByText("Hello World", { exact: true })).toBeVisible();
     }
     await page.goto(url(info.adminPath));
     await expect(page.locator("h1")).toHaveText("Administrator sign in");
@@ -64,7 +66,7 @@ test.describe("sign-in and access", () => {
       if (role === "admin") await signIn(page);
       else await signIn(page, await ensureStaff(page), "staff");
       const links = await page.locator(".site-navigation a").evaluateAll((all) => all.map((a) => [a.textContent!.trim(), a.getAttribute("href")!]));
-      const expected = ["Home", "Guests", "Bookings", "Payments", ...(role === "admin" ? ["Staff", "Rooms", "Cancellation policies", "Settings", "Activity log"] : []), "Change password", "Sign out"];
+      const expected = ["Dashboard", ...(role === "admin" ? ["Rooms"] : []), "Bookings", "Guests", "Payments", ...(role === "admin" ? ["Settings", "Staff", "Cancellation policies", "Activity log"] : []), "Change password", "Sign out"];
       expect(links.map(([label]) => label)).toEqual(expected);
       for (const [label, href] of links) {
         const link = page.locator(".site-navigation a", { hasText: label });

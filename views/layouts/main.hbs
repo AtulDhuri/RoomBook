@@ -18,6 +18,8 @@
   <script src="{{assets.applicationJs}}" defer></script>
   <script src="/assets/js/forms.js" defer></script>
   <script src="/assets/js/unsaved.js" defer></script>
+  <script src="/assets/js/booking-wizard.js" defer></script>
+  <script src="/assets/js/guest-ui.js" defer></script>
   {{/if}}
 </head>
 <body>
@@ -55,6 +57,12 @@
               {{> logout-form csrfToken=csrfToken action=logoutAction}}
             </div>
           </div>
+        {{/if}}
+        {{#if trialWarning}}
+          <aside class="trial-warning" role="status" aria-label="Trial expiration warning">
+            <strong>Trial ending soon.</strong>
+            <span>{{trialWarning.text}}</span>
+          </aside>
         {{/if}}
       {{/unless}}
 

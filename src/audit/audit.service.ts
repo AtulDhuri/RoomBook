@@ -93,6 +93,10 @@ export enum AuditAction {
   BookingFoodNoteRemoved = "booking_food_note_removed",
   PaymentRecorded = "payment_recorded",
   PropertySettingsUpdated = "property_settings_updated",
+  InvoiceIssued = "invoice_issued",
+  CaReportGenerated = "ca_report_generated",
+  CaReportDownloaded = "ca_report_downloaded",
+  DatabaseBackupGenerated = "database_backup_generated",
 }
 
 /** Canonical action values. Duplicated enum aliases are not separate actions. */
@@ -139,6 +143,10 @@ export const AUDIT_ACTIONS = [
   AuditAction.BookingFoodNoteRemoved,
   AuditAction.PaymentRecorded,
   AuditAction.PropertySettingsUpdated,
+  AuditAction.InvoiceIssued,
+  AuditAction.CaReportGenerated,
+  AuditAction.CaReportDownloaded,
+  AuditAction.DatabaseBackupGenerated,
 ] as const;
 
 export type AuditActionValue = `${AuditAction}`;
@@ -215,6 +223,7 @@ export const AUDIT_CHANGED_FIELDS = [
   "noteText",
   "serviceDate",
   "hotelDetails",
+  "accommodationSacCode",
 ] as const;
 
 export type AuditChangedField = (typeof AUDIT_CHANGED_FIELDS)[number];
@@ -237,6 +246,11 @@ export type AuditMetadata = {
   readonly guestId?: string;
   readonly preferenceId?: string;
   readonly foodNoteId?: string;
+  readonly invoiceId?: string;
+  readonly invoiceNumber?: string;
+  readonly reportFrom?: string;
+  readonly reportTo?: string;
+  readonly reportFormat?: "screen" | "xlsx";
   readonly previousArrivalDate?: string;
   readonly newArrivalDate?: string;
   readonly previousDepartureDate?: string;
@@ -267,6 +281,11 @@ export interface AuditMetadataInput {
   readonly guestId?: unknown;
   readonly preferenceId?: unknown;
   readonly foodNoteId?: unknown;
+  readonly invoiceId?: unknown;
+  readonly invoiceNumber?: unknown;
+  readonly reportFrom?: unknown;
+  readonly reportTo?: unknown;
+  readonly reportFormat?: unknown;
   readonly previousArrivalDate?: unknown;
   readonly newArrivalDate?: unknown;
   readonly previousDepartureDate?: unknown;
@@ -471,6 +490,20 @@ function sanitizePaymentId(value: unknown): string | undefined {
   return sanitizeRoomId(value);
 }
 
+function sanitizeInvoiceId(value: unknown): string | undefined {
+  return sanitizeRoomId(value);
+}
+
+function sanitizeInvoiceNumber(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return /^INV\/\d{2}-\d{2}\/\d{6}$/.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeReportFormat(value: unknown): "screen" | "xlsx" | undefined {
+  return value === "screen" || value === "xlsx" ? value : undefined;
+}
+
 function sanitizeBookingReference(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;
@@ -524,6 +557,11 @@ export function sanitizeAuditMetadata(input: unknown): AuditMetadata {
     guestId?: string;
     preferenceId?: string;
     foodNoteId?: string;
+    invoiceId?: string;
+    invoiceNumber?: string;
+    reportFrom?: string;
+    reportTo?: string;
+    reportFormat?: "screen" | "xlsx";
     previousArrivalDate?: string;
     newArrivalDate?: string;
     previousDepartureDate?: string;
@@ -596,6 +634,17 @@ export function sanitizeAuditMetadata(input: unknown): AuditMetadata {
   if (foodNoteId !== undefined) {
     metadata.foodNoteId = foodNoteId;
   }
+
+  const invoiceId = sanitizeInvoiceId(input.invoiceId);
+  if (invoiceId !== undefined) metadata.invoiceId = invoiceId;
+  const invoiceNumber = sanitizeInvoiceNumber(input.invoiceNumber);
+  if (invoiceNumber !== undefined) metadata.invoiceNumber = invoiceNumber;
+  const reportFrom = sanitizeCanonicalDate(input.reportFrom);
+  if (reportFrom !== undefined) metadata.reportFrom = reportFrom;
+  const reportTo = sanitizeCanonicalDate(input.reportTo);
+  if (reportTo !== undefined) metadata.reportTo = reportTo;
+  const reportFormat = sanitizeReportFormat(input.reportFormat);
+  if (reportFormat !== undefined) metadata.reportFormat = reportFormat;
 
   const previousArrivalDate = sanitizeCanonicalDate(
     input.previousArrivalDate,

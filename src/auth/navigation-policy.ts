@@ -25,8 +25,18 @@ export interface NavigationPermissionEntry {
 export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] =
   Object.freeze([
     Object.freeze({
-      label: "Home",
+      label: "Dashboard",
       href: "/",
+      permission: PERMISSION_MAP.common,
+    }),
+    Object.freeze({
+      label: "Rooms",
+      href: "/rooms",
+      permission: PERMISSION_MAP.admin,
+    }),
+    Object.freeze({
+      label: "Bookings",
+      href: "/bookings",
       permission: PERMISSION_MAP.common,
     }),
     Object.freeze({
@@ -35,23 +45,18 @@ export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] =
       permission: PERMISSION_MAP.common,
     }),
     Object.freeze({
-      label: "Bookings",
-      href: "/bookings",
-      permission: PERMISSION_MAP.common,
-    }),
-    Object.freeze({
       label: "Payments",
       href: "/payments",
       permission: PERMISSION_MAP.common,
     }),
     Object.freeze({
-      label: "Staff",
-      href: "/staff",
+      label: "Settings",
+      href: "/settings",
       permission: PERMISSION_MAP.admin,
     }),
     Object.freeze({
-      label: "Rooms",
-      href: "/rooms",
+      label: "Staff",
+      href: "/staff",
       permission: PERMISSION_MAP.admin,
     }),
     Object.freeze({
@@ -60,13 +65,13 @@ export const NAVIGATION_PERMISSION_MAP: readonly NavigationPermissionEntry[] =
       permission: PERMISSION_MAP.admin,
     }),
     Object.freeze({
-      label: "Settings",
-      href: "/settings",
+      label: "Activity log",
+      href: "/activity-log",
       permission: PERMISSION_MAP.admin,
     }),
     Object.freeze({
-      label: "Activity log",
-      href: "/activity-log",
+      label: "CA Reports",
+      href: "/reports/ca",
       permission: PERMISSION_MAP.admin,
     }),
     Object.freeze({

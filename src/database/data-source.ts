@@ -41,6 +41,12 @@ import { Phase2FoodOrderNotes1798267582683 } from "./migrations/Phase2FoodOrderN
 import { HotelDetails1798267582684 } from "./migrations/HotelDetails1798267582684";
 import { RoomTax1798267582685 } from "./migrations/RoomTax1798267582685";
 import { PaymentSubmissionKey1798267582686 } from "./migrations/PaymentSubmissionKey1798267582686";
+import { AgreedPriceAndUpi1798267582687 } from "./migrations/AgreedPriceAndUpi1798267582687";
+import { ImmutableInvoices1798267582688 } from "./migrations/ImmutableInvoices1798267582688";
+import { AccommodationSac1798267582689 } from "./migrations/AccommodationSac1798267582689";
+import { IssuedInvoice } from "../billing/invoice.entity";
+import { InvoiceBooking } from "../billing/invoice-booking.entity";
+import { InvoiceFyCounter } from "../billing/invoice-counter.entity";
 
 /**
  * Shared MySQL defaults for the data source and for the explicit Phase 1
@@ -77,6 +83,9 @@ export const registeredMigrations: MigrationClass[] = [
   HotelDetails1798267582684,
   RoomTax1798267582685,
   PaymentSubmissionKey1798267582686,
+  AgreedPriceAndUpi1798267582687,
+  ImmutableInvoices1798267582688,
+  AccommodationSac1798267582689,
 ];
 
 /**
@@ -102,6 +111,9 @@ export const registeredEntities: Array<Function | EntitySchema> = [
   BookingNightlyRate,
   Payment,
   BookingFoodNote,
+  IssuedInvoice,
+  InvoiceBooking,
+  InvoiceFyCounter,
 ];
 
 /**

@@ -18,6 +18,11 @@ import { Roles } from "../auth/permissions";
 import { getRequestSession } from "../auth/session.middleware";
 import { getRequestId } from "../common/http/request-id";
 import {
+  paginate,
+  PaginationViewModel,
+  parsePagination,
+} from "../common/pagination";
+import {
   DEFAULT_PRODUCT_NAME,
   formatInrAmount,
 } from "../common/views/handlebars-view";
@@ -86,6 +91,7 @@ export interface CancellationPolicyListPageModel
   readonly pageTitle: string;
   readonly pageIntro: string;
   readonly policies: readonly CancellationPolicyRow[];
+  readonly pagination: PaginationViewModel;
   readonly feedback?: FeedbackViewModel;
 }
 
@@ -172,15 +178,21 @@ export class CancellationPoliciesController {
   @Render(CANCELLATION_POLICY_VIEWS.list)
   async list(
     @Req() request: Request,
-    @Query("notice") notice?: unknown,
+    @Query() query: Readonly<Record<string, unknown>>,
   ): Promise<CancellationPolicyListPageModel> {
-    const policies = await this.policies.list();
+    const policies = (await this.policies.list()).map(toPolicyRow);
+    const paginated = paginate(policies, parsePagination(query), {
+      basePath: CANCELLATION_POLICY_BASE_PATH,
+      label: "Cancellation policies",
+    });
+    const notice = query.notice;
     const model: CancellationPolicyListPageModel = {
       ...this.layoutModel(request, CANCELLATION_POLICY_BASE_PATH),
       pageTitle: "Cancellation policies",
       pageIntro:
         "Set the whole-day cutoff and late charge used when a booking is cancelled after that cutoff.",
-      policies: policies.map(toPolicyRow),
+      policies: paginated.items,
+      pagination: paginated.pagination,
     };
 
     if (isCancellationPolicyNotice(notice)) {

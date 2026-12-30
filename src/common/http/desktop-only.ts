@@ -41,8 +41,8 @@ export const DESKTOP_REQUIRED_PAGE = `<!doctype html>
       <main class="main-content">
         <section class="error-page" aria-labelledby="desktop-required-title">
           <h1 id="desktop-required-title">Desktop Version Required</h1>
-          <p>This application is currently optimized for desktop and laptop computers.</p>
-          <p>Please open it on a desktop or laptop to continue.</p>
+          <p>This application is not available on mobile phones.</p>
+          <p>Please use a desktop, laptop, or large-screen tablet to continue.</p>
         </section>
       </main>
     </div>

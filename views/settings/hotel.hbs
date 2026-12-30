@@ -30,8 +30,13 @@
       <label class="field-label" for="billNote">Message at the bottom of the bill</label>
       <input id="billNote" name="billNote" type="text" maxlength="300" value="{{hotel.billNote}}" placeholder="Thank you for staying with us.">
     </div>
-    <h2 class="form-region-title">Tax</h2>
-    <p class="field-help">Applies to new bookings only. Please confirm the rates with your accountant.</p>
+    <h2 class="form-region-title">Tax &amp; Billing</h2>
+    <p class="field-help">Tax rates apply to new bookings only. SAC changes apply to newly issued invoices and never alter an issued invoice.</p>
+    <div class="form-field">
+      <label class="field-label" for="accommodationSacCode">Accommodation SAC Code <span class="required-text">(required)</span></label>
+      <input id="accommodationSacCode" name="accommodationSacCode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required value="{{hotel.accommodationSacCode}}" aria-describedby="accommodationSacHelp">
+      <p class="field-help" id="accommodationSacHelp">Enter the 6-digit SAC confirmed by your accountant, for example 996311.</p>
+    </div>
     <div class="form-field">
       <label class="field-label" for="taxMode">How is tax charged?</label>
       <select id="taxMode" name="taxMode">

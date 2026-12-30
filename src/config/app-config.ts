@@ -44,7 +44,18 @@ export interface AppConfig {
     /** The same certificate as PEM text, for hosts that only offer variables. */
     readonly sslCaCert?: string;
   };
+  readonly databaseBackup: {
+    /** Dedicated read-only backup credentials may override the app account. */
+    readonly username: string;
+    readonly password: string;
+    readonly executablePath: string;
+  };
   readonly http?: HttpConfig;
+  /** Optional outside production; production defaults to the current trial term. */
+  readonly trial?: {
+    readonly expiresAtMs: number;
+    readonly warningStartsAtMs: number;
+  };
   readonly session: {
     readonly secret: string;
     readonly idleTimeoutSeconds: number;

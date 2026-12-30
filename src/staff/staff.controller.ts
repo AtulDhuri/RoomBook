@@ -12,6 +12,11 @@ import {
 import type { Request, Response } from "express";
 
 import { getRequestId } from "../common/http/request-id";
+import {
+  paginate,
+  PaginationViewModel,
+  parsePagination,
+} from "../common/pagination";
 import { DEFAULT_PRODUCT_NAME } from "../common/views/handlebars-view";
 import {
   FeedbackViewModel,
@@ -80,6 +85,7 @@ export interface StaffAccountListPageModel
   extends StaffAccountLayoutModel {
   readonly pageTitle: string;
   readonly accounts: readonly StaffAccountView[];
+  readonly pagination: PaginationViewModel;
   readonly feedback?: FeedbackViewModel;
 }
 
@@ -193,13 +199,19 @@ export class StaffController {
   @Render(STAFF_ACCOUNT_VIEWS.list)
   async list(
     @Req() request: Request,
-    @Query("notice") notice?: unknown,
+    @Query() query: Readonly<Record<string, unknown>>,
   ): Promise<StaffAccountListPageModel> {
     const accounts = await this.staffAccounts.listAccounts();
+    const paginated = paginate(accounts, parsePagination(query), {
+      basePath: STAFF_ACCOUNT_BASE_PATH,
+      label: "Staff members",
+    });
+    const notice = query.notice;
     const model: StaffAccountListPageModel = {
       ...this.layoutModel(request, STAFF_ACCOUNT_BASE_PATH),
       pageTitle: "Staff members",
-      accounts,
+      accounts: paginated.items,
+      pagination: paginated.pagination,
     };
 
     if (isStaffAccountNotice(notice)) {

@@ -41,6 +41,7 @@ export const ADMINISTRATOR_PATH_PREFIXES: readonly string[] = Object.freeze([
   "/rooms",
   "/cancellation-policies",
   "/activity-log",
+  "/reports/ca",
   "/settings",
 ]);
 
@@ -137,6 +138,16 @@ export function createAdminPathAuthorizationMiddleware(): RequestHandler {
     next: NextFunction,
   ): void => {
     if (!isAdministratorPath(requestPathname(request))) {
+      next();
+      return;
+    }
+
+    // Browser reads continue to Nest so registered routes use the global
+    // guards and unmatched routes can reach the terminal redirect to `/`.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      !prefersJson(request)
+    ) {
       next();
       return;
     }

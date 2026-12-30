@@ -27,6 +27,7 @@ import { Booking } from "./booking.entity";
 import { InventoryLockService } from "./inventory-lock.service";
 import { BookingsController } from "./bookings.controller";
 import { RoomOptionsService } from "./room-options.service";
+import { PriceAdjustmentService } from "./price-adjustment.service";
 import { StayService } from "./stay.service";
 
 /**
@@ -55,6 +56,7 @@ import { StayService } from "./stay.service";
   providers: [
     BookingService,
     RoomOptionsService,
+    PriceAdjustmentService,
     BookingQueryService,
     GuestService,
     BookingReferenceService,

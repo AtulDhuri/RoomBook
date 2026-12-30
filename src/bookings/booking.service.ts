@@ -25,6 +25,7 @@ import {
   parseExactRoomRate,
 } from "../rooms/room-validation";
 import { AvailabilityService } from "./availability.service";
+import { agreedStay, inclusiveTaxRule, splitRupees } from "./agreed-price";
 import { allocateGuests } from "./guest-allocation";
 import { BookingNightlyRate } from "./booking-nightly-rate.entity";
 import {
@@ -77,6 +78,13 @@ export type CreateRoomBookingsCommand = Omit<
   /** Ignored for a walk-in, which arrives on the business date. */
   readonly arrivalDate?: string;
 };
+
+/** An agreed total, and work that must commit together with the bookings. */
+export interface RoomBookingExtras {
+  /** Whole rupees for all the rooms and nights, tax included. */
+  readonly agreedTotal?: number;
+  readonly onCreated?: (manager: EntityManager, bookings: readonly Booking[]) => Promise<void>;
+}
 
 export interface BookingFieldIssue {
   readonly field: string;
@@ -627,6 +635,7 @@ export class BookingService {
     actorContext: BookingActorContext,
     walkIn: boolean,
     createGuest?: (manager: EntityManager) => Promise<string>,
+    extras: RoomBookingExtras = {},
   ): Promise<Booking[]> {
     const actor = resolveActor(actorContext);
     const sourceIp = resolveSourceIp(actorContext);
@@ -684,6 +693,20 @@ export class BookingService {
         const newGuestId =
           createGuest === undefined ? null : await createGuest(manager);
 
+        // Rooms share the agreed total in proportion to their standard totals.
+        let agreed: number[] | null = null;
+        if (extras.agreedTotal !== undefined) {
+          const tax = parseTaxRule((await this.propertySettings.getSettings(manager)).taxRule);
+          const weights: number[] = [];
+          for (const [index, stay] of perRoom.entries()) {
+            const standard = await this.priceStay(
+              manager, rooms[index], stay.arrivalDate, stay.departureDate, stay.nightCount, tax,
+            );
+            weights.push(standard.totalMinorUnits);
+          }
+          agreed = splitRupees(extras.agreedTotal, weights);
+        }
+
         const bookings: Booking[] = [];
         for (const [index, stay] of perRoom.entries()) {
           try {
@@ -701,6 +724,7 @@ export class BookingService {
                 currencyCode,
                 now,
                 walkIn,
+                agreed?.[index] ?? null,
               ),
             );
           } catch (error) {
@@ -723,6 +747,7 @@ export class BookingService {
             throw error;
           }
         }
+        await extras.onCreated?.(manager, bookings);
         return bookings;
       },
     );
@@ -795,6 +820,7 @@ export class BookingService {
     currencyCode: string,
     now: Date,
     walkIn: boolean,
+    agreedTotal: number | null = null,
   ): Promise<Booking> {
         const guest = await manager.findOne(Guest, {
           where: { id: validated.guestId },
@@ -856,7 +882,15 @@ export class BookingService {
 
         const settings = await this.propertySettings.getSettings(manager);
         const tax = parseTaxRule(settings.taxRule);
-        const taxRule = tax === null || tax.mode === "none" ? null : tax;
+        const standardRule = tax === null || tax.mode === "none" ? null : tax;
+        const agreed =
+          agreedTotal === null ? null : agreedStay(agreedTotal, validated.nightCount);
+        if (agreedTotal !== null && agreed === null) {
+          throw new BookingValidationError([
+            { field: "agreedTotal", rule: "Enter a total between ₹1 and ₹1,00,000 for each night." },
+          ]);
+        }
+        const taxRule = agreed === null ? standardRule : inclusiveTaxRule(standardRule);
         const priced = await this.priceStay(
           manager,
           room,
@@ -865,7 +899,10 @@ export class BookingService {
           validated.nightCount,
           taxRule,
         );
-        const nightlyRates = priced.nights;
+        const nightlyRates =
+          agreed === null
+            ? priced.nights
+            : priced.nights.map((night, index) => ({ ...night, nightlyRate: agreed.nights[index] }));
         const policyCharge = exactStoredRate(
           policy.lateChargeValue,
           "cancellation policy charge",
@@ -882,8 +919,9 @@ export class BookingService {
         booking.childCount = validated.childCount;
         booking.status = status;
         booking.currencyCode = currencyCode;
-        booking.accommodationTotal = priced.accommodationTotal;
+        booking.accommodationTotal = agreed?.total ?? priced.accommodationTotal;
         booking.taxRule = taxRule === null ? null : JSON.stringify(taxRule);
+        booking.agreedNightlyRate = agreed?.nightlyRate ?? null;
         booking.cancellationPolicyId = policy.id;
         booking.cancellationPolicyName = policy.name;
         booking.cancellationCutoffDays = policy.cutoffDays;
@@ -933,6 +971,7 @@ export class BookingService {
                 "departureDate",
                 "roomId",
                 "status",
+                ...(agreed === null ? [] : ["nightlyRate" as const]),
               ],
               newArrivalDate: booking.arrivalDate,
               newDepartureDate: booking.departureDate,
@@ -981,6 +1020,7 @@ export class BookingService {
     departureDate: string,
     nightCount: number,
     taxRule: TaxRule | null = null,
+    agreedRate: string | null = null,
   ): Promise<PricedStay> {
     const nights = enumerateNights(arrivalDate, nightCount);
     const overrides = await this.findApplicableOverrides(
@@ -998,9 +1038,11 @@ export class BookingService {
         (candidate) =>
           candidate.startDate <= night && candidate.endDate > night,
       );
-      const rate = override
-        ? exactStoredRate(override.nightlyRate, "price override")
-        : baseRate;
+      const rate = agreedRate
+        ? exactStoredRate(agreedRate, "agreed price")
+        : override
+          ? exactStoredRate(override.nightlyRate, "price override")
+          : baseRate;
 
       return {
         stayDate: night,

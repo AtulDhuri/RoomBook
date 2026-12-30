@@ -13,12 +13,14 @@ import { ValidatedEnvironment } from "./config/app-config";
 import { AppConfigModule } from "./config/config.module";
 import { CancellationPoliciesModule } from "./cancellation-policies/cancellation-policies.module";
 import { DatabaseModule } from "./database/database.module";
+import { DatabaseBackupModule } from "./database-backup/database-backup.module";
 import { GuestsModule } from "./guests/guests.module";
 import { HomeModule } from "./home/home.module";
 import { PropertyModule } from "./property/property.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { RoomsModule } from "./rooms/rooms.module";
 import { StaffModule } from "./staff/staff.module";
+import { TrialAccessGuard } from "./trial/trial-access.middleware";
 
 /**
  * Root HTTP application module.
@@ -41,6 +43,10 @@ import { StaffModule } from "./staff/staff.module";
   providers: [
     {
       provide: APP_GUARD,
+      useClass: TrialAccessGuard,
+    },
+    {
+      provide: APP_GUARD,
       useClass: AuthenticationGuard,
     },
     {
@@ -57,6 +63,7 @@ export class AppModule {
         CommonHttpModule,
         AppConfigModule.register(validated),
         DatabaseModule.register(validated),
+        DatabaseBackupModule.register(validated),
         AuthModule.register(validated),
         StaffModule.register(validated),
         RoomsModule.register(validated),

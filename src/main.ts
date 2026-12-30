@@ -4,6 +4,7 @@ import "./config/load-env";
 
 import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
+import type { NextFunction, Request, Response } from "express";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DataSource } from "typeorm";
@@ -14,7 +15,10 @@ import {
 } from "./auth/admin-path-authorization.middleware";
 import { SessionRecord } from "./auth/session-record.entity";
 import { SessionService } from "./auth/session.service";
-import { registerSessionMiddleware } from "./auth/session.middleware";
+import {
+  getRequestSession,
+  registerSessionMiddleware,
+} from "./auth/session.middleware";
 import { createHiddenLoginMiddleware, readLoginPaths } from "./auth/hidden-login";
 import { AppModule } from "./app.module";
 import { configureCommonHttp } from "./common/http/common-http.setup";
@@ -143,6 +147,29 @@ async function bootstrap(): Promise<void> {
     sessionService,
     validated.config,
   );
+
+  // Anonymous visitors get the public landing page. A resolved session keeps
+  // the original authenticated root dashboard and post-login destination.
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    const signedIn = getRequestSession(request)?.account !== null &&
+      getRequestSession(request)?.account !== undefined;
+    if (
+      (request.method !== "GET" && request.method !== "HEAD") ||
+      request.path !== "/" ||
+      signedIn
+    ) {
+      next();
+      return;
+    }
+
+    response
+      .status(200)
+      .type("html")
+      .send(
+        '<!doctype html><html><body bgcolor="#ffffff" text="#000000"><small>Hello World</small></body></html>',
+      );
+  });
+
   if (loginPaths !== null) {
     app.use(
       createHiddenLoginMiddleware(

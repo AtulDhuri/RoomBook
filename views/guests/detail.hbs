@@ -1,42 +1,58 @@
 <section class="guests-page" aria-labelledby="guest-detail-title">
-  <header class="page-heading">
-    <h1 id="guest-detail-title">{{pageTitle}}</h1>
-    <p class="page-intro">{{guest.fullName}}</p>
+  <header class="guest-detail-head">
+    <a class="guest-back-link" href="/guests">← All guests</a>
+    <div class="guest-detail-actions">
+      <a class="button button-secondary" href="/guests/{{guest.id}}/edit" data-guest-modal>Edit guest</a>
+      {{#if guest.isActive}}<a class="button button-primary" href="/bookings/new" data-preselect-guest="{{guest.id}}"><span class="btn-ic ic-plus" aria-hidden="true"></span>Book room</a>{{/if}}
+    </div>
   </header>
 
   {{> field-error-summary}}
 
-  <div class="page-actions">
-    <a class="button button-secondary" href="/guests/{{guest.id}}/edit">Edit guest</a>
-    <a class="button button-secondary" href="/guests">Back to guests</a>
+  <section class="guest-hero" aria-labelledby="guest-detail-title">
+    <span class="guest-avatar guest-avatar-large" aria-hidden="true">{{initials guest.fullName}}</span>
+    <div class="guest-hero-main">
+      <h1 id="guest-detail-title">{{guest.fullName}}</h1>
+      <p>{{#if guest.phone}}{{guest.phone}}{{else}}No phone{{/if}}{{#if guest.email}} · {{guest.email}}{{/if}}</p>
+      <p>{{#if guest.address}}{{guest.address}}{{else}}No address recorded{{/if}}</p>
+    </div>
+    <span class="status-badge{{#if guest.isActive}} status-active{{else}} status-deactivated{{/if}}">{{#if guest.isActive}}Active{{else}}Deactivated{{/if}}</span>
+  </section>
+
+  <div class="guest-money">
+    <div><span>Stays</span><strong>{{summary.bookingCount}}</strong></div>
+    <div><span>Total paid</span><strong>{{formatRupee summary.totalPaid}}</strong></div>
+    <div class="{{#if summary.hasBalance}}is-due{{else}}is-clear{{/if}}"><span>Balance due</span><strong>{{formatRupee summary.balance}}</strong></div>
   </div>
 
-  <dl class="account-summary">
-    <div class="account-summary-item">
-      <dt>Full name</dt>
-      <dd>{{guest.fullName}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Phone</dt>
-      <dd>{{#if guest.phone}}{{guest.phone}}{{else}}Not provided{{/if}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Email</dt>
-      <dd>{{#if guest.email}}{{guest.email}}{{else}}Not provided{{/if}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Address</dt>
-      <dd>{{#if guest.address}}{{guest.address}}{{else}}Not provided{{/if}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Identity reference</dt>
-      <dd>{{#if guest.identityReference}}{{guest.identityReference}}{{else}}Not provided{{/if}}</dd>
-    </div>
-    <div class="account-summary-item">
-      <dt>Status</dt>
-      <dd>{{#if guest.isActive}}Active{{else}}Deactivated{{/if}}</dd>
-    </div>
-  </dl>
+  <section class="guest-history panel" aria-labelledby="guest-history-title">
+    <h2 id="guest-history-title">Booking history</h2>
+    <ul class="dash-list">
+      {{#each summary.bookings}}
+        <li class="dash-row">
+          <span class="room-chip">{{roomNumber}}</span>
+          <div class="dash-main">
+            <a href="/bookings/{{id}}">{{formatDate arrivalDate}} – {{formatDate departureDate}}</a>
+            <small>{{bookingReference}} · {{formatRupee total}}{{#if hasBalance}} · <span class="t-red">Due {{formatRupee balance}}</span>{{/if}}</small>
+          </div>
+          <span class="status-badge status-{{status}}">{{statusLabel}}</span>
+        </li>
+      {{else}}
+        <li class="dash-empty">No bookings for this guest yet.</li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <details class="guest-contact-details">
+    <summary>Contact and identity details</summary>
+    <dl class="account-summary">
+      <div class="account-summary-item"><dt>Full name</dt><dd>{{guest.fullName}}</dd></div>
+      <div class="account-summary-item"><dt>Phone</dt><dd>{{#if guest.phone}}{{guest.phone}}{{else}}Not provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Email</dt><dd>{{#if guest.email}}{{guest.email}}{{else}}Not provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Address</dt><dd>{{#if guest.address}}{{guest.address}}{{else}}Not provided{{/if}}</dd></div>
+      <div class="account-summary-item"><dt>Identity reference</dt><dd>{{#if guest.identityReference}}{{guest.identityReference}}{{else}}Not provided{{/if}}</dd></div>
+    </dl>
+  </details>
 
   <section class="staff-form-section" aria-labelledby="guest-status-title">
     <h2 id="guest-status-title">Guest status</h2>

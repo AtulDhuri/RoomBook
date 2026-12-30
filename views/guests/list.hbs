@@ -1,69 +1,92 @@
 <section class="guests-page" aria-labelledby="guests-list-title">
-  <header class="page-heading">
-    <h1 id="guests-list-title">{{pageTitle}}</h1>
-    <p class="page-intro">Search guest records and manage contact details and preferences.</p>
+  <header class="guests-page-head">
+    <div>
+      <h1 id="guests-list-title">{{pageTitle}}</h1>
+      <p class="page-intro">Search by name, phone, email or identity reference.</p>
+    </div>
+    <a class="button button-primary" href="/guests/new" data-guest-modal><span class="btn-ic ic-users" aria-hidden="true"></span>Add guest</a>
   </header>
 
   {{> field-error-summary}}
 
-  <form class="form-region guest-search" method="get" action="/guests" role="search" aria-labelledby="guest-search-title">
-    <h2 class="form-region-title" id="guest-search-title">Search guests</h2>
-    <div class="form-field">
-      <label class="field-label" for="guest-search-q">Name, phone, email, or identity reference</label>
-      <input id="guest-search-q" name="q" type="search" value="{{search}}" maxlength="254" autocomplete="off">
+  <form class="guest-toolbar" method="get" action="/guests" role="search" aria-label="Search guests">
+    <div class="search-control">
+      <label class="visually-hidden" for="guest-search-q">Search guest name, phone, email, or identity reference</label>
+      <span class="search-control__icon" aria-hidden="true"></span>
+      <input id="guest-search-q" name="q" type="search" value="{{search}}" maxlength="254" autocomplete="off" placeholder="Search guest name, phone, email, or identity reference">
     </div>
-    <div class="form-actions">
-      <button type="submit" class="button button-secondary">Search</button>
-      {{#if search}}<a class="button button-secondary" href="/guests">Clear search</a>{{/if}}
-    </div>
+    <button type="submit" class="button button-secondary">Search</button>
+    {{#if search}}<a class="button button-secondary" href="/guests">Clear search</a>{{/if}}
   </form>
 
-  <div class="page-actions">
-    <a class="button button-primary" href="/guests/new">Add guest</a>
-  </div>
-
   {{#if guests}}
-    <div class="staff-records guest-records">
-      <table class="staff-table guest-table">
+    <div class="guest-table-wrap">
+      <table class="guest-table">
         <caption class="visually-hidden">Guests</caption>
         <thead>
           <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Contact</th>
-            <th scope="col">Status</th>
-            <th scope="col">Actions</th>
+            <th scope="col">Guest</th>
+            <th scope="col">Mobile</th>
+            <th scope="col" class="num">Bookings</th>
+            <th scope="col">Current status</th>
+            <th scope="col" class="num guest-balance-column">Balance</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           {{#each guests}}
-            <tr class="staff-record guest-record">
-              <td class="staff-record-field" data-label="Name">
-                <a class="staff-record-value guest-name-link" href="/guests/{{id}}">{{fullName}}</a>
+            <tr class="guest-row{{#unless isActive}} is-deactivated{{/unless}}">
+              <td data-label="Guest">
+                <div class="guest-identity">
+                  <span class="guest-avatar" aria-hidden="true">{{initials fullName}}</span>
+                  <div>
+                    <a class="guest-name-link" href="/guests/{{id}}">{{fullName}}</a>
+                    <small>{{#if address}}{{address}}{{else}}{{#if email}}{{email}}{{else}}No address recorded{{/if}}{{/if}}</small>
+                    {{#unless isActive}}<span class="status-badge status-deactivated">Deactivated</span>{{/unless}}
+                  </div>
+                </div>
               </td>
-              <td class="staff-record-field" data-label="Contact">
-                <span class="staff-record-value guest-contact">
-                  {{#if phone}}<span class="guest-contact-line">{{phone}}</span>{{/if}}
-                  {{#if email}}<span class="guest-contact-line">{{email}}</span>{{/if}}
-                  {{#unless phone}}{{#unless email}}<span class="guest-contact-line">Not provided</span>{{/unless}}{{/unless}}
-                </span>
+              <td data-label="Mobile" class="guest-mobile">{{#if phone}}{{phone}}{{else}}Not provided{{/if}}</td>
+              <td data-label="Bookings" class="num">{{bookingCount}}</td>
+              <td data-label="Current status">
+                {{#if (eq currentStatusKind "staying")}}
+                  <span class="guest-stay-badge is-staying">Staying · Room {{currentRoomNumber}}</span>
+                {{else}}
+                  {{#if (eq currentStatusKind "arriving")}}
+                    <span class="guest-stay-badge is-arriving">Arriving {{formatDate currentDate}} · Room {{currentRoomNumber}}</span>
+                  {{else}}
+                    {{#if (eq currentStatusKind "past")}}
+                      <span class="guest-past">Last stay {{formatDate currentDate}}</span>
+                    {{else}}
+                      <span class="guest-past">No stays yet</span>
+                    {{/if}}
+                  {{/if}}
+                {{/if}}
               </td>
-              <td class="staff-record-field" data-label="Status">
-                <span class="staff-record-value">{{#if isActive}}Active{{else}}Deactivated{{/if}}</span>
-              </td>
-              <td class="staff-record-field staff-record-actions" data-label="Actions">
-                <a class="button button-secondary staff-edit-link" href="/guests/{{id}}" aria-label="View {{fullName}}">View</a>
-                <a class="button button-secondary staff-edit-link" href="/guests/{{id}}/edit" aria-label="Edit {{fullName}}">Edit</a>
+              <td data-label="Balance" class="num guest-balance-column">{{#if hasBalance}}<span class="t-red">{{formatRupee balance}}</span>{{else}}—{{/if}}</td>
+              <td class="guest-actions">
+                <a class="button button-secondary button-small" href="/guests/{{id}}">History</a>
+                <a class="button button-secondary button-small" href="/guests/{{id}}/edit" data-guest-modal aria-label="Edit {{fullName}}">Edit</a>
+                {{#if isActive}}<a class="button button-secondary button-small" href="/bookings/new" data-preselect-guest="{{id}}"><span class="btn-ic ic-plus" aria-hidden="true"></span>Book</a>{{/if}}
               </td>
             </tr>
           {{/each}}
         </tbody>
       </table>
     </div>
+    {{> pagination}}
   {{else}}
-    {{#if search}}
-      <p class="staff-empty">No guests match your search.</p>
-    {{else}}
-      <p class="staff-empty">No guests yet. Add a guest to get started.</p>
-    {{/if}}
+    <div class="guest-empty-card">
+      <span class="empty-ic ic-users" aria-hidden="true"></span>
+      {{#if search}}
+        <h2>No guest found</h2>
+        <p>No guest matches “{{search}}”.</p>
+        <a class="button button-secondary" href="/guests">Clear search</a>
+      {{else}}
+        <h2>No guests yet</h2>
+        <p>Guests are added when you make a booking, or you can add one now.</p>
+        <a class="button button-primary" href="/guests/new" data-guest-modal>Add guest</a>
+      {{/if}}
+    </div>
   {{/if}}
 </section>

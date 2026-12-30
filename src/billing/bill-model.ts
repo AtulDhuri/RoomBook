@@ -9,6 +9,7 @@ export const METHOD_LABELS: Record<Payment["method"], string> = {
   card_recorded: "Card",
   bank_transfer: "Bank transfer",
   other: "Other",
+  upi: "UPI",
 };
 
 function minor(value: string | null | undefined): number {

@@ -46,6 +46,15 @@ export class PropertySettings {
   @Column({ name: "hotel_tax_id", type: "varchar", length: "30", default: "" })
   hotelTaxId!: string;
 
+  @Column({
+    name: "accommodation_sac_code",
+    type: "varchar",
+    length: "6",
+    nullable: false,
+    default: "996311",
+  })
+  accommodationSacCode!: string;
+
   @Column({ name: "bill_note", type: "varchar", length: "300", default: "" })
   billNote!: string;
 

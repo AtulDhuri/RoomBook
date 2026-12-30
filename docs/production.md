@@ -38,11 +38,18 @@ PUBLIC_ORIGIN=https://bookings.example.com
 TRUST_PROXY=<the proxy's addresses or ranges>
 ADMIN_LOGIN_PATH=/<random private path>
 STAFF_LOGIN_PATH=/<random private path>
+# Current trial term; all Admin and Staff access stops at this instant.
+TRIAL_EXPIRES_AT=2027-01-30T23:59:59+05:30
 # Desktop-only release: phones see "Desktop Version Required". true lifts this.
 MOBILE_ACCESS_ENABLED=false
 ```
 
 `verify_ca` does not check the host name. Use it only with a CA that signs your database alone.
+
+The trial warning begins seven days before `TRIAL_EXPIRES_AT`. At expiry,
+existing sessions and both private login portals are blocked by the server and
+show the renewal screen. To renew access, set a later zoned ISO timestamp and
+restart the application; no database migration is required.
 
 Migrations (set only while migrating):
 
@@ -154,3 +161,26 @@ To recover: stop the application, restore, create the grants on the restored dat
 - A backup arrives in the second location, a restore drill succeeds, and a deliberately failed backup raises an alert.
 - Pages are fast enough with the real distance between the two hosts. Keep them in the same region.
 - Connection limit: each application instance uses up to 10 connections, plus the backup job.
+
+## Administrator database backup download
+
+Administrators can open **Settings → Database backup** and download a current `.sql.gz` dump. The POST action is CSRF-protected, Admin-only, audited, limited to one in-process backup at a time, and writes only to a private temporary directory that is deleted after the response. The downloaded file contains guest, staff, financial, and authentication data and must be stored in an access-controlled location.
+
+Install the MySQL 8.0 client tools on the application host. Set `MYSQLDUMP_PATH` when `mysqldump` is not on `PATH`. Prefer dedicated credentials instead of the runtime application account:
+
+```env
+BACKUP_DB_USER=room_booking_backup
+BACKUP_DB_PASSWORD=REPLACE_WITH_A_SEPARATE_BACKUP_PASSWORD
+MYSQLDUMP_PATH=/usr/bin/mysqldump
+```
+
+Grant only the permissions required to read the application schema:
+
+```sql
+CREATE USER 'room_booking_backup'@'APPLICATION_HOST'
+  IDENTIFIED BY 'REPLACE_WITH_A_SEPARATE_BACKUP_PASSWORD';
+GRANT SELECT, SHOW VIEW, TRIGGER ON `PRODUCTION_DATABASE_NAME`.*
+  TO 'room_booking_backup'@'APPLICATION_HOST';
+```
+
+Use the real application host and database name. Keep these credentials in the process environment or secret manager, never in the repository. Browser downloads supplement the scheduled encrypted/off-site backup process; they do not replace it.

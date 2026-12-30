@@ -11,7 +11,7 @@ const ADMIN_GETS = [
   "/settings", "/rooms", "/rooms/new", `/rooms/${ZERO}/edit`, `/rooms/${ZERO}/prices/new`,
   `/rooms/${ZERO}/prices/${ZERO}/edit`, `/rooms/${ZERO}/prices/${ZERO}/delete`, `/rooms/${ZERO}/deactivate`,
   "/cancellation-policies", "/cancellation-policies/new", `/cancellation-policies/${ZERO}/edit`,
-  "/staff", "/staff/new", `/staff/${ZERO}/edit`, "/activity-log",
+  "/staff", "/staff/new", `/staff/${ZERO}/edit`, "/activity-log", "/reports/ca", "/reports/ca/download",
 ];
 const ADMIN_POSTS = [
   "/settings", "/rooms", `/rooms/${ZERO}`, `/rooms/${ZERO}/status`, `/rooms/${ZERO}/prices`,
@@ -34,7 +34,7 @@ const SHARED_POSTS = [
   `/bookings/${ZERO}/food-notes/${ZERO}`, `/bookings/${ZERO}/food-notes/${ZERO}/delete`,
   `/bookings/${ZERO}/payments`, "/guests", `/guests/${ZERO}`, `/guests/${ZERO}/status`,
   `/guests/${ZERO}/preferences`, `/guests/${ZERO}/preferences/${ZERO}`,
-  `/guests/${ZERO}/preferences/${ZERO}/delete`, "/logout", "/account/password",
+  `/guests/${ZERO}/preferences/${ZERO}/delete`, `/bookings/${ZERO}/invoice`, "/logout", "/account/password",
 ];
 
 suite("security regression", () => {

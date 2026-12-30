@@ -8,6 +8,8 @@ export interface HotelDetails {
   readonly hotelPhone: string;
   readonly hotelEmail: string;
   readonly hotelTaxId: string;
+  /** Six-digit Service Accounting Code captured on new invoices. */
+  readonly accommodationSacCode: string;
   readonly billNote: string;
   /** JSON of the tax rule. */
   readonly taxRule: string;
@@ -20,6 +22,7 @@ const FIELDS: readonly [TextField, string, number][] = [
   ["hotelPhone", "phone number", 30],
   ["hotelEmail", "email", 254],
   ["hotelTaxId", "GST number", 30],
+  ["accommodationSacCode", "accommodation SAC code", 6],
   ["billNote", "bill message", 300],
 ];
 const TAX_FIELDS = [
@@ -74,6 +77,12 @@ export function parseHotelDetails(body: unknown): HotelDetails {
     errors.push({
       field: "hotelEmail",
       message: "Enter a correct email, like name@example.com.",
+    });
+  }
+  if (!/^\d{6}$/.test(values.accommodationSacCode)) {
+    errors.push({
+      field: "accommodationSacCode",
+      message: "Enter a 6-digit accommodation SAC code, like 996311.",
     });
   }
 

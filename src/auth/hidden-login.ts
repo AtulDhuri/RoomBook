@@ -1,17 +1,16 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { buildErrorPageModel, safeErrorCopy } from "../common/http/safe-error";
+import {
+  buildErrorPageModel,
+  prefersJson,
+  safeErrorCopy,
+} from "../common/http/safe-error";
 import { renderSafeErrorPage } from "../common/http/safe-error-renderer";
-import { getRequestSession } from "./session.middleware";
 
 /*
- * Private sign-in addresses.
- *
- * ADMIN_LOGIN_PATH and STAFF_LOGIN_PATH replace the public /login/admin and
- * /login/staff pages. Anyone who is not signed in and has not opened one of
- * the private addresses receives 404 for every page, so a stranger cannot tell
- * which pages exist. This only hides the sign-in pages; authentication, roles,
- * CSRF, and rate limiting still protect them.
+ * Private sign-in addresses are rewritten internally. Their public canonical
+ * paths never expose a login form, while unrelated requests continue to
+ * normal route matching and the terminal landing-page redirect.
  */
 
 export interface LoginPaths {
@@ -114,8 +113,13 @@ export function createHiddenLoginMiddleware(
       return;
     }
 
+    const browserRead =
+      (request.method === "GET" || request.method === "HEAD") &&
+      !prefersJson(request);
+
     if (PORTALS.some((name) => INTERNAL_PATHS[name] === path)) {
-      notFound(request, response);
+      if (browserRead) response.redirect(302, "/");
+      else notFound(request, response);
       return;
     }
 
@@ -125,11 +129,12 @@ export function createHiddenLoginMiddleware(
       return;
     }
 
-    const signedIn = Boolean(getRequestSession(request)?.account);
-    if (path === "/login" || (!signedIn && !remembered)) {
-      notFound(request, response);
+    if (path === "/login") {
+      if (browserRead) response.redirect(302, "/");
+      else notFound(request, response);
       return;
     }
+
     next();
   };
 }

@@ -72,8 +72,8 @@ export class InlineGuestInterceptor implements NestInterceptor {
     if (!body || !Object.prototype.hasOwnProperty.call(body, "guestName")) {
       return;
     }
-    const { guestName, guestPhone = "", ...fields } = body;
-    if (typeof guestName !== "string" || typeof guestPhone !== "string") {
+    const { guestName, guestPhone = "", guestCity = "", ...fields } = body;
+    if (typeof guestName !== "string" || typeof guestPhone !== "string" || typeof guestCity !== "string") {
       throw invalid("guestName", "Enter the guest's name.");
     }
 
@@ -96,7 +96,7 @@ export class InlineGuestInterceptor implements NestInterceptor {
     const existingId = await this.findExisting(fullName, phone);
     if (existingId === null) {
       (request as InlineGuestRequest).createInlineGuest = (manager) =>
-        this.create(fullName, phone, request, manager);
+        this.create(fullName, phone, guestCity.trim(), request, manager);
     }
     request.body = { ...fields, guestId: existingId ?? PLACEHOLDER_GUEST_ID };
   }
@@ -131,11 +131,12 @@ export class InlineGuestInterceptor implements NestInterceptor {
   private async create(
     fullName: string,
     phone: string,
+    city: string,
     request: Request,
     manager: EntityManager,
   ): Promise<string> {
     const created = await this.guests.createGuest(
-      { fullName, phone },
+      { fullName, phone, ...(city ? { address: city } : {}) },
       {
         actorStaffAccountId:
           getRequestSession(request)?.staffAccountId ?? null,

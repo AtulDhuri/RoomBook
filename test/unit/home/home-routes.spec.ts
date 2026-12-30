@@ -96,7 +96,7 @@ describe("authenticated landing route", () => {
     const model = controllerWith().landing(requestDouble(StaffRole.Admin));
 
     expect(model).toMatchObject({
-      pageTitle: "Home",
+      pageTitle: "Dashboard",
       displayName: "Ada Admin",
       role: StaffRole.Admin,
       csrfToken: "csrf-token",
@@ -119,7 +119,7 @@ describe("authenticated landing route", () => {
     });
     expect(model.navigation).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ label: "Home", active: true }),
+        expect.objectContaining({ label: "Dashboard", active: true }),
         expect.objectContaining({ label: "Staff", href: "/staff" }),
         expect.objectContaining({
           label: "Activity log",
@@ -148,7 +148,7 @@ describe("authenticated landing route", () => {
     ]);
     expect(model.navigation).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ label: "Home", active: true }),
+        expect.objectContaining({ label: "Dashboard", active: true }),
         expect.objectContaining({
           label: "Change password",
           href: "/account/password",

@@ -1,3 +1,4 @@
+import { METHOD_LABELS } from "../billing/bill-model";
 import type { Booking, BookingStatus } from "../bookings/booking.entity";
 import { formatMinorUnits, parseExactMoney } from "../common/money/exact-money";
 import type { Payment } from "../payments/payment.entity";
@@ -50,6 +51,52 @@ export interface DashboardData {
   readonly balances: readonly PaymentBalanceProjection[];
   /** Newest first, loaded with booking and guest. */
   readonly recentPayments: readonly Payment[];
+  /** Used only for the greeting. */
+  readonly now?: Date;
+}
+
+const TIME_ZONE = "Asia/Kolkata";
+
+function count(value: number, one: string): string {
+  return `${value} ${one}${value === 1 ? "" : "s"}`;
+}
+
+/** "31 Dec", or "Thu, 31 Dec" when `weekday` is asked for. */
+function shortDate(date: string, weekday = false): string {
+  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    ...(weekday ? { weekday: "short" as const } : {}),
+  });
+}
+
+function relativeDay(date: string, today: string): string {
+  if (date === today) return "Today";
+  if (date === addDays(today, 1)) return "Tomorrow";
+  if (date === addDays(today, -1)) return "Yesterday";
+  return shortDate(date, true);
+}
+
+function greetingAt(now: Date): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(now),
+  );
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** The short line under a room's status on its tile. */
+function tileNote(room: RoomOccupancy): string {
+  if (room.state === "occupied") {
+    return ` · out ${shortDate(room.departureDate!)}`;
+  }
+  if (room.state === "reserved") {
+    return " · arriving";
+  }
+  if (room.state === "deactivated") {
+    return "Not in use";
+  }
+  return room.nextArrivalDate ? `Next: ${shortDate(room.nextArrivalDate)}` : "Free";
 }
 
 function guestName(booking: Booking | undefined): string {
@@ -141,14 +188,26 @@ export function buildDashboard(data: DashboardData) {
     status: booking.status,
     statusLabel: STATUS_LABELS[booking.status],
     outstanding: owed(booking) > 0 ? formatMinorUnits(owed(booking)) : "",
+    nightsText: count(
+      (Date.parse(booking.departureDate) - Date.parse(booking.arrivalDate)) / 86_400_000,
+      "night",
+    ),
+    partyText:
+      count(booking.adultCount, "adult") +
+      (booking.childCount ? ` · ${count(booking.childCount, "kid")}` : ""),
+    arrivesText: relativeDay(booking.arrivalDate, today),
   });
 
-  const rooms = [...data.rooms].sort(byRoomNumber).map((room) => ({
-    id: room.id,
-    roomNumber: room.roomNumber,
-    occupancy: roomOccupancy(room, bookings, today),
-  }));
-  const count = (state: RoomState): number =>
+  const rooms = [...data.rooms].sort(byRoomNumber).map((room) => {
+    const occupancy = roomOccupancy(room, bookings, today);
+    return {
+      id: room.id,
+      roomNumber: room.roomNumber,
+      occupancy,
+      tileNote: tileNote(occupancy),
+    };
+  });
+  const inState = (state: RoomState): number =>
     rooms.filter((room) => room.occupancy.state === state).length;
 
   const expected = bookings.filter(
@@ -204,12 +263,16 @@ export function buildDashboard(data: DashboardData) {
     businessDate: today,
     selectedDate: day,
     isToday: day === today,
+    dayLabel: day === today ? "Today's" : shortDate(day, true),
+    greeting: greetingAt(data.now ?? new Date()),
     stats: {
       totalRooms: rooms.length,
-      deactivated: count("deactivated"),
-      available: count("available"),
-      occupied: count("occupied"),
-      reserved: count("reserved"),
+      deactivated: inState("deactivated"),
+      available: inState("available"),
+      occupied: inState("occupied"),
+      reserved: inState("reserved"),
+      waiting: checkIns.filter((booking) => booking.status === "confirmed").length,
+      leaving: checkOuts.filter((booking) => booking.status === "checked_in").length,
       checkIns: checkIns.length,
       arrived: checkIns.filter(inHouseOrLeft).length,
       checkOuts: checkOuts.length,
@@ -229,7 +292,11 @@ export function buildDashboard(data: DashboardData) {
       bookingReference: payment.booking?.bookingReference ?? "",
       guestName: guestName(payment.booking),
       amount: payment.amount,
-      paidAt: payment.paidAt,
+      method: METHOD_LABELS[payment.method],
+      paidText: relativeDay(
+        new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(payment.paidAt),
+        today,
+      ),
     })),
   };
 }
