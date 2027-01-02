@@ -96,7 +96,9 @@
     </div>
   </form>
 
-  <div class="booking-secondary-action"><a href="/bookings/availability">Check room availability</a></div>
+  <div class="booking-secondary-action">
+    <a href="/bookings/availability">Check room availability</a>{{#if (eq role "Admin")}}
+      &middot; <a href="/past-bookings">Add past booking</a>{{/if}}</div>
 
   {{#if bookings}}
     <div class="booking-table-wrap">

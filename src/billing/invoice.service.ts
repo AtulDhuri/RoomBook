@@ -8,6 +8,7 @@ import { BookingNightlyRate } from "../bookings/booking-nightly-rate.entity";
 import { Booking } from "../bookings/booking.entity";
 import { formatMinorUnits, parseExactMoney } from "../common/money/exact-money";
 import { Payment } from "../payments/payment.entity";
+import { isCompletedPastEntry } from "../past-bookings/past-entry";
 import { PropertySettingsService } from "../property/property-settings.service";
 import { SERVER_CLOCK, ServerClock } from "../property/server-clock";
 import { buildBill, METHOD_LABELS } from "./bill-model";
@@ -44,8 +45,14 @@ export class InvoiceService {
       : this.dataSource.getRepository(IssuedInvoice).findOne({ where: { id: link.invoiceId } });
   }
 
-  async issue(bookingId: string, single: boolean, actor: InvoiceActorContext): Promise<IssuedInvoice> {
-    return this.dataSource.transaction(async (manager) => {
+  /** Pass manager to issue inside the caller's own transaction. */
+  async issue(
+    bookingId: string,
+    single: boolean,
+    actor: InvoiceActorContext,
+    transaction?: EntityManager,
+  ): Promise<IssuedInvoice> {
+    const work = async (manager: EntityManager): Promise<IssuedInvoice> => {
       const requested = await manager
         .getRepository(Booking)
         .createQueryBuilder("booking")
@@ -81,13 +88,15 @@ export class InvoiceService {
         return existing;
       }
 
-      const [rates, payments, hotel, invoiceDate] = await Promise.all([
+      const [rates, payments, hotel, today] = await Promise.all([
         manager.find(BookingNightlyRate, { where: { bookingId: In(ids) }, order: { stayDate: "ASC" } }),
         manager.find(Payment, { where: { bookingId: In(ids) }, order: { paidAt: "ASC", id: "ASC" } }),
         this.settings.getSettings(manager),
         this.settings.getBusinessDate(manager),
       ]);
       const bill = buildBill(bookings, rates, payments);
+      // A past stay entered afterwards is invoiced on the day the guest left.
+      const invoiceDate = isCompletedPastEntry(requested) ? String(requested.departureDate) : today;
       const fy = financialYearForDate(invoiceDate);
       const sequence = await this.nextSequence(manager, fy);
       const invoice = new IssuedInvoice();
@@ -137,7 +146,8 @@ export class InvoiceService {
         manager,
       );
       return invoice;
-    });
+    };
+    return transaction === undefined ? this.dataSource.transaction(work) : work(transaction);
   }
 
   private async nextSequence(manager: EntityManager, fy: string): Promise<number> {

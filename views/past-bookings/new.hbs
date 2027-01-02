@@ -1,0 +1,106 @@
+<section
+  class="bookings-page"
+  aria-labelledby="past-booking-title"
+>
+  <header class="page-heading">
+    <h1 id="past-booking-title">{{pageTitle}}</h1>
+    <p class="page-intro">For stays that began before today, from 1 April 2026. Fields marked * are required.</p>
+  </header>
+
+  {{> field-error-summary}}
+
+  {{#> form-region id="past-booking" title="Stay" action="/past-bookings" csrfToken=csrfToken}}
+    <div class="form-field">
+      <label class="field-label" for="stayStatus">Stay status *</label>
+      <select id="stayStatus" name="stayStatus" required>
+        <option value="completed">Completed: the guest has left</option>
+        <option value="staying">Still staying: the guest is here now</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="arrivalDate">Check-in date *</label>
+      <input id="arrivalDate" name="arrivalDate" type="date" required>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="departureDate">Check-out date *</label>
+      <input id="departureDate" name="departureDate" type="date" required>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="roomId">Room *</label>
+      <select id="roomId" name="roomId" required>
+        <option value="">Select a room</option>
+        {{#each rooms}}
+          <option value="{{id}}">Room {{roomNumber}}{{#if roomType}} ({{roomType}}){{/if}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="adultCount">Adults *</label>
+      <input id="adultCount" name="adultCount" type="number" min="1" max="20" value="1" required>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="childCount">Children *</label>
+      <input id="childCount" name="childCount" type="number" min="0" max="20" value="0" required>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="totalAmount">Amount charged for the whole stay, tax included (INR) *</label>
+      <input id="totalAmount" name="totalAmount" type="text" inputmode="numeric" required>
+    </div>
+
+    <h2 class="form-region-title">Guest</h2>
+    <div class="form-field">
+      <label class="field-label" for="guestName">Full name *</label>
+      <input id="guestName" name="guestName" type="text" maxlength="120" autocomplete="off" required>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="guestPhone">Mobile number *</label>
+      <input id="guestPhone" name="guestPhone" type="tel" maxlength="16" autocomplete="off" required>
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="guestEmail">Email</label>
+      <input id="guestEmail" name="guestEmail" type="email" maxlength="254" autocomplete="off">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="guestAddress">Address</label>
+      <input id="guestAddress" name="guestAddress" type="text" maxlength="500" autocomplete="off">
+    </div>
+    <div class="form-field">
+      <label class="field-label" for="identityReference">Identity reference</label>
+      <input id="identityReference" name="identityReference" type="text" maxlength="120" autocomplete="off">
+    </div>
+
+    <h2 class="form-region-title">Money already received</h2>
+    <p class="field-help">Leave a row empty if not needed. If you fill a row, fill all three fields.</p>
+    {{#each paymentRows}}
+      <fieldset class="form-field">
+        <legend class="field-label">Payment {{this}}</legend>
+        <div class="form-field">
+          <label class="field-label" for="paymentAmount{{this}}">Amount (INR)</label>
+          <input id="paymentAmount{{this}}" name="paymentAmount{{this}}" type="text" inputmode="decimal">
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="paymentDate{{this}}">Date received</label>
+          <input
+            id="paymentDate{{this}}"
+            name="paymentDate{{this}}"
+            type="date"
+          >
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="paymentMethod{{this}}">Method</label>
+          <select id="paymentMethod{{this}}" name="paymentMethod{{this}}">
+            <option value="">Select a method</option>
+            {{#each ../methods}}
+              <option value="{{value}}">{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+      </fieldset>
+    {{/each}}
+
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Save past booking</button>
+      <a class="button button-secondary" href="/bookings">Cancel</a>
+    </div>
+  {{/form-region}}
+</section>

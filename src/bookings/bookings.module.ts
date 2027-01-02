@@ -3,6 +3,9 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { AuditEvent } from "../audit/audit-event.entity";
 import { AuditService } from "../audit/audit.service";
+import { InvoiceService } from "../billing/invoice.service";
+import { PastBookingController } from "../past-bookings/past-booking.controller";
+import { PastBookingService } from "../past-bookings/past-booking.service";
 import { CsrfService } from "../auth/csrf.service";
 import { CancellationPolicy } from "../cancellation-policies/cancellation-policy.entity";
 import { Guest } from "../guests/guest.entity";
@@ -73,9 +76,12 @@ import { StayService } from "./stay.service";
     BookingStayController,
     BookingCancellationController,
     BookingModificationController,
+    PastBookingController,
   ],
   providers: [
     BookingService,
+    PastBookingService,
+    InvoiceService,
     StayPricingService,
     RoomOptionsService,
     PriceAdjustmentService,

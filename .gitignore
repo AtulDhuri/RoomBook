@@ -83,3 +83,7 @@ temp/
 *.swp
 *.swo
 *~
+
+
+#demo
+demo/
